@@ -174,6 +174,7 @@ def apply_hero_tool_query_selection():
 
     st.session_state.selected_tool = mapped_tool
     st.session_state.tool_picker_compact = True
+    remember_recent_tool(mapped_tool)
 
 
 def apply_tool_query_selection():
@@ -200,6 +201,18 @@ def apply_tool_query_selection():
     st.session_state.selected_tool = tool_name
     st.session_state.tool_picker_compact = True
     st.session_state.scroll_to_tool_workspace = True
+    remember_recent_tool(tool_name)
+
+
+RECENT_TOOLS_KEY = "qa_recent_tools"
+RECENT_TOOLS_LIMIT = 3
+
+
+def remember_recent_tool(tool_name: str) -> None:
+    """把工具记入最近使用列表（session 级，去重，最多保留 N 个）。"""
+    recent = [name for name in st.session_state.get(RECENT_TOOLS_KEY, []) if name != tool_name]
+    recent.insert(0, tool_name)
+    st.session_state[RECENT_TOOLS_KEY] = recent[:RECENT_TOOLS_LIMIT]
 
 
 def render_back_to_top_button():
@@ -587,6 +600,7 @@ def render_hero_tool_triggers():
             st.session_state.selected_tool = tool_name
             st.session_state.tool_picker_compact = True
             st.session_state.scroll_to_tool_workspace = True
+            remember_recent_tool(tool_name)
             st.rerun()
 
 
@@ -642,6 +656,22 @@ def render_tool_picker():
             st.rerun()
 
     if st.session_state.tool_picker_compact:
+        recent = [name for name in st.session_state.get(RECENT_TOOLS_KEY, []) if name != current_tool]
+        if recent:
+            st.caption(t("🕘 快速切换到最近工具"))
+            recent_cols = st.columns(len(recent))
+            for idx, name in enumerate(recent):
+                with recent_cols[idx]:
+                    if st.button(
+                        f"{TOOL_CATEGORIES[name]['icon']} {tool_label(name)}",
+                        key=f"recent_tool_{idx}_{name}",
+                        use_container_width=True,
+                        help=t("切换到{name}", name=tool_label(name)),
+                    ):
+                        st.session_state.selected_tool = name
+                        st.session_state.scroll_to_tool_workspace = True
+                        remember_recent_tool(name)
+                        st.rerun()
         st.caption(t("当前已优先展示功能区。如需切换模块，点击“展开工具列表”。"))
         st.markdown("---")
         return
@@ -677,6 +707,7 @@ def render_tool_picker():
                 st.session_state.selected_tool = category
                 st.session_state.tool_picker_compact = True
                 st.session_state.scroll_to_tool_workspace = True
+                remember_recent_tool(category)
                 st.rerun()
 
         col_index = (col_index + 1) % 3
@@ -694,8 +725,12 @@ if 'scroll_to_tool_workspace' not in st.session_state:
 if st.session_state.selected_tool not in TOOL_CATEGORIES:
     st.session_state.selected_tool = "数据生成工具"
     st.session_state.tool_picker_compact = False
+if RECENT_TOOLS_KEY not in st.session_state:
+    st.session_state[RECENT_TOOLS_KEY] = []
 apply_hero_tool_query_selection()
 apply_tool_query_selection()
+# 首次进入时当前工具也记入最近使用，避免最近列表初始为空。
+remember_recent_tool(st.session_state.selected_tool)
 
 # 顶部标题区域（语言切换必须先于任何依赖语言的渲染）
 install_streamlit_i18n()

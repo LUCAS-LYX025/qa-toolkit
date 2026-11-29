@@ -1873,7 +1873,8 @@
         "解析鉴权头配置": "Parse auth header configuration",
         "解析角色配置": "Parse role configuration",
         "解析站点扫描请求头": "Parse site scan request headers",
-        "读取上传的 CSV 文件": "Read the uploaded CSV file"
+        "读取上传的 CSV 文件": "Read the uploaded CSV file",
+        "🕘 快速切换到最近工具": "🕘 Quick switch to recent tools"
     },
     "tool_docs": {
         "data_generator": {
