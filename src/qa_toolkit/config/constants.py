@@ -695,7 +695,8 @@ CSS_STYLES = """
 
     .main .block-container {
         padding-top: 1.15rem;
-        padding-bottom: 2.35rem;
+        /* 底部留白需容纳右下角悬浮「快捷操作」按钮，避免滚到底时遮挡最后一行内容。 */
+        padding-bottom: 6.5rem;
     }
 
     .main-header {
@@ -1886,6 +1887,13 @@ CSS_STYLES = """
         color: #476179 !important;
     }
 
+    /* 上传限制提示（"Limit 50MB per file • ..."）默认 nowrap，窄容器里会被截断；
+       改为允许换行，保证文件类型/大小限制完整可见。 */
+    div[data-testid="stFileUploaderDropzoneInstructions"] span {
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+    }
+
     div[data-testid="stFileUploader"] [data-testid="stFileUploaderDropzone"] button,
     div[data-testid="stFileUploader"] section button {
         border-radius: 12px !important;
@@ -2695,6 +2703,19 @@ CSS_STYLES = """
 
         .qa-app-hero__curtain {
             width: 22%;
+        }
+    }
+
+    /* 窄屏多列布局降级：≥3 列的按钮组/指标卡/面板强制换行，避免被压成竖排或截断。
+       侧栏展开时 768px 视口主区仅约 480px，故阈值取 900px。宽屏完全不受影响。
+       用 30% min-width 让每行约 3 列，既保证内容宽度又不至于每行只剩一列。 */
+    @media (max-width: 900px) {
+        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"]:nth-child(3)) {
+            flex-wrap: wrap !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"]:nth-child(3)) > div[data-testid="stColumn"] {
+            flex: 1 1 30% !important;
+            min-width: 30% !important;
         }
     }
 
