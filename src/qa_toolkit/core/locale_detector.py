@@ -180,6 +180,15 @@ def build_browser_locale_bootstrap(locale: str, *, query_key: str = "lang") -> s
             return null;
         }};
 
+        // 浏览器语言先判：绝大多数中/英/韩用户在这里就能定语种，
+        // 不必发起跨域 IP 请求（ipapi.co 免费层无 CORS 头，会产生控制台报错）。
+        const navLocale = fromNavigator();
+        if (navLocale) {{
+            apply(navLocale);
+            return;
+        }}
+
+        // 浏览器语言无法判定（如小语种）时，再用 IP 国家码兜底。
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 2600);
         fetch({_json_for_js(IP_SERVICE_URL)}, {{ signal: controller.signal, credentials: 'omit' }})
@@ -187,11 +196,10 @@ def build_browser_locale_bootstrap(locale: str, *, query_key: str = "lang") -> s
             .then((data) => {{
                 clearTimeout(timer);
                 const country = data && (data.country_code || data.country);
-                apply((country && countryMap[String(country).toUpperCase()]) || fromNavigator());
+                apply(country && countryMap[String(country).toUpperCase()]);
             }})
             .catch(() => {{
                 clearTimeout(timer);
-                apply(fromNavigator());
             }});
     }} catch (error) {{
         // 自动定位失败时保留默认语言，不阻断页面渲染。
