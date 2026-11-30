@@ -4,7 +4,7 @@
 
 <div align="center">
 
-<img src="assets/images/screenshots/01_home.png" alt="QA Toolkit" width="96" />
+<img src="assets/images/screenshots/01_home_en.png" alt="QA Toolkit" width="96" />
 
 # QA Toolkit
 
@@ -14,7 +14,7 @@
 
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
 
-<img src="assets/images/screenshots/01_home.png" alt="QA Toolkit home" width="100%" />
+<img src="assets/images/screenshots/01_home_en.png" alt="QA Toolkit home" width="100%" />
 
 Built in: data generation · test cases · API automation · performance testing · security baseline · log analysis · text diff · encryption · image processing and more
 
