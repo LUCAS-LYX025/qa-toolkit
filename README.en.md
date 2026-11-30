@@ -459,22 +459,9 @@ Issues, docs and code are all welcome.
   <img src="https://contrib.rocks/image?repo=LUCAS-LYX025/qa-toolkit" alt="Contributors" />
 </a>
 
-## Security and quality
+## Security
 
-### Reporting a security issue
-
-Found a security problem? **Please don't disclose it in a public issue**, and don't paste keys, tokens or real data into an issue either. Contact the maintainer privately through the repository first, describe the reproduction steps and impact, and discuss it publicly only after a fix is confirmed. See "Usage boundaries" above for the limits of the security testing module — it performs baseline checks against authorized targets only and is not an attack platform.
-
-The project is actively maintained and in a stable, usable state. Every version has [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases), and the full test suite runs before a version is published.
-
-### Quality assurance
-
-- **Per-tool audits**: every tool went through an independent audit covering correctness, security, robustness, usability and extensibility. Fixes are recorded in [QA_AUDIT_REPORT.md](QA_AUDIT_REPORT.md) (ReDoS, timeout protection, Unicode correctness, sensitive-field masking and more).
-- **Tests**: `pytest` runs 749 cases guarding the core logic, plus browser end-to-end regressions (`~/e2e-lab/qatoolkit/`) covering continuous tool switching, multi-language and responsive layouts. A full regression must pass before changes are merged.
-- **Pre-release checks**: every release runs the full `pytest` suite plus key-flow browser regressions; a tag is only pushed when no regressions remain.
-- **Traceable results**: tool outputs carry fingerprints, and the verification workflow records inputs, outputs, checks and human sign-off into JSONL — results are traceable and reversible.
-
-To join in, see [Contributing](#contributing); for quality check results and open items, see the [Roadmap](#roadmap).
+Found a security problem? Please don't disclose it in a public issue. Follow [SECURITY.md](SECURITY.md) to report it privately through GitHub ([简体中文](docs/security.zh-CN.md)). See "Usage boundaries" above for the limits of the security testing module. Every tool went through an independent audit; fixes are recorded in [QA_AUDIT_REPORT.md](QA_AUDIT_REPORT.md).
 
 ## License and acknowledgements
 

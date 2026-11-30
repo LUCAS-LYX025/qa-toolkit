@@ -459,22 +459,9 @@ flowchart TB
   <img src="https://contrib.rocks/image?repo=LUCAS-LYX025/qa-toolkit" alt="Contributors" />
 </a>
 
-## 安全与质量
+## 安全
 
-### 报告安全问题
-
-发现安全问题，**请不要在公开 Issue 里披露**，也不要在 Issue 里贴密钥、token 或真实数据。先通过仓库私信联系维护者，说明复现步骤和影响范围，确认修复后再公开讨论。安全测试模块的使用边界见上文「使用边界」——它只对已授权目标做基线自查，不是攻击平台。
-
-项目在持续维护，目前处于稳定可用状态。每个版本都有 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases)，发布前会跑完整测试。
-
-### 质量保障
-
-- **专项审计**：每个工具都做过独立审计，逐项检查正确性、安全、健壮性、易用性与拓展性，修复记录见 [QA_AUDIT_REPORT.md](QA_AUDIT_REPORT.md)（涵盖 ReDoS、超时保护、Unicode 正确性、敏感字段脱敏等）。
-- **测试**：`pytest` 共 749 条用例守护核心逻辑；另有浏览器端到端回归（`~/e2e-lab/qatoolkit/`），覆盖工具连续切换、多语言、响应式布局等交互。改动合并前要求全量回归通过。
-- **发布前检查**：每次发版前跑 `pytest` 全量测试 + 关键流程浏览器回归，确认无回归才打 tag 发布。
-- **验收留痕**：工具产物带指纹，验收工作流把输入、产物、检查和人工签字写进 JSONL，结果可追溯、可撤销。
-
-想一起参与见[参与贡献](#参与贡献)，质量相关的检查结果和待办见[路线图](#路线图)。
+发现安全问题，请不要在公开 Issue 里披露，按 [SECURITY.md](SECURITY.md) 通过 GitHub 私密漏洞报告提交（[简体中文](docs/security.zh-CN.md)）。安全测试模块的使用边界见上文「使用边界」。每个工具都经过独立审计，修复记录见 [QA_AUDIT_REPORT.md](QA_AUDIT_REPORT.md)。
 
 ## 许可与致谢
 
