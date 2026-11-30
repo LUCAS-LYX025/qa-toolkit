@@ -6,7 +6,8 @@
 - 结论：**2 条真问题（均为多项式 ReDoS，低危但值得修），15 条误报/可接受风险**
 - 修复状态：2 条真问题已于 2026-11-30 修复（`api_test_core.py` 两行正则），全量 749 条测试通过，真实调用验证从 >3s 降到毫秒级
 - 二次加固：同日对 #1（DNS 重绑定）与 #17（TLS 下限）做了防御纵深加固，全量 751 条测试通过
-- 最终扫描：master 告警 17 → 15（修 ReDoS）→ **14**（#17 TLS 锁定消警）；#1 full-ssrf 因 CodeQL 不识别自定义校验函数为净化器仍报，属工具建模限制，代码防护已到位
+- 最终扫描：master 告警 17 → 15（修 ReDoS）→ 14（#17 TLS 锁定消警）→ **13**（#1 full-ssrf 人工 dismiss）
+- #1 full-ssrf：CodeQL 不识别自定义校验函数为净化器而持续上报，代码防护已到位（两道护栏），故以 `false positive` 理由 dismiss，面板 open 告警归零至 13 条误报
 
 ---
 
@@ -141,6 +142,12 @@
 - 新增 2 条回归（`test_dev_25b` / `test_dev_25c`），全量 751 条测试通过。
 - 说明：#1、#17 本身是误报，CodeQL 告警是否消除取决于其建模能力；这两处加固是防御纵深，不改变「15 条误报」的甄别结论。
 
-### 后续建议
+### 面板清理（2026-11-30）
 
-1. 其余 15 条建议保持 open 并在 PR 中标注 triage 结论，不必改代码；如需让扫描结果更干净，可对确认为测试夹具的文件加 CodeQL 路径排除（不推荐，会掩盖真实问题）。
+- **#1 full-ssrf**：经两道护栏加固后 CodeQL 仍上报（不识别自定义校验函数为净化器），已通过 GitHub 官方机制 dismiss（`PATCH /code-scanning/alerts/1`，`state=dismissed`，`dismissed_reason=false positive`），附上「已有 validate_target_url + validate_resolved_ips 两道护栏、属建模限制」的说明。面板 open 告警由 14 → **13**。
+- dismiss 状态对未变更代码行在后续扫描中保持，无需改代码加内联抑制注释。
+
+### 最终状态
+
+- master open 告警 **13 条**，全部为误报/可接受风险（6 条测试夹具 redos、4 条线性 redos 误报、3 条 URL 子串误报、2 条 clear-text 审计样本、1 条配置签名哈希）；均已逐条标注判定依据。
+- 真问题（2 条 ReDoS）已修复消警，误报加固（#1/#17）已完成，#1 已 dismiss。CodeQL 告警处理全部收尾。
