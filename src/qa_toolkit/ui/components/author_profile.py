@@ -262,8 +262,10 @@ class AuthorProfile:
             "wechat_url": "https://mp.weixin.qq.com/mp/appmsgalbum?__biz=Mzg5Mzk3MTcwOQ==&action=getalbum&album_id=3163113351812644865#wechat_redirect",
             "gitcode_url": "https://gitcode.net/LYX_WIN",
             "github_url": "https://github.com/LUCAS-LYX025",
-            "sidebar_hero_gif_asset": "luffy_jump.gif",
-            "sidebar_hero_gif_url": "https://media1.tenor.com/m/Adp4Bl8kqaAAAAAC/luffy-jump.gif",
+            # 静态路飞头像取代原来的跳转动图：动图 374KB 且持续重绘拖慢体验，
+            # 静态 WebP 仅 ~7KB，保留 overlay 结构以便本地图片异常时回退到头像。
+            "sidebar_hero_gif_asset": "luffy_avatar.webp",
+            "sidebar_hero_gif_url": "",
             "skills": ["AI应用师", "接口测试", "自动化测试", "性能测试","安全测试",  "测试工具开发"]
         }
 
@@ -341,7 +343,7 @@ class AuthorProfile:
         return f"data:{mime_type};base64,{encoded}"
 
     def _build_sidebar_hero_visual_html(self, avatar_uri):
-        """优先展示动态头像，加载失败时自动回退到本地头像。"""
+        """展示静态路飞头像，加载失败时回退到作者头像。"""
         fallback_uri = avatar_uri or self._build_avatar_placeholder_data_uri(self.author_info.get("name", "L")[:1])
         local_hero_gif_uri = self._asset_file_to_data_uri(self.author_info.get("sidebar_hero_gif_asset", ""))
         hero_gif_url = local_hero_gif_uri or (self.author_info.get("sidebar_hero_gif_url") or "").strip()
@@ -353,7 +355,7 @@ class AuthorProfile:
         return (
             '<div class="hero-visual-stack">'
             f'<img src="{safe_fallback_uri}" alt="作者头像" class="hero-avatar hero-avatar--base" />'
-            f'<img src="{safe_hero_gif_url}" alt="动态头像" class="hero-luffy hero-luffy--overlay" loading="eager" '
+            f'<img src="{safe_hero_gif_url}" alt="路飞头像" class="hero-luffy hero-luffy--overlay" loading="eager" '
             f'referrerpolicy="no-referrer" '
             f'onerror="this.onerror=null;this.style.display=\'none\';" />'
             '</div>'
@@ -1029,14 +1031,14 @@ class AuthorProfile:
             .hero-shell {{
                 position: relative;
                 z-index: 3;
-                width: 126px;
-                height: 126px;
-                margin: 0 auto 28px;
+                width: 96px;
+                height: 96px;
+                margin: 0 auto 18px;
                 padding: 3px;
                 border-radius: 999px;
                 background: linear-gradient(135deg, #facc15 0%, #fb7185 100%);
-                box-shadow: 0 18px 28px rgba(15, 23, 42, .26);
-                animation: captainPop 1.08s .35s both, heroFloat 4.6s 1.2s ease-in-out infinite;
+                box-shadow: 0 12px 20px rgba(15, 23, 42, .24);
+                animation: captainPop 1.08s .35s both;
                 overflow: visible;
             }}
             .hero-visual-stack {{
@@ -1099,7 +1101,6 @@ class AuthorProfile:
                 font-size: 10px;
                 font-weight: 800;
                 letter-spacing: .04em;
-                animation: ribbonFloat 3.4s ease-in-out infinite;
             }}
             .identity {{
                 position: relative;
@@ -1273,9 +1274,9 @@ class AuthorProfile:
                     max-width: none;
                 }}
                 .hero-shell {{
-                    width: 106px;
-                    height: 106px;
-                    margin-bottom: 24px;
+                    width: 88px;
+                    height: 88px;
+                    margin-bottom: 16px;
                 }}
                 .hero-ribbon {{
                     bottom: -8px;
@@ -1326,9 +1327,9 @@ class AuthorProfile:
                     line-height: 1.6;
                 }}
                 .hero-shell {{
-                    width: 96px;
-                    height: 96px;
-                    margin-bottom: 20px;
+                    width: 80px;
+                    height: 80px;
+                    margin-bottom: 14px;
                 }}
                 .identity-summary {{
                     font-size: 10.5px;
