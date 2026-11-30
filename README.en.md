@@ -4,7 +4,7 @@
 
 <div align="center">
 
-<img src="assets/images/screenshots/01_home_en.png" alt="QA Toolkit" width="96" />
+<img src="assets/images/qa_toolkit_logo.webp" alt="QA Toolkit logo — a brainstorming circuit brain" width="110" />
 
 # QA Toolkit
 
