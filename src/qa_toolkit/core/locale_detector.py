@@ -87,6 +87,38 @@ def locale_from_country(country_code: object) -> Optional[str]:
     return normalize_locale(locale)
 
 
+def locale_from_accept_language(header: object) -> Optional[str]:
+    """解析 ``Accept-Language`` 请求头，返回首个受支持的语言代码。
+
+    头里可带权重（如 ``ko-KR,ko;q=0.9,en;q=0.8``），按 q 值从高到低尝试，
+    全部无法归一到已注册语言时返回 ``None``。服务端据此做首访定位，
+    不依赖浏览器 iframe 的导航权限。
+    """
+    if not header:
+        return None
+    parts: list[tuple[float, str, int]] = []
+    for index, chunk in enumerate(str(header).split(",")):
+        bits = [piece.strip() for piece in chunk.strip().split(";")]
+        tag = bits[0]
+        if not tag or tag.lower() == "*":
+            continue
+        quality = 1.0
+        for param in bits[1:]:
+            if param.lower().startswith("q="):
+                try:
+                    quality = float(param[2:])
+                except ValueError:
+                    quality = 0.0
+        # 同权重时保持原始顺序（稳定排序）
+        parts.append((quality, tag, index))
+    ordered = sorted(parts, key=lambda item: (-item[0], item[2]))
+    for _quality, tag, _index in ordered:
+        resolved = normalize_locale(tag)
+        if resolved:
+            return resolved
+    return None
+
+
 def detect_locale_from_ip(
     ip_address: str,
     *,
