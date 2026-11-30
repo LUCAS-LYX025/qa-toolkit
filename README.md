@@ -1,157 +1,134 @@
+**简体中文**
+
+> **文档入口：[完整使用手册](MANUAL.md) · [Cloud 部署指南](DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md) · [在线体验](https://lucas-testtool-online.streamlit.app/)**
+
+<div align="center">
+
+<img src="assets/images/screenshots/01_home.png" alt="QA Toolkit" width="96" />
+
 # QA Toolkit
 
-> 17 个测试工程师常用工具，收在一个本地 Streamlit 应用里。
+## 17 个测试工具，装进一个本地应用
 
-<p>
-  <img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white">
-  <img alt="Streamlit" src="https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white">
-  <img alt="tools" src="https://img.shields.io/badge/tools-17-4CAF50">
-  <img alt="tests" src="https://img.shields.io/badge/tests-60%20files-blue">
-</p>
+**脚本解决一件事，QA Toolkit 把一件事从造数、执行到验收签字连成一条线。**
 
-![QA Toolkit 首页](assets/images/screenshots/01_home.png)
+**本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
----
+<img src="assets/images/screenshots/01_home.png" alt="QA Toolkit 首页" width="100%" />
 
-## 这东西是给谁用的
+内置数据生成 · 测试用例 · 接口自动化 · 性能测试 · 安全基线 · 日志分析 · 文本对比 · 加密解密 · 图片处理等工具
 
-写测试的人每天在造数据、写用例、对接口文档、看日志之间切换。每件事单看不难，但都要重新拼命令、手动整理格式，花在判断上的时间被挤掉了。
+**从源码运行**
 
-QA Toolkit 把这些活收进一个 Streamlit 应用里。启动一次，左边选工具，右边干活，结果直接下载成 CSV / Excel / JSON / HTML。
-
-具体一点，它覆盖这些场景：
-
-- 联调前要一批格式正确的用户、订单、地址数据
-- 拿到需求文档或原型截图，要先出一版用例初稿
-- 接口文档换了版本，想知道到底改了哪几个字段
-- 想按接口文档直接跑一轮基础回归，而不是手写脚本
-- 上线前想做安全基线自查，但不知道从哪下手
-- 几十万行日志里要找出异常和状态码分布
-
-## 工具一览
-
-按使用场景分五组，共 17 个。
-
-### 测试设计
-
-| 工具 | 什么时候会用到 | 输出 |
-| --- | --- | --- |
-| 🧬 数据生成工具 | 联调造数、表单校验、边界值设计。支持 Faker 真实感数据、基础随机值、业务场景数据集、边界值/异常值 | 文本、CSV、JSON |
-| 📑 测试用例生成器 | 拿到需求文本或截图，要一版用例初稿。四种模型可选，支持 OCR 识别截图、需求分析助手 | Excel、CSV、Markdown、JSON |
-| 📊 缺陷绩效分析 | 月底统计测试/开发的缺陷处理时效与 SLA 超时。一套模型接禅道、JIRA、TAPD、云效 | CSV |
-
-### 接口相关
-
-| 工具 | 什么时候会用到 | 输出 |
-| --- | --- | --- |
-| 🔧 接口研发辅助 | 文档要标准化、两个版本要对比、联调前要 Mock 和调试代码、要生成断言模板 | JSON、Markdown、Mock 脚本、代码片段 |
-| 🤖 接口自动化测试 | 按接口文档直接生成脚本并执行，支持 pytest / unittest / requests 三种模式 | 测试脚本 + HTML 报告 |
-| 🚀 接口性能测试 | 轻量压测。Thread Group、多接口顺序执行、CSV 参数化、事务链路聚合 | HTML、JSON、CSV 报告 |
-| 🛡️ 接口安全测试 | 上线前安全基线。API 基线检查、APK/IPA/APPX 静态扫描、MobSF 集成、Web 站点扫描、Nuclei 模板导出 | Markdown、JSON、CSV、PDF |
-
-### 日志与数据
-
-| 工具 | 什么时候会用到 | 输出 |
-| --- | --- | --- |
-| 📜 日志分析工具 | 日志级别统计、过滤搜索、状态码/IP/接口分布、异常洞察 | 统计表、CSV |
-| 🧩 JSON 处理工具 | 格式化、校验、两个 JSON 对比、JSONPath 取值 | JSON、文本 |
-| 📊 BI 数据分析工具 | 数据分析类测试的图表辅助 | 图表 |
-
-### 文本与内容
-
-| 工具 | 什么时候会用到 | 输出 |
-| --- | --- | --- |
-| 🆚 文本对比工具 | 对比两版文档/配置。行级差异、词级高亮、空白规范化 | Unified Diff、对比视图 |
-| 🔢 字数统计工具 | 字符/单词/段落统计、词频、重复行诊断，支持 doc/docx/log 等导入 | 多格式导出 |
-| 🔣 正则测试工具 | 调表达式、看分组、生成多语言示例代码 | 匹配结果、代码片段 |
-
-### 工程杂活
-
-| 工具 | 什么时候会用到 | 输出 |
-| --- | --- | --- |
-| 🕒 时间处理工具 | 时间戳转换、区间计算、日期推算 | 时间字符串 |
-| 🔐 加密/解密工具 | Base64、MD5、SHA、RSA、URL、HTML、Unicode、Hex 编解码 | 结果文本 |
-| 🌐 IP/域名查询工具 | 解析 IP 归属、域名信息、URL 拆解，支持批量 | 表格 |
-| 🖼️ 图片处理工具 | 格式转换、尺寸调整、裁剪、旋转、加水印 | 图片文件 |
-
-## 界面
-
-几个用得最多的页面：
-
-| 数据生成 | 测试用例生成 |
-| --- | --- |
-| ![数据生成工具](assets/images/screenshots/02_data_generator.png) | ![测试用例生成器](assets/images/screenshots/03_test_case_generator.png) |
-
-| 接口自动化 | 接口安全测试 |
-| --- | --- |
-| ![接口自动化测试](assets/images/screenshots/05_api_automation.png) | ![接口安全测试](assets/images/screenshots/07_api_security.png) |
-
-<details>
-<summary>展开看其余工具的界面截图</summary>
-
-| | |
-| --- | --- |
-| ![接口研发辅助](assets/images/screenshots/04_api_dev_tools.png) | ![接口性能测试](assets/images/screenshots/06_api_performance.png) |
-| ![缺陷绩效分析](assets/images/screenshots/20_tracking_performance.png) | ![文本对比](assets/images/screenshots/09_text_compare.png) |
-| ![JSON 处理](assets/images/screenshots/10_json_tools.png) | ![正则测试](assets/images/screenshots/11_regex_tester.png) |
-| ![日志分析](assets/images/screenshots/12_log_analysis.png) | ![字数统计](assets/images/screenshots/13_word_counter.png) |
-| ![时间处理](assets/images/screenshots/14_time_processor.png) | ![IP 域名查询](assets/images/screenshots/15_ip_lookup.png) |
-| ![加密解密](assets/images/screenshots/16_crypto_tools.png) | ![图片处理](assets/images/screenshots/17_image_processor.png) |
-| ![BI 分析](assets/images/screenshots/18_bi_analysis.png) | ![正则字段提取](assets/images/screenshots/19_regex_field_extractor.png) |
-
-</details>
-
-## 界面语言
-
-侧边栏最上面有个「界面语言」下拉框，随时手动切换，不用重启：
-
-| 选项 | 主要适配地区 |
-| --- | --- |
-| 简体中文 | 默认，中国大陆 |
-| 繁體中文 | 中国台湾 / 中国香港 / 中国澳门 |
-| English | 美国、英国、加拿大、澳大利亚等英语地区 |
-| 한국어 | 韩国 |
-
-切换后 URL 会带上 `?lang=en-US` 这样的参数，并把选择记在浏览器本地，下次打开还是上次的语种。也可以直接给链接加 `?lang=ko-KR` 分享给别人。
-
-**首访自动定位**：没带 `lang` 参数时，页面按 IP 归属国家 + 浏览器语言推断一次：在美国显示 English，在韩国显示 한국어，在中国港台显示繁體中文，其余默认简体中文。这里只取国家码，不读取也不保存 IP；请求超时或失败就用默认语言，不会卡住页面。优先级是：
-
-> 手动选择 > 浏览器记住的偏好 > IP / 浏览器自动定位 > 默认简体中文
-
-主界面、工具切换器、各工具页、文档详情、反馈条、作者侧栏和通用组件已全量翻译：英文约 1900 条、韩文约 1900 条、繁中约 4100 条词条。这些词库同时覆盖界面文案、运行态提示（含错误提示的动作名与原因）和整篇工具文档。个别工具页暂时没覆盖的中文文案会**自动回退原文**，所以新增页面不必先补齐四种语言。
-
-想补翻译或加语言，不用改主入口：
-
-```python
-from qa_toolkit.core.i18n import register_translations, register_locale, LocaleSpec
-from qa_toolkit.core.locale_detector import register_country_locale
-
-# 往已有语言补词条（简体中文原文即 key）
-register_translations("en-US", {"新增文案": "New copy"})
-
-# 注册新语种与国家映射
-register_locale(LocaleSpec("ja-JP", "日本語", "Japanese", "zh-CN", ("ja", "jp")))
-register_country_locale("JP", "ja-JP")
-```
-
-词库放在 `src/qa_toolkit/config/locales/*.json`，`messages` 里按「简体中文原文 → 译文」写即可；整篇工具文档也有 `tool_docs` 槽位。运行时不传 `locale` 的调用点会自动跟随当前语言，纯函数 `t()` / `th()` 在脚本和单测里同样可用。
-
-## 快速开始
-
-```bash
+```sh
 git clone https://github.com/LUCAS-LYX025/qa-toolkit.git
 cd qa-toolkit
+```
 
+| 平台 | 激活虚拟环境 |
+| --- | --- |
+| macOS / Linux | `source .venv/bin/activate` |
+| Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
+| Windows 命令提示符 | `.venv\Scripts\activate.bat` |
+
+```sh
 python3 -m venv .venv
-source .venv/bin/activate          # Windows 用 .venv\Scripts\activate
-
 python3 -m pip install -r requirements.txt
 streamlit run streamlit_app.py
 ```
 
-浏览器会打开 `http://localhost:8501`。左边是工具切换区，默认停在首页。
+源码启动推荐 Python 3.10+，Streamlit 固定 1.50.0、pandas 2.1.4、numpy 1.26.3（版本锁定是为了避开表格组件的兼容问题）。克隆需要 [Git](https://git-scm.com/downloads)。
 
-**需要 OCR（识别需求截图）时**，额外装系统级 tesseract：
+**[在线体验](https://lucas-testtool-online.streamlit.app/)** | [使用手册](MANUAL.md) | [部署指南](DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md) | [Releases](https://github.com/LUCAS-LYX025/qa-toolkit/releases) | [Issues](https://github.com/LUCAS-LYX025/qa-toolkit/issues)
+
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
+[![tests](https://img.shields.io/badge/tests-749%20passed-blue)](#测试)
+[![license](https://img.shields.io/badge/license-联系作者-lightgrey)](#许可与致谢)
+
+</div>
+
+---
+
+## QA Toolkit 能为你做什么
+
+| | |
+| --- | --- |
+| **联调前造一批像样的数据** | 填随机种子生成可复现的用户、订单、地址数据，边界值和异常值也能一起出，导出 CSV / JSON 直接喂给接口 |
+| **需求文档变用例初稿** | 贴文本或传原型截图，OCR 提取文字，需求分析助手补覆盖维度，选模型生成 Excel 用例初稿 |
+| **跑完的结果有人签字** | 每次运行在「运行记录」里挂验收工作流，机器逐条检查，语义项由人确认，谁交付的一目了然 |
+
+## 核心理念
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**🔀 场景归组**
+
+**17 个工具按活儿分好组，不用来回开网页。**
+
+- 左侧选工具，右侧干活，结果直接下载
+- 造数、用例、接口、日志、安全、文本、杂活全覆盖
+- 每个工具页自带文档和运行记录
+
+</td>
+<td width="33%" valign="top">
+
+**🛡️ 验收闭环**
+
+**结果不等于交付，签字才算完成。**
+
+- 开工前定验收标准，机器先逐条检查
+- 语义类项目标「人工确认」，由签字人担责
+- 验收、签字、撤销全程写审计日志
+
+</td>
+<td width="33%" valign="top">
+
+**🌐 拿来就用**
+
+**本地一条命令，云端一个链接。**
+
+- 四种界面语言，首访自动定位，随时手动切换
+- Cloud 上每 6 小时自动唤醒，不怕休眠
+- 敏感配置走 Secrets，不进仓库
+
+</td>
+</tr>
+</table>
+
+## 快速开始
+
+> 个人工具，开箱即用。AI 生成类功能需要你自己的 API Key；不配 Key 也能用其余工具。
+
+克隆仓库、建虚拟环境、装依赖，然后启动：
+
+```bash
+git clone https://github.com/LUCAS-LYX025/qa-toolkit.git
+cd qa-toolkit
+python3 -m venv .venv
+source .venv/bin/activate          # Windows 见上表
+python3 -m pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+浏览器打开 `http://localhost:8501`，左侧是工具切换区，默认停在首页。
+
+**想用 AI 生成用例？** 在 `.streamlit/secrets.toml` 里配上任意一家模型的 Key（通义千问 / 文心一言 / 讯飞星火 / 智谱 ChatGLM），页面里就能选模型生成。配置模板见 `.streamlit/secrets.toml.example`，真实 Key 不会进仓库。
+
+<details>
+<summary><b>在线体验</b></summary>
+
+打开 [https://lucas-testtool-online.streamlit.app/](https://lucas-testtool-online.streamlit.app/)，不用装环境。Cloud 实例是临时的，`workspace/` 里的产物不会长期保存，结果请及时下载。
+
+</details>
+
+<details>
+<summary><b>需要 OCR（识别需求截图）？</b></summary>
+
+额外装系统级 tesseract：
 
 ```bash
 # macOS
@@ -161,67 +138,130 @@ brew install tesseract tesseract-lang
 sudo apt install tesseract-ocr tesseract-ocr-chi-sim
 ```
 
-装完在页面里应该能看到「OCR 已就绪」。没装也不影响其他 16 个工具。
+装完页面会显示「OCR 已就绪」。没装也不影响其他工具的正常使用。
 
-## 四个高频场景怎么走
+</details>
 
-### 1. 截图/需求文档 → 测试用例
+<details>
+<summary><b>部署到 Streamlit Community Cloud</b></summary>
 
-打开 **测试用例生成器** → 上传原型图或需求截图，用 OCR 提取文本 → 在「结构化补充」里补业务规则、验收标准、不覆盖范围 → 看「需求分析助手」给出的覆盖维度和待确认项 → 选模型、风格、目标用例数 → 生成后筛选、导出 Excel。
+仓库根目录已备好 `streamlit_app.py`、`requirements.txt`、`packages.txt` 三个部署文件。
 
-> 生成结果是初稿。复杂需求建议拆成「业务规则」+「验收标准」两块喂进去，比贴一大段文本效果好得多。
+| 配置项 | 值 |
+| --- | --- |
+| Main file path | `streamlit_app.py` |
+| Python version | `3.12` |
+| System dependencies | `packages.txt`（tesseract-ocr、中文语言包、poppler、libgl1） |
 
-### 2. 接口文档 → 自动化回归
+Cloud 上没有 Docker / ADB / 模拟器，MobSF 只能用远程服务模式（Secret 里填地址和 Key）。上传和消息体上限已设为 200MB。完整步骤和故障速查见 [部署指南](DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md)。
 
-先打开 **接口研发辅助** 做文档标准化和接口体检，顺手看一眼变更分析（如果是新版本）→ 打开 **接口自动化测试**，导入文档、填 Base URL、选脚本模式 → 生成脚本、执行、下载 HTML 报告。
+</details>
 
-> 体检这一步别跳过。文档缺字段是最常见的失败原因，提前修比跑挂了再查省事。
+## 为什么是 QA Toolkit
 
-### 3. 上线前安全基线
+把数字工具发给每个人只是第一步，**让工具的输出可信、可复用、可追溯**才是重点。日常测试里通常卡在这几处：
 
-打开 **接口安全测试** → 导入接口文档，确认范围 → 跑 API 基线检查 → 有移动端包就上传 APK/IPA 做静态扫描（想更完整就配 MobSF 做官方静态分析）→ 有 Web 入口补一轮站点扫描 → 导出报告和回归清单。
+| 遇到的问题 | QA Toolkit 的做法 |
+| --- | --- |
+| **切换成本高** —— 造数、对文档、看日志各开一个网页，格式还要手动整理 | **一个入口** —— 17 个工具收在一个应用里，结果统一导出 CSV / Excel / JSON / HTML |
+| **AI 出得快，复核慢** —— 生成的内容对不对，全靠人肉逐条看 | **验收有标准** —— 10 个确定性检查器先跑一遍，语义项再交给人签字 |
+| **做过的事留不下** —— 上次那批数据怎么造的、谁确认的，换个时间就复现不出来 | **运行带记录** —— 每次输入、产物指纹、验收报告和签字都存进 JSONL |
+| **工具是英文的** —— 团队里非技术同学用不起来 | **界面跟着人走** —— 简体 / 繁体 / English / 한국어 四种语言，首访自动定位，可随时切换 |
 
-### 4. 联调前准备
+## 工作方式
 
-**数据生成工具** 造一批场景数据（建议填随机种子，回归时可复现）→ **接口研发辅助** 生成 Mock 服务和调试代码 → 需要处理请求参数就用 **JSON 处理** 或 **加密/解密**。
+选工具、出结果、跑验收、签字，都在同一个应用里：
+
+```mermaid
+flowchart LR
+  A[选工具] --> B[填输入<br/>文档 · 截图 · 参数]
+  B --> C[工具执行<br/>本地计算 · AI 辅助]
+  C --> D[产出结果<br/>CSV · Excel · JSON · 报告]
+  D --> E[运行记录<br/>验收面板]
+  E --> F[机器逐条检查]
+  F --> G[人工签字确认]
+  G --> H[下载交付]
+```
+
+| 谁 | 怎么用 |
+| --- | --- |
+| **测试工程师** | 造数、写用例、对文档、看日志，一个应用里切工具 |
+| **接口负责人** | 文档标准化和版本对比，生成脚本跑回归，导出 HTML 报告 |
+| **安全同学** | 上线前跑 API 基线、移动端包静态扫描、Web 站点扫描 |
+| **项目负责人** | 看运行记录和验收报告，确认哪些结果能交付、谁签的字 |
+
+谁跑的、用了什么输入、验收过没过、谁签的字，都留在记录里。
+
+## 17 个工具，按场景归组
+
+侧边栏切换工具，每个工具页自带说明文档和运行记录。
+
+| 场景 | 工具 |
+| --- | --- |
+| 测试设计 | 数据生成 · 测试用例生成器 · 缺陷绩效分析 |
+| 接口相关 | 接口研发辅助 · 接口自动化测试 · 接口性能测试 · 接口安全测试 |
+| 日志与数据 | 日志分析 · JSON 处理 · BI 数据分析 |
+| 文本与内容 | 文本对比 · 字数统计 · 正则测试 |
+| 工程杂活 | 时间处理 · 加密/解密 · IP/域名查询 · 图片处理 |
+
+<details>
+<summary>展开看每个工具的输入与输出</summary>
+
+| 工具 | 什么时候会用到 | 输出 |
+| --- | --- | --- |
+| 🧬 数据生成工具 | 联调造数、表单校验、边界值设计 | 文本、CSV、JSON |
+| 📑 测试用例生成器 | 需求文本或截图转用例初稿，OCR + 四种模型 | Excel、CSV、Markdown、JSON |
+| 📊 缺陷绩效分析 | 统计缺陷处理时效与 SLA，接禅道 / JIRA / TAPD / 云效 | CSV |
+| 🔧 接口研发辅助 | 文档标准化、版本对比、Mock 和调试代码、断言模板 | JSON、Markdown、脚本 |
+| 🤖 接口自动化测试 | 按文档生成脚本并执行，pytest / unittest / requests | 脚本 + HTML 报告 |
+| 🚀 接口性能测试 | 轻量压测，多接口顺序执行、CSV 参数化、事务聚合 | HTML、JSON、CSV |
+| 🛡️ 接口安全测试 | API 基线、APK/IPA/APPX 静态扫描、Web 扫描、Nuclei 模板 | Markdown、JSON、CSV、PDF |
+| 📜 日志分析工具 | 级别统计、状态码/IP/接口分布、异常洞察 | 统计表、CSV |
+| 🧩 JSON 处理工具 | 格式化、校验、JSON 对比、JSONPath 取值 | JSON、文本 |
+| 📊 BI 数据分析工具 | 数据分析类测试的图表辅助 | 图表 |
+| 🆚 文本对比工具 | 两版文档/配置的行级、词级差异 | Unified Diff、对比视图 |
+| 🔢 字数统计工具 | 字符/单词/段落统计、词频、重复行诊断 | 多格式导出 |
+| 🔣 正则测试工具 | 调表达式、看分组、生成多语言示例 | 匹配结果、代码片段 |
+| 🕒 时间处理工具 | 时间戳转换、区间计算、日期推算 | 时间字符串 |
+| 🔐 加密/解密工具 | Base64、MD5、SHA、RSA、URL、HTML、Unicode、Hex | 结果文本 |
+| 🌐 IP/域名查询工具 | IP 归属、域名信息、URL 拆解，支持批量 | 表格 |
+| 🖼️ 图片处理工具 | 格式转换、尺寸调整、裁剪、旋转、加水印 | 图片文件 |
+
+</details>
 
 ## 验收工作流与人工签字
 
-工具跑出结果后，还要判断这结果能不能交付。每个工具页的 **📚 运行记录** 里都接了一套验收面板：机器先按标准逐条检查，人再对语义项签字确认，全过程留痕可追溯。
+工具跑出结果后，还要判断这结果能不能交付。每个工具页的 **📚 运行记录** 里都接了一套验收面板：机器先按标准逐条检查，人再对语义项签字确认。
 
-这套流程借了 SoduWork 的一个设计思路：**做什么**（工作流）、**谁来做**（工具 + 当次输入）、**算不算完成**（验收证据）三者分开。工作流是可复用的方法定义，不绑具体公司、模型、密钥；每次运行是一条独立记录，携带自己的验收报告和签字。
+| | 一次性输出 | 运行记录 | 验收工作流 | 签字交付 |
+| --- | :---: | :---: | :---: | :---: |
+| **留下输入和产物指纹** | ✗ | ✓ | ✓ | ✓ |
+| **机器逐条检查** | ✗ | ✗ | ✓ | ✓ |
+| **语义项人工确认** | ✗ | ✗ | ◐ | ✓ |
+| **审计留痕、可撤销** | ✗ | ✗ | ✗ | ✓ |
 
-### 怎么用
+<sub>✓ 支持　◐ 部分支持　✗ 不支持。</sub>
 
-1. 在任意工具里跑一次，产出结果
-2. 打开 **📚 运行记录**，找到这次运行，展开详情
-3. 在「验收与签字」区选一条工作流（默认会选中当前工具的专属工作流）
-4. 点 **运行验收**，看逐条证据：✓ 通过 / × 未通过 / ◔ 待人工确认，每条都带判定依据
-5. 任务执行成功、且机器可判定项全部通过后，填签字人和说明，点 **签字确认交付**
-6. 需要反悔时点 **撤销签字**，撤销后审计记录仍保留
+**怎么用**：跑一次工具 → 打开运行记录 → 选工作流 → 点「运行验收」看证据 → 填签字人和说明 → 点「签字确认交付」。需要反悔时点「撤销签字」，审计记录仍保留。
 
-签字要满足三个条件：任务成功、有验收报告、机器可判定项全部通过。语义类项目（比如「用例是否覆盖验收标准」）不由机器判定，标成「人工确认」，由签字人担责。
-
-### 内置的四条工作流
+<details>
+<summary>内置的四条工作流</summary>
 
 | 工作流 | 适用 | 检查重点 |
 | --- | --- | --- |
 | 通用交付验收 | 任意工具 | 结果非空、无占位符、无明文凭据 |
-| 测试用例交付验收 | 测试用例生成器 | 章节齐全、内容完整度、无占位符/凭据 + 人工确认覆盖度 |
+| 测试用例交付验收 | 测试用例生成器 | 章节齐全、内容完整度、覆盖度人工确认 |
 | 结构化数据验收 | JSON / 结构化结果 | JSON 可解析、无占位符、无凭据 |
-| 接口用例交付验收 | 接口自动化测试 | 含请求/断言信息、敏感字段脱敏 + 人工确认 |
+| 接口用例交付验收 | 接口自动化测试 | 含请求/断言信息、敏感字段脱敏 |
 
-### 机器检查器
+机器侧由 10 个确定性检查器支撑：`non_empty`、`min_chars` / `max_chars`、`contains_all` / `contains_any` / `not_contains`、`no_placeholder`、`no_secret`、`json_parseable`、`manual`。每条报告带产物指纹（结果文本 SHA-256 前 16 位），确保验收的是当时那份产物。
 
-验收标准由 10 个确定性检查器支撑，结果可复现：`non_empty`（非空）、`min_chars`/`max_chars`（长度）、`contains_all`/`contains_any`/`not_contains`（关键词）、`no_placeholder`（占位符）、`no_secret`（明文凭据）、`json_parseable`（JSON 可解析）、`manual`（人工确认）。每条报告都带产物指纹（结果文本的 SHA-256 前 16 位），确保验收的是当时那份产物。
+</details>
 
-### 审计留痕
+<details>
+<summary>接入自定义工作流</summary>
 
-每次验收、签字、撤销都会写一条事件到 `workspace/reports/task_runs/<命名空间>.jsonl`，记录时间、操作、签字人和说明。运行记录本身也带验收报告、签字时间和结果指纹，方便回溯「当时到底交付了什么、谁确认的」。
-
-### 接入自定义工作流
-
-不用改页面代码，注册一条新工作流即可（同名覆盖要显式 `replace=True`）：
+不用改页面代码，注册一条工作流即可（同名覆盖要显式 `replace=True`）：
 
 ```python
 from qa_toolkit.core.workflow_registry import WorkflowSpec, CriterionSpec, register_workflow
@@ -229,7 +269,7 @@ from qa_toolkit.core.workflow_registry import WorkflowSpec, CriterionSpec, regis
 register_workflow(WorkflowSpec(
     key="my_team_delivery",
     name="我的团队交付验收",
-    tool="数据生成工具",          # 留空表示通用，可套用到任意工具
+    tool="数据生成工具",          # 留空表示通用
     steps=("生成结果", "独立校验", "负责人签字"),
     criteria=(
         CriterionSpec("non_empty", "结果非空", "non_empty"),
@@ -240,114 +280,181 @@ register_workflow(WorkflowSpec(
 ))
 ```
 
-`check` 字段必须是上面 10 个检查器之一；`manual` 类型由签字人确认，不参与机器门槛。详细验收字段和更多例子见 [MANUAL.md](MANUAL.md) 第 11 节。
+`check` 字段必须是上面 10 个检查器之一；`manual` 类型由签字人确认，不参与机器门槛。详细字段和更多例子见 [MANUAL.md](MANUAL.md) 第 11 节。
 
-## 关于 AI 部分
+</details>
 
-测试用例生成器支持四家模型，都需要你自己的 API Key：
+## 与同类方式的区别
 
-- 阿里通义千问（DashScope）
-- 百度文心一言
-- 讯飞星火（OpenAI 兼容接口）
-- 智谱 ChatGLM
+- **相比在线工具网站**：不用在十几个站点之间复制粘贴，数据不出本机，结果格式统一。
+- **相比自己写脚本**：不用每次重拼命令行，工具页把参数、文档和输出都放在一处，还能导出报告。
+- **相比纯 AI 对话**：AI 出的是初稿，这里有确定性的验收检查、人工签字和审计记录，结果能追溯。
+- **相比商业测试平台**：轻量、本地优先，不依赖账号体系；需要团队化时再接禅道 / JIRA / TAPD / 云效。
 
-想让人不填 Key 就能试用，可以配一个示范模型 Key：
+<details>
+<summary>能力对比表</summary>
 
-```toml
-# .streamlit/secrets.toml
-TCG_DEMO_GLM_API_KEY = "your-demo-key"
-```
+| 能力 | 在线工具站 | 自己写脚本 | 纯 AI 对话 | QA Toolkit |
+| --- | :---: | :---: | :---: | :---: |
+| 多工具统一入口与导出 | ◐ | — | — | ✓ |
+| 本地运行，数据不出机 | — | ✓ | — | ✓ |
+| 验收标准内置、机器检查 | — | ◐ | — | ✓ |
+| 人工签字与审计留痕 | — | — | — | ✓ |
+| 需求截图转用例（OCR） | ◐ | — | ◐ | ✓ |
+| 中文界面与多语言 | ◐ | — | ✓ | ✓ |
+| 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
-配好后页面上的「免费体验示范」入口直接可用。
+<sub>✓ 支持　◐ 部分支持或因产品而异　— 不支持。按各类方式的常见形态归纳。</sub>
 
-## 配置
+</details>
 
-敏感配置统一走 Streamlit Secrets，不进仓库：
+## 架构概览
 
-```toml
-# .streamlit/secrets.toml
-TCG_DEMO_GLM_API_KEY = "replace-with-your-key"
+**这些事情已经处理好：**
 
-[mobsf]
-base_url = "https://your-mobsf.example.com"
-api_key = "replace-with-your-mobsf-api-key"
-timeout_seconds = 180
-verify_ssl = true
-include_pdf = false
-```
-
-模板见 `.streamlit/secrets.toml.example`。`.streamlit/secrets.toml` 已在 `.gitignore` 里，不会误提交。
-
-## 部署到 Streamlit Community Cloud
-
-仓库根目录已经准备好部署所需的三个文件：`streamlit_app.py`、`requirements.txt`、`packages.txt`。
-
-| 配置项 | 值 |
+| 难题 | QA Toolkit 怎么做 |
 | --- | --- |
-| Main file path | `streamlit_app.py` |
-| Python version | `3.12` |
-| System dependencies | `packages.txt`（tesseract-ocr、中文语言包、poppler、libgl1） |
+| 工具多、入口散 | 统一的页面路由和配置中心，侧边栏一处切换，每个工具页自带文档 |
+| 结果可信度没法判断 | 运行记录携产物指纹，验收工作流先机器检查、再人工签字 |
+| 多语言维护成本高 | 词库按「中文原文 → 译文」维护，未覆盖的文案自动回退原文 |
+| 首屏加载慢 | 图片按显示尺寸缩放并缓存、CSS 压缩、常驻脚本合并成单个组件 |
+| 云端应用会休眠 | 定时任务每 6 小时用真实浏览器唤醒，兼容休眠确认按钮 |
+| 密钥散落在代码里 | 敏感配置统一走 Streamlit Secrets，模板入库、真实值不入库 |
 
-几个 Cloud 上的限制值得提前知道：
-
-- Cloud 实例是临时的，`workspace/` 里的产物不会长期保存，结果请及时下载
-- 没有 Docker / ADB / 模拟器，MobSF 只能用「远程服务模式」，通过 Secrets 提供地址和 Key
-- 上传和消息体上限已设为 200MB（`.streamlit/config.toml`）
-
-完整步骤、Cloud 后台填写模板和故障速查表在 [DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md](DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md)。
-
-## 项目结构
-
-```text
-.
-├── streamlit_app.py             # 启动入口（根目录薄壳）
-├── src/qa_toolkit/
-│   ├── streamlit_app.py         # 主应用逻辑
-│   ├── config/                  # 工具路由、常量、图标资源
-│   ├── core/                    # 接口自动化/性能/安全、i18n、验收与审计等核心能力
-│   │   ├── workflow_registry.py #   工作流与验收标准注册中心
-│   │   ├── verification.py      #   10 个确定性检查器与验收报告
-│   │   └── task_runner.py       #   运行记录、验收挂载、人工签字、JSONL 审计
-│   ├── tools/                   # 数据生成、用例生成、IP 查询等工具模块
-│   ├── ui/pages/                # 每个工具一个页面模块
-│   ├── ui/components/           # 验收面板、状态反馈、任务运行面板等通用组件
-│   ├── integrations/            # 禅道导出与代理
-│   ├── reporting/               # 报告生成、执行封装、MobSF PDF
-│   └── utils/                   # 日志、时间、图片、JSON 等通用工具
-├── assets/images/screenshots/   # 工具截图
-├── examples/                    # 接口文档模板、示例用例、示例脚本
-├── tests/                       # 60 个测试文件
-├── workspace/                   # 运行期产物（uploads / reports / api_cases）
-├── MANUAL.md                    # 完整操作手册（每个工具的使用细节）
-├── packages.txt                 # Cloud 系统依赖
-└── requirements.txt
+```mermaid
+flowchart TB
+  subgraph Entry[入口]
+    A[streamlit_app.py]
+  end
+  subgraph UI[界面层]
+    B[工具页面 ui/pages]
+    C[通用组件 ui/components]
+    D[i18n 四语言词库]
+  end
+  subgraph Core[能力层]
+    E[工具核心 tools]
+    F[接口自动化/性能/安全]
+    G[验收与审计 core]
+  end
+  subgraph Out[产物层]
+    H[CSV/Excel/JSON/报告]
+    I[workspace 运行记录]
+  end
+  A --> B --> E --> H
+  A --> C
+  D --> B
+  D --> C
+  F --> H
+  E --> G --> I
+  H --> I
 ```
 
-## 测试
+<details>
+<summary>使用边界</summary>
 
-```bash
-pytest                            # 跑全部
-pytest tests/test_data_generator.py -v    # 跑单个模块
-```
+- **安全测试是基线自查工具，不是攻击平台**：只对已授权目标使用，别直接对着生产环境跑；自动化扫描替代不了人工安全测试。
+- **AI 生成的用例是初稿**：业务规则和边界条件还要自己过一遍。
+- **Streamlit 里压测别一上来就开大并发**：先用小规模确认脚本和断言正常，再放大线程数。
+- **Cloud 上的产物是临时的**：`workspace/` 不长期保存，跑完及时下载。
 
-`tests/` 下 60 个文件、720+ 条用例，覆盖核心逻辑（数据生成、接口核心、安全工具、缺陷数据源适配、验收与签字）、页面冒烟（各工具页面能否正常渲染、工具路由是否可达、数据生成页全子工具切换）、多语言（错误提示三语、默认语言空转）与错误提示可操作性。浏览器端的端到端回归在 `~/e2e-lab/qatoolkit/`（20 个用例文件，覆盖全部工具页）。
+</details>
 
-## 文档
+## 数据在哪里？
 
-| 文档 | 内容 |
+- **本地运行**：所有工具在你自己的机器上执行，`workspace/` 里保存上传文件、报告和任务运行记录。
+- **AI 模型**：配了 Key 才会把提示词发给你选的模型服务商；没配 Key 就不走这一步。
+- **云端体验版**：部署在 Streamlit Community Cloud，实例是临时的，不要上传敏感数据。
+- **Secrets**：`.streamlit/secrets.toml` 只在本机或 Cloud 后台保存，已在 `.gitignore` 里，不会误提交。
+- **保活任务**：定时任务只访问应用自己的 URL 等待页面渲染，不上传数据。
+
+## 常见问题
+
+<details>
+<summary><b>一个人用，会不会太重？</b></summary>
+
+不会。一条命令就能在本机跑起来，没有账号体系、没有团队配置。用到验收签字时再开「运行记录」，不用也能正常出结果。
+
+</details>
+
+<details>
+<summary><b>界面语言怎么切？会不会重置？</b></summary>
+
+侧边栏最上面的「界面语言」下拉框随时切换，不用重启。切换后 URL 带上 `?lang=en-US` 这样的参数，并记在浏览器本地；也可以直接把带参数的链接分享给别人。没带参数时按浏览器语言自动定位（含 `Accept-Language` 权重解析），识别不了就用简体中文。优先级是：手动选择 > 浏览器记住的偏好 > 自动定位 > 默认简体中文。
+
+</details>
+
+<details>
+<summary><b>没有 API Key 能用吗？</b></summary>
+
+能。除了测试用例生成器等 AI 相关功能，其余工具都不需要 Key。想试 AI 功能可以在 secrets 里配一个示范 Key，页面上的「免费体验示范」入口就能用。
+
+</details>
+
+<details>
+<summary><b>手机上能用吗？</b></summary>
+
+界面做了移动端适配，能看结果和下载文件。但上传大文件、跑压测这类操作还是建议用桌面浏览器。
+
+</details>
+
+<details>
+<summary><b>项目在持续维护吗？</b></summary>
+
+在维护。最近刚做了首访语言定位修复、首屏组件树瘦身、云端定时保活和工具卡片连续切换修复。想加工具或语言，按下面的方式提 PR 或 Issue 即可。
+
+</details>
+
+## 路线图
+
+| 状态 | 事项 |
 | --- | --- |
-| [MANUAL.md](MANUAL.md) | 完整操作手册，逐工具讲清输入、输出、注意事项和典型流程 |
-| [DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md](DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md) | Cloud 部署步骤、后台填写模板、故障排查 |
-| 本 README | 快速了解项目全貌和上手方式 |
+| ✅ 已完成 | 17 个工具与四语言界面 |
+| ✅ 已完成 | 验收工作流、人工签字与审计留痕 |
+| ✅ 已完成 | 首屏性能优化与云端定时保活 |
+| ✅ 已完成 | 浏览器端端到端回归框架 |
+| 进行中 | 更多工具页的浏览器回归覆盖 |
+| 计划中 | 更多语言与工具（欢迎在 Issues 提需求） |
 
-日常使用看 MANUAL，这份 README 用来快速了解项目。
+## 社区
 
-## 注意事项
+- **问题反馈与功能建议**：[GitHub Issues](https://github.com/LUCAS-LYX025/qa-toolkit/issues)
+- **代码与文档**：[Pull Requests](https://github.com/LUCAS-LYX025/qa-toolkit/pulls)
+- **在线体验**：[Streamlit Cloud](https://lucas-testtool-online.streamlit.app/)
 
-- **安全测试模块是基线自查工具，不是攻击平台。** 只对已授权目标使用，别直接对着生产环境跑。自动化扫描替代不了人工安全测试。
-- **AI 生成的用例需要人工复核。** 模型给的是初稿，业务规则和边界条件还是要自己过一遍。
-- **Streamlit 页面里压测别一上来就开大并发。** 先用小规模确认脚本和断言正常，再放大线程数；长链路优先看事务级统计。
-- **缺陷绩效分析建议先在数据库备份或影子库验证**，统计口径建议结合项目背景解读。
-- 仓库目前未声明开源协议，如需商用请先联系作者。
+## 参与贡献
 
-遇到问题欢迎提 issue，带上复现步骤和当前界面语言。
+欢迎提交 Issue、文档和代码。
+
+1. Fork 仓库，新建分支，按项目约定提交改动。
+2. 跑一遍 `pytest`，确认没有回归。
+3. 发起 Pull Request，说明改了什么、怎么验证的。
+
+<details>
+<summary>开发者指南</summary>
+
+| 想做什么 | 看这里 |
+| --- | --- |
+| 跑测试 | `pytest`（749 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
+| 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
+| 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
+| 浏览器端到端回归 | `~/e2e-lab/qatoolkit/`（20 个用例文件） |
+| 完整操作手册 | [MANUAL.md](MANUAL.md) |
+
+</details>
+
+### 贡献者
+
+<a href="https://github.com/LUCAS-LYX025/qa-toolkit/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=LUCAS-LYX025/qa-toolkit" alt="Contributors" />
+</a>
+
+## 安全
+
+发现安全问题，请不要在公开 Issue 里贴密钥或敏感数据，先通过仓库私信联系维护者。安全测试模块的使用边界见上文「使用边界」。
+
+## 许可与致谢
+
+仓库目前**未声明开源协议**，如需商用请先联系作者。
+
+感谢 Streamlit、pandas、Faker、pytest、Pillow 等开源项目，以及通义千问、文心一言、讯飞星火、智谱提供的模型能力。列在这里不代表这些项目为 QA Toolkit 背书。
