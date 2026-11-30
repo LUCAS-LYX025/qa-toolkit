@@ -475,10 +475,15 @@ def render_tool_card_click_bridge():
             try {
                 const hostWindow = window.parent;
                 const doc = hostWindow.document;
-                if (hostWindow.__qaToolkitToolCardBridgeInstalled) {
+                // 幂等标记必须放在 iframe 自己的 realm（window）上，不能放父 window。
+                // Streamlit rerun 会重建 components.html 的 srcdoc iframe：旧 realm 连同
+                // 它绑定的事件监听器一起失效，新 realm 的脚本需要重新绑定。若把标记放
+                // 在父 window 上跨 rerun 残留，新脚本会误判“已安装”而跳过绑定，导致
+                // 点击一个卡片后再点另一个没反应。放在当前 realm 上，rerun 后自然重置。
+                if (window.__qaToolkitToolCardBridgeInstalled) {
                     return;
                 }
-                hostWindow.__qaToolkitToolCardBridgeInstalled = true;
+                window.__qaToolkitToolCardBridgeInstalled = true;
 
                 const selector = '.tool-picker-linklike[data-trigger-key], .qa-app-hero__node[data-trigger-key]';
                 const findTrigger = (target) => {

@@ -56,6 +56,34 @@ def test_animated_avatar_uses_webp_and_is_bounded() -> None:
     assert 0 < len(encoded) < 170_000  # 原 GIF 内联约 510 KB
 
 
+def test_sidebar_luffy_is_static_and_small() -> None:
+    """侧栏路飞头像必须是静态图且足够小，防止换回大动图拖慢体验。"""
+    html = AuthorProfile()._build_sidebar_compact_component_html()
+    luffy_path = ROOT / "assets" / "images" / "luffy_avatar.webp"
+    assert luffy_path.is_file(), "静态路飞头像文件缺失"
+    raw = luffy_path.read_bytes()
+    assert len(raw) < 20_000, f"静态路飞图过大：{len(raw)} B"
+    with Image.open(io.BytesIO(raw)) as image:
+        assert getattr(image, "n_frames", 1) == 1, "路飞头像必须是静态图，不能是动图"
+        assert max(image.size) <= 320
+    # 页面内联的是静态 WebP，不再引用跳动 GIF
+    assert "luffy_avatar.webp" in Path(
+        ROOT / "src" / "qa_toolkit" / "ui" / "components" / "author_profile.py"
+    ).read_text(encoding="utf-8")
+    assert "data:image/webp;base64" in html
+
+
+def test_hero_shell_stays_compact() -> None:
+    """圆形头像容器尺寸保持克制，避免侧栏占用过多空间。"""
+    html = AuthorProfile()._build_sidebar_compact_component_html()
+    match = re.search(r"\.hero-shell\s*\{([^}]*)\}", html)
+    assert match, "未找到 hero-shell 样式"
+    block = match.group(1)
+    width = re.search(r"width:\s*(\d+)px", block)
+    assert width and int(width.group(1)) <= 100, "hero-shell 桌面尺寸过大"
+    assert "heroFloat" not in block, "hero-shell 不应有无限悬浮动画"
+
+
 def test_compact_css_only_strips_whitespace() -> None:
     out = compact_css(CSS_STYLES)
     assert len(out) < len(CSS_STYLES) * 0.9
