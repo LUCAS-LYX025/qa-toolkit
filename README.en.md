@@ -433,7 +433,7 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 
 ## Contributing
 
-Issues, docs and code are all welcome.
+Issues, docs and code are all welcome. Before you start, please read the [Code of Conduct](CODE_OF_CONDUCT.md) and the [Contributing guide](CONTRIBUTING.md) ([简体中文](docs/contributing.zh-CN.md)).
 
 1. Fork the repo, create a branch and commit your changes following project conventions.
 2. Run `pytest` to confirm there are no regressions.
@@ -465,6 +465,6 @@ Found a security problem? Please don't disclose it in a public issue. Follow [SE
 
 ## License and acknowledgements
 
-This repo currently has **no declared open-source license**. Contact the author before commercial use.
+This project is released under the [MIT License](LICENSE) — free to use, modify and commercialize, provided the copyright notice is retained. See the [Code of Conduct](CODE_OF_CONDUCT.md), the [Contributing guide](CONTRIBUTING.md) and the [Security policy](SECURITY.md).
 
 Thanks to Streamlit, pandas, Faker, pytest, Pillow and other open-source projects, and to Qwen, Ernie Bot, Spark and ChatGLM for their model capabilities. Being listed here does not mean these projects endorse QA Toolkit.

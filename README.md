@@ -433,7 +433,7 @@ flowchart TB
 
 ## 参与贡献
 
-欢迎提交 Issue、文档和代码。
+欢迎提交 Issue、文档和代码。开始前请先读 [行为准则](CODE_OF_CONDUCT.md) 和 [贡献指南](CONTRIBUTING.md)（[简体中文](docs/contributing.zh-CN.md)）。
 
 1. Fork 仓库，新建分支，按项目约定提交改动。
 2. 跑一遍 `pytest`，确认没有回归。
@@ -465,6 +465,6 @@ flowchart TB
 
 ## 许可与致谢
 
-仓库目前**未声明开源协议**，如需商用请先联系作者。
+本项目采用 [MIT License](LICENSE) 发布，可自由使用、修改与商用，只需保留版权声明。行为准则见 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)，贡献指南见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全策略见 [SECURITY.md](SECURITY.md)。
 
 感谢 Streamlit、pandas、Faker、pytest、Pillow 等开源项目，以及通义千问、文心一言、讯飞星火、智谱提供的模型能力。列在这里不代表这些项目为 QA Toolkit 背书。
