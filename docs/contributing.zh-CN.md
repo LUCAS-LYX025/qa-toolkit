@@ -51,6 +51,7 @@ pytest --basetemp=/tmp/qa-pytest-<your-name>
 | --- | --- |
 | 加工具 | `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`,按「中文原文 → 译文」补词条 |
+| 改提示词 | `src/qa_toolkit/config/prompts/*.yaml`,改完即生效、无需改代码(见 [提示词配置说明](prompt-configuration.md)) |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
 | 改公共解析 / 审计逻辑 | `src/qa_toolkit/core/`(保留现有 SSRF / 输入校验护栏) |
 | 完整操作手册 | [MANUAL.md](../MANUAL.md) |

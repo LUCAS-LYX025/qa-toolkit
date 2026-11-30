@@ -1,0 +1,35 @@
+# QA Toolkit 提示词配置
+# 修改本文件后下次调用即生效，无需改代码、无需重新发包或重启。
+# 占位符：{requirement} 需求 / {style} 风格指令 / {target_case_count} 目标用例数
+#   / {focus_text} 覆盖维度 / {id_prefix} 用例ID前缀 / {language_instruction} 语言指令
+#   / {case_style} 风格名；JSON 示例中的双花括号 {{ }} 为转义，勿改。
+version: 1
+style_instructions:
+  标准格式:
+    中文: 使用标准测试用例格式，包含清晰的步骤和预期结果
+    英文: Use standard test case format with clear steps and expected results
+  详细步骤:
+    中文: 提供非常详细的测试步骤，每个步骤都要具体明确，包含具体的操作细节和输入数据
+    英文: Provide very detailed test steps, each step should be specific and clear with concrete operation details and input data
+  简洁格式:
+    中文: 使用简洁的格式，重点描述关键测试点，省略不必要的细节
+    英文: Use concise format, focus on key test points, omit unnecessary details
+  BDD格式(Given-When-Then):
+    中文: 使用Given-When-Then格式编写测试场景，明确给定条件、执行动作和预期结果
+    英文: Write test scenarios using Given-When-Then format, clearly specifying given conditions, when actions, and then expected results
+language_instructions:
+  中文: 所有内容请使用中文，包括用例名称、步骤描述和预期结果
+  英文: All content should be in English, including case names, step descriptions and expected results
+  中英混合: 用例名称和说明主要使用中文，必要的技术术语、字段名和按钮名可保留英文
+coverage_focus_options:
+  核心功能: 覆盖主流程和核心业务动作
+  异常处理: 覆盖失败提示、异常分支和恢复逻辑
+  边界值: 覆盖长度、范围、数量、格式等边界条件
+  权限角色: 覆盖不同角色、权限和数据隔离场景
+  状态流转: 覆盖状态变化、重复操作和幂等性
+  数据校验: 覆盖必填、格式、唯一性和数据一致性
+  兼容性与易用性: 覆盖设备、浏览器、交互易用性和提示文案
+  性能与稳定性: 覆盖响应时延、并发、重试和稳定性
+templates:
+  en: "You are a senior software testing expert. Please generate test cases based on the following requirements:\n\n    Requirement Description:\n    {requirement}\n\n    Please generate comprehensive and accurate test cases, {style}.\n    Target case count: around {target_case_count}.\n\n    Please prioritize the following coverage dimensions:\n    {focus_text}\n\n    Each test case should contain the following fields:\n    - Case ID: Format as {id_prefix}001, {id_prefix}002, etc.\n    - Case Name: Clearly describe the test scenario\n    - Precondition: Conditions that need to be met before test execution\n    - Test Steps: Detailed test operation steps\n    - Expected Result: Expected output or behavior\n    - Priority: High, Medium, Low\n\n    {language_instruction}\n\n    Please ensure the test cases:\n    1. Cover all major functional points\n    2. Include normal and abnormal scenarios  \n    3. Consider boundary conditions and error handling\n    4. Set reasonable priorities\n    5. Follow the {case_style} style consistently\n    6. If requirements are incomplete, infer carefully and reflect assumptions in preconditions\n    7. Return only a valid JSON array without markdown fences\n\n    Output schema example:\n    [\n      {{\n        \"Case ID\": \"{id_prefix}001\",\n        \"Case Name\": \"User logs in with valid credentials\",\n        \"Precondition\": \"Login page is available\",\n        \"Test Steps\": \"1. Enter username\\n2. Enter password\\n3. Click Login\",\n        \"Expected Result\": \"Login succeeds and user enters dashboard\",\n        \"Priority\": \"High\",\n        \"Test Type\": \"Functional\"\n      }}\n    ]"
+  zh: "你是一位资深软件测试专家，请基于以下需求生成测试用例：\n\n    需求描述：\n    {requirement}\n\n    请生成全面、精准的测试用例，{style}。\n    目标用例数量：约{target_case_count}条，可按风险和场景适当增减。\n\n    请优先覆盖以下维度：\n    {focus_text}\n\n    每个测试用例包含以下字段：\n    - 用例ID：格式为{id_prefix}001, {id_prefix}002等\n    - 用例名称：清晰描述测试场景\n    - 前置条件：执行测试前需要满足的条件\n    - 测试步骤：详细的测试操作步骤\n    - 预期结果：期望的输出或行为\n    - 优先级：高、中、低\n    - 测试类型：如功能、异常、边界、权限、流程等，可选但建议返回\n\n    {language_instruction}\n\n    请确保测试用例：\n    1. 覆盖所有主要功能点\n    2. 包含正常和异常场景\n    3. 考虑边界条件和错误处理\n    4. 优先级设置合理\n    5. 严格遵循{case_style}的风格要求\n    6. 若需求存在不明确之处，请基于合理假设补全，并在前置条件中体现假设\n    7. 只返回合法 JSON 数组，不要附带 ```json 代码块或额外解释\n\n    输出格式示例：\n    [\n      {{\n        \"用例ID\": \"{id_prefix}001\",\n        \"用例名称\": \"用户使用正确账号密码登录\",\n        \"前置条件\": \"系统已发布登录功能，测试账号状态正常\",\n        \"测试步骤\": \"1. 打开登录页\\n2. 输入正确用户名\\n3. 输入正确密码\\n4. 点击登录\",\n        \"预期结果\": \"登录成功并进入首页\",\n        \"优先级\": \"高\",\n        \"测试类型\": \"功能\"\n      }}\n    ]"

@@ -51,6 +51,7 @@ Browser end-to-end regressions live in `~/e2e-lab/qatoolkit/` (20 test files) an
 | --- | --- |
 | Add a tool | page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json` — add entries as "Chinese source text → translation" |
+| Change prompts | `src/qa_toolkit/config/prompts/*.yaml` — edits take effect immediately, no code change needed (see [prompt configuration](docs/prompt-configuration.md)) |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
 | Change shared parsing / audit logic | `src/qa_toolkit/core/` (keep the existing SSRF / input-validation guardrails) |
 | Full manual | [MANUAL.md](MANUAL.md) |
