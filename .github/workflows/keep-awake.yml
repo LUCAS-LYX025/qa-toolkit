@@ -1,0 +1,41 @@
+name: Keep Streamlit App Awake
+
+# Streamlit Community Cloud hibernates apps after 12h of inactivity. A real
+# browser session (not a plain HTTP GET) resets that timer, so we visit the
+# deployed app every 6 hours to keep it warm. Well within the 12h threshold,
+# with margin for GitHub's schedule delays (they can slip by ~10-20 min).
+
+on:
+  schedule:
+    # Six times a day: 00:17, 06:17, 12:17, 18:17 UTC (minutes off the hour
+    # because the top of the hour is congested on GitHub Actions).
+    - cron: "17 0,6,12,18 * * *"
+  workflow_dispatch: # allow a manual wake-up from the Actions tab
+
+concurrency:
+  group: keep-awake
+  cancel-in-progress: false
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Playwright with Chromium
+        run: |
+          python -m pip install --upgrade pip
+          pip install playwright
+          playwright install --with-deps chromium
+
+      - name: Visit app to keep it awake
+        env:
+          STREAMLIT_APP_URL: https://lucas-testtool-online.streamlit.app/
+        run: python .github/scripts/keep_awake.py
