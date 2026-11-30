@@ -226,7 +226,7 @@ class InterfaceAutoTestCore:
         if text.lower().startswith("curl "):
             blocks = re.split(r"\n(?=curl\s)", text, flags=re.IGNORECASE)
         else:
-            blocks = re.split(r"\n\s*---+\s*\n", text)
+            blocks = re.split(r"\n[ \t]*---+[ \t]*\n", text)
             if len(blocks) == 1 and len(re.findall(r"(?im)^(?:接口名称|name)\s*:", text)) > 1:
                 blocks = [block for block in re.split(r"(?im)(?=^(?:接口名称|name)\s*:)", text) if block.strip()]
 
@@ -1215,7 +1215,7 @@ tests {
         if parameters is None and raw_interface.get("请求参数") is not None:
             parameters = raw_interface.get("请求参数")
 
-        path_placeholders = set(re.findall(r"\{([^}]+)\}", path))
+        path_placeholders = set(re.findall(r"\{([^}]{1,200})\}", path))
         if isinstance(parameters, dict):
             temp_parameters = deepcopy(parameters)
             for key in list(temp_parameters.keys()):
