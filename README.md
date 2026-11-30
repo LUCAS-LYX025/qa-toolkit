@@ -4,7 +4,7 @@
 
 <div align="center">
 
-<img src="assets/images/qa_toolkit_logo.webp" alt="QA Toolkit 脑爆测试工具集徽标" width="110" />
+<img src="assets/images/qa_toolkit_logo_skills.webp" alt="QA Toolkit 徽标：电路大脑与测试技能星环（安全/性能/接口/数据/排查/自动化）" width="110" />
 
 # QA Toolkit
 
