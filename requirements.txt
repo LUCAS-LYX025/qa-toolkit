@@ -28,7 +28,7 @@ scikit-image==0.22.0
 croniter==1.4.1
 holidays==0.58
 openai==1.100.2
-pymysql==1.1.0
+pymysql==1.1.1
 SQLAlchemy==2.0.23
 mysql-connector-python==8.1.0
 xlrd==2.0.1
