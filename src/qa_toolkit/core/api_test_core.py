@@ -2996,13 +2996,17 @@ def execute_case(session, case):
     def _fetch_remote_content(self, url: str) -> str:
         """拉取远程 Swagger/OpenAPI 文档（带 SSRF 护栏，避免探测内网/元数据服务）。"""
         # 延迟导入，避免共享解析器与注册中心形成模块级循环依赖。
-        from qa_toolkit.core.api_dev_registry import validate_target_url
+        from qa_toolkit.core.api_dev_registry import validate_resolved_ips, validate_target_url
 
         allow_private = bool(getattr(self, "allow_private_targets", False))
         current = str(url or "").strip()
         # 逐跳校验重定向目标：公网 URL 302 跳到 169.254.169.254 同样是 SSRF。
         for _ in range(4):
             ok, reason = validate_target_url(current, allow_private=allow_private)
+            if not ok:
+                raise ValueError(f"远程文档地址校验失败：{reason}")
+            # hostname 字符串通过后再查一次 DNS：拦截「先解析到公网、连接时重绑定到内网」。
+            ok, reason = validate_resolved_ips(current, allow_private=allow_private)
             if not ok:
                 raise ValueError(f"远程文档地址校验失败：{reason}")
             response = requests.get(current, timeout=20, allow_redirects=False)
