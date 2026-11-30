@@ -1,46 +1,20 @@
-from PIL import Image
 from importlib import import_module
-import io
-import os
-import re
-import time
-import urllib.parse
-import base64
-import binascii
-import codecs
-import hashlib
-import hmac
 import traceback
-import zipfile
+import urllib.parse
+
 import streamlit as st
 import streamlit.components.v1 as components
-from collections import Counter
-from datetime import timedelta
 
-from Crypto.Cipher import AES, DES, DES3
-from Crypto.Util.Padding import pad, unpad
-from cryptography.hazmat.backends import default_backend
-from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-
-from qa_toolkit.config.constants import TOOL_CATEGORIES, CSS_STYLES, HEADLINE_STYLES, PRESET_SIZES
-from qa_toolkit.config.constants import PLATFORM_MAPPING
-from qa_toolkit.config.constants import STYLE_PREVIEWS
-from qa_toolkit.config.constants import LANGUAGE_DESCRIPTIONS
-from qa_toolkit.config.constants import SIMPLE_EXAMPLE, MEDIUM_EXAMPLE, COMPLEX_EXAMPLE
+from qa_toolkit.config.constants import CSS_STYLES, TOOL_CATEGORIES
 from qa_toolkit.config.tool_icon_assets import build_tool_icon_badge
-from qa_toolkit.config.tool_routes import INLINE_TOOL_CATEGORIES, PAGE_TOOL_CONFIG, PLACEHOLDER_DOC_MAPPING
-from qa_toolkit.integrations.zentao_exporter import ZenTaoPerformanceExporter
-from qa_toolkit.support.documentation import show_doc
-from qa_toolkit.tools.bi_analysis import BIAnalyzer
+from qa_toolkit.config.tool_routes import PAGE_TOOL_CONFIG, PLACEHOLDER_DOC_MAPPING
+from qa_toolkit.core.css_utils import compact_css
 from qa_toolkit.core.i18n import t, th
 from qa_toolkit.core.ui_i18n import install_streamlit_i18n
-from qa_toolkit.tools.ip_lookup import IPQueryTool
-from qa_toolkit.tools.test_case_generator import TestCaseGenerator
+from qa_toolkit.support.documentation import show_doc
 from qa_toolkit.ui.components.author_profile import AuthorProfile
 from qa_toolkit.ui.components.feedback_panel import FeedbackSection
 from qa_toolkit.ui.components.locale_switcher import render_locale_switcher
-from qa_toolkit.utils.datetime_tools import DateTimeUtils
 
 # 设置页面
 st.set_page_config(
@@ -84,8 +58,8 @@ def localized_headline() -> str:
             result = result.replace(source, translated)
     return result
 
-# 现代化CSS样式
-st.markdown(CSS_STYLES, unsafe_allow_html=True)
+# 现代化CSS样式（压缩行级空白，减少每次 rerun 的下发体积，视觉不变）
+st.markdown(compact_css(CSS_STYLES), unsafe_allow_html=True)
 
 
 def _build_page_renderer(module_path, function_name, page_label):
@@ -365,9 +339,7 @@ def render_back_to_top_button():
         .replace("__QA_BACK_TO_TOP__", th("↑ 返回顶部"))
     )
     st.markdown(floating_html, unsafe_allow_html=True)
-    components.html(
-        """
-        <script>
+    return """
         (function() {
             const THRESHOLD_SHOW = 220;
             const THRESHOLD_DIM = 80;
@@ -460,20 +432,15 @@ def render_back_to_top_button():
             setTimeout(updateFloatingActions, 120);
             setTimeout(updateFloatingActions, 600);
         })();
-        </script>
-        """,
-        height=0,
-    )
+    """
 
 
 def render_tool_workspace_scroll_handler():
-    """切换工具后自动滚动到功能区。"""
+    """返回切换工具后的滚动脚本（合并进统一 iframe）。"""
     if not st.session_state.get("scroll_to_tool_workspace"):
-        return
-
-    components.html(
-        """
-        <script>
+        return ""
+    st.session_state.scroll_to_tool_workspace = False
+    return """
         (function() {
             const targetId = "tool-workspace-anchor";
 
@@ -494,18 +461,16 @@ def render_tool_workspace_scroll_handler():
             setTimeout(scrollToTarget, 60);
             setTimeout(scrollToTarget, 240);
         })();
-        </script>
-        """,
-        height=0,
-    )
-    st.session_state.scroll_to_tool_workspace = False
+    """
 
 
 def render_tool_card_click_bridge():
-    """将工具卡片和首页主视觉节点点击桥接到隐藏的 Streamlit 按钮。"""
-    components.html(
-        """
-        <script>
+    """返回工具卡片点击桥接脚本（合并进统一 iframe 执行）。
+
+    原先这里单独创建一个 components.html iframe，与悬浮按钮、工作区滚动
+    各自占用一个 iframe；合并后三个脚本共用一个，减少 iframe 文档创建开销。
+    """
+    return """
         (function() {
             try {
                 const hostWindow = window.parent;
@@ -579,10 +544,7 @@ def render_tool_card_click_bridge():
                 // ignore
             }
         })();
-        </script>
-        """,
-        height=0,
-    )
+    """
 
 
 def render_hero_tool_triggers():
@@ -715,6 +677,22 @@ def render_tool_picker():
     st.markdown("---")
 
 
+def render_client_scripts():
+    """把首屏常驻的客户端脚本合并进单个 components.html iframe。
+
+    悬浮按钮监听、卡片点击桥接、工作区滚动原本各自创建一个 iframe，
+    iframe 文档创建与 postMessage 桥接在弱网 / Streamlit Cloud 下是固定
+    开销。三段脚本彼此独立（各自 IIFE），合并后首页只占用一个 iframe。
+    """
+    scripts = [
+        render_back_to_top_button(),
+        render_tool_card_click_bridge(),
+        render_tool_workspace_scroll_handler(),
+    ]
+    combined = "<script>\n" + "\n".join(s for s in scripts if s) + "\n</script>"
+    components.html(combined, height=0)
+
+
 # 初始化session state
 if 'selected_tool' not in st.session_state:
     st.session_state.selected_tool = "数据生成工具"
@@ -737,9 +715,8 @@ install_streamlit_i18n()
 render_locale_switcher()
 st.markdown(localized_headline(), unsafe_allow_html=True)
 render_hero_tool_triggers()
-render_tool_card_click_bridge()
 st.markdown('<div id="page-top"></div>', unsafe_allow_html=True)
-render_back_to_top_button()
+render_client_scripts()
 
 tool_category = st.session_state.selected_tool
 
@@ -749,7 +726,6 @@ author = AuthorProfile()
 author.render_sidebar_compact_profile()
 feedback_section = FeedbackSection()
 st.markdown('<div id="tool-workspace-anchor"></div>', unsafe_allow_html=True)
-render_tool_workspace_scroll_handler()
 
 if tool_category in PAGE_RENDERERS:
     PAGE_RENDERERS[tool_category]()

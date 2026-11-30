@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from functools import lru_cache
+
 
 TOOL_ICON_SVG_BODIES = {
     "数据生成工具": '<circle cx="10" cy="12" r="3"></circle><circle cx="22" cy="10" r="3"></circle><circle cx="19.5" cy="22" r="3"></circle><path d="M12.8 11.3 19 10.6"></path><path d="M11.8 14.4 17.6 19.8"></path><path d="M21.3 13 20.2 19"></path>',
@@ -22,8 +24,9 @@ TOOL_ICON_SVG_BODIES = {
 }
 
 
+@lru_cache(maxsize=64)
 def build_tool_icon_badge(tool_name: str, accent_color: str, variant: str = "card") -> str:
-    """生成统一的 SVG 工具图标徽章。"""
+    """生成统一的 SVG 工具图标徽章（参数固定，结果进程内缓存）。"""
     svg_body = TOOL_ICON_SVG_BODIES.get(
         tool_name,
         '<rect x="9" y="9" width="14" height="14" rx="3"></rect><path d="M13 16h6"></path><path d="M16 13v6"></path>',

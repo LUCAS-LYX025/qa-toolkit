@@ -41,5 +41,6 @@ def test_sidebar_compact_author_profile_html_contains_avatar_overlay_fallback() 
     assert "hero-visual-stack" in html
     assert "hero-avatar--base" in html
     assert "hero-luffy--overlay" in html
-    assert "data:image/gif;base64" in html
+    # 动图已改为体积更小的 WebP 内联（转换失败时仍是 GIF），确保始终是本地 data URI
+    assert "data:image/webp;base64" in html or "data:image/gif;base64" in html
     assert "data:image" in html
