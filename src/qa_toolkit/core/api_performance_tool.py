@@ -376,6 +376,7 @@ class PerformanceTestTool:
                 f"<td>{item.get('avg_ms', 0):.2f}</td>"
                 f"<td>{item.get('p90_ms', 0):.2f}</td>"
                 f"<td>{item.get('p95_ms', 0):.2f}</td>"
+                f"<td>{item.get('p99_ms', 0):.2f}</td>"
                 f"<td>{item.get('max_ms', 0):.2f}</td>"
                 f"<td>{item.get('throughput_rps', 0):.2f}</td>"
                 "</tr>"
@@ -418,6 +419,7 @@ class PerformanceTestTool:
                 f"<td>{item.get('avg_ms', 0):.2f}</td>"
                 f"<td>{item.get('p90_ms', 0):.2f}</td>"
                 f"<td>{item.get('p95_ms', 0):.2f}</td>"
+                f"<td>{item.get('p99_ms', 0):.2f}</td>"
                 f"<td>{item.get('max_ms', 0):.2f}</td>"
                 f"<td>{item.get('avg_sampler_count', 0):.2f}</td>"
                 "</tr>"
@@ -456,6 +458,7 @@ class PerformanceTestTool:
         <div class="metric"><div class="label">平均响应</div><div class="value">{summary.get("avg_ms", 0):.2f}ms</div></div>
         <div class="metric"><div class="label">P90</div><div class="value">{summary.get("p90_ms", 0):.2f}ms</div></div>
         <div class="metric"><div class="label">P95</div><div class="value">{summary.get("p95_ms", 0):.2f}ms</div></div>
+        <div class="metric"><div class="label">P99</div><div class="value">{summary.get("p99_ms", 0):.2f}ms</div></div>
         <div class="metric"><div class="label">吞吐量</div><div class="value">{summary.get("throughput_rps", 0):.2f} rps</div></div>
       </div>
     </div>
@@ -475,11 +478,12 @@ class PerformanceTestTool:
             <th>Avg(ms)</th>
             <th>P90(ms)</th>
             <th>P95(ms)</th>
+            <th>P99(ms)</th>
             <th>Max(ms)</th>
             <th>Throughput(rps)</th>
           </tr>
         </thead>
-        <tbody>{sampler_rows or "<tr><td colspan='8'>无数据</td></tr>"}</tbody>
+        <tbody>{sampler_rows or "<tr><td colspan='9'>无数据</td></tr>"}</tbody>
       </table>
     </div>
     <div class="panel">
@@ -493,11 +497,12 @@ class PerformanceTestTool:
             <th>Avg(ms)</th>
             <th>P90(ms)</th>
             <th>P95(ms)</th>
+            <th>P99(ms)</th>
             <th>Max(ms)</th>
             <th>Avg Samplers</th>
           </tr>
         </thead>
-        <tbody>{transaction_rows or "<tr><td colspan='8'>未启用事务控制器</td></tr>"}</tbody>
+        <tbody>{transaction_rows or "<tr><td colspan='9'>未启用事务控制器</td></tr>"}</tbody>
       </table>
     </div>
     <div class="panel">
@@ -1000,13 +1005,14 @@ class PerformanceTestTool:
                     "transactions": len(group_samples),
                     "success_rate": (success_count / len(group_samples) * 100) if group_samples else 0.0,
                     "avg_ms": statistics.mean(elapsed_values) if elapsed_values else 0.0,
-                    "p90_ms": self._percentile(elapsed_values, 90),
-                    "p95_ms": self._percentile(elapsed_values, 95),
                     "max_ms": max(elapsed_values) if elapsed_values else 0.0,
                     "avg_sampler_count": statistics.mean(sampler_counts) if sampler_counts else 0.0,
                     "failed_transactions": sum(1 for item in group_samples if not item.get("success")),
                 }
             )
+            # 分位数列表与口径全部来自注册中心（含 P90/P95/P99），新增分位无需改这里
+            for spec in perf_registry.get_percentile_specs():
+                rows[-1][spec.name] = self._percentile(elapsed_values, spec.value)
 
         rows.sort(key=lambda item: item.get("transaction_name", ""))
         return rows

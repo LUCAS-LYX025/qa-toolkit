@@ -318,6 +318,7 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Slow first paint | Images resized to display size and cached, CSS compacted, always-on scripts merged into one component |
 | Cloud app goes to sleep | A scheduled task wakes it with a real browser every 6 hours, handling the sleep confirmation button |
 | Keys scattered in code | Secrets go through Streamlit Secrets; template in repo, real values out of repo |
+| Prompts need frequent tuning | Prompts live in YAML — edit and it takes effect without a rebuild; key design trade-offs in [DESIGN.md](DESIGN.md) |
 
 ```mermaid
 flowchart TB

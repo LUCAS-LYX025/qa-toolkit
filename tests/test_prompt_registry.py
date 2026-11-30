@@ -1,5 +1,4 @@
 """Prompt 配置化回归测试：YAML 加载 / LRU 缓存 / 热更新 / 兜底 / 集成。"""
-import json
 import os
 import shutil
 import sys
@@ -131,9 +130,8 @@ def test_yaml_损坏时回退内置默认(tmp_path):
 # ---------------------------------------------------------------------------
 # 4. 与生成器集成：所有语言/风格/维度组合的 prompt 逐字节一致
 # ---------------------------------------------------------------------------
-def test_全组合_prompt_与基线一致():
-    """快照录制方法：见测试下方注释。基线文件缺失时仅做自洽性断言。"""
-    baseline = Path("/tmp/prompt_baseline.json")
+def test_全组合_prompt_自洽():
+    """所有语言/风格/维度组合都能生成合法 prompt。"""
     cases = []
     for lang in ("中文", "英文", "中英混合"):
         for style in ("标准格式", "详细步骤", "简洁格式", "BDD格式(Given-When-Then)"):
@@ -147,32 +145,34 @@ def test_全组合_prompt_与基线一致():
     g = TestCaseGenerator()
     prompts = [g._build_prompt(**c) for c in cases]
     assert len(prompts) == 72
-    # 自洽性：超大用例数被 clamp 到 60，原始数字不出现在 prompt（每组第 3 个 case）
+    assert all(isinstance(p, str) and "TC001" in p for p in prompts)
+    # 超大用例数被 clamp 到 60，原始数字不出现在 prompt（每组第 3 个 case）
     assert "约60条" in prompts[2]
     assert "1000000000" not in prompts[2]
 
-    if baseline.exists():
-        old = json.loads(baseline.read_text(encoding="utf-8"))
-        assert len(old) == len(prompts)
-        diffs = [i for i in range(len(prompts)) if old[i] != prompts[i]]
-        assert not diffs, f"prompt 与基线不一致的组合索引: {diffs[:10]}"
+
+def test_六种测试设计方法写入_prompt():
+    """6 种测试方法系统化写进 prompt（对标 ai_test_agent）。"""
+    g = TestCaseGenerator()
+    cn = g._build_prompt("登录", "TC", "标准格式", "中文")
+    for method in ("等价类划分", "边界值分析", "判定表驱动", "场景法", "错误推测", "状态转换"):
+        assert method in cn, f"中文 prompt 缺少测试方法: {method}"
+
+    en = g._build_prompt("登录", "TC", "标准格式", "英文")
+    for method in ("Equivalence Partitioning", "Boundary Value Analysis", "Decision Table",
+                   "Scenario Testing", "Error Guessing", "State Transition"):
+        assert method in en, f"英文 prompt 缺少测试方法: {method}"
+
+
+def test_可筛选测试设计方法子集():
+    g = TestCaseGenerator()
+    p = g._build_prompt("登录", "TC", "标准格式", "中文",
+                        test_methods=["等价类划分", "边界值分析"])
+    assert "等价类划分" in p and "边界值分析" in p
+    assert "状态转换" not in p and "错误推测" not in p
 
 
 def test_未知风格_语言不崩溃():
     # 未预期的 case_style / language 走兜底，不抛 KeyError
     assert "TC001" in _prompt(case_style="不存在的风格")
     assert isinstance(_prompt(language="火星文"), str)
-
-
-# 快照录制命令（改动前执行，供 test_全组合_prompt_与基线一致 使用）：
-# PYTHONPATH=src .venv/bin/python - <<'PY'
-# import json
-# from qa_toolkit.tools.test_case_generator import TestCaseGenerator
-# g = TestCaseGenerator(); out=[]
-# for lang in ("中文","英文","中英混合"):
-#   for style in ("标准格式","详细步骤","简洁格式","BDD格式(Given-When-Then)"):
-#     for focus in (["核心功能"],["核心功能","边界值","权限角色"]):
-#       for count in (12,3,10**9):
-#         out.append(g._build_prompt("用户登录功能：输入正确账号密码可登录，错误则提示","TC",style,lang,target_case_count=count,coverage_focus=focus))
-# json.dump(out, open("/tmp/prompt_baseline.json","w",encoding="utf-8"), ensure_ascii=False)
-# PY

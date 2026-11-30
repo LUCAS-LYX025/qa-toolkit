@@ -1353,6 +1353,7 @@ def _build_jmeter_aggregate_rows(perf_result):
                 "Average": round(float(item.get("avg_ms", 0.0) or 0.0), 2),
                 "90% Line": round(float(item.get("p90_ms", 0.0) or 0.0), 2),
                 "95% Line": round(float(item.get("p95_ms", 0.0) or 0.0), 2),
+                "99% Line": round(float(item.get("p99_ms", 0.0) or 0.0), 2),
                 "Min": round(float(item.get("min_ms", 0.0) or 0.0), 2),
                 "Max": round(float(item.get("max_ms", 0.0) or 0.0), 2),
                 "Error %": round((failed_requests / requests * 100) if requests else 0.0, 2),
@@ -2690,6 +2691,7 @@ def _render_listener_panel():
                             "Average": row.get("avg_ms", 0.0),
                             "90% Line": row.get("p90_ms", 0.0),
                             "95% Line": row.get("p95_ms", 0.0),
+                            "99% Line": row.get("p99_ms", 0.0),
                             "Max": row.get("max_ms", 0.0),
                             "Error %": round(
                                 (float(row.get("failed_transactions", 0) or 0) / float(row.get("transactions", 1) or 1)) * 100,

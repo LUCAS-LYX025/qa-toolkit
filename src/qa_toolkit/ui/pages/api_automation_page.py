@@ -14,6 +14,7 @@ from qa_toolkit.core.env_profile_manager import get_session_env_profile_manager
 from qa_toolkit.core.i18n import t
 from qa_toolkit.core.task_runner import get_session_task_runner
 from qa_toolkit.core.api_test_core import InterfaceAutoTestCore
+from qa_toolkit.core.curl_serializer import build_curl_from_detail, build_curl_script
 from qa_toolkit.core import api_automation_registry as auto_reg
 from qa_toolkit.reporting.report_generator import EnhancedReportGenerator
 from qa_toolkit.reporting.test_runner import EnhancedTestRunner
@@ -707,6 +708,11 @@ def _render_test_results(test_results: Dict[str, Any], execution_mode: str, inte
                                 st.success(f"✅ {assertion.get('description')}: {assertion.get('message')}")
                             else:
                                 st.error(f"❌ {assertion.get('description')}: {assertion.get('message')}")
+                    # 一键复制为 curl：在授权环境里可直接重放该请求排查
+                    curl_command = build_curl_from_detail(detail)
+                    if curl_command:
+                        st.markdown("**复现命令（点击右上角复制）:**")
+                        st.code(curl_command, language="bash")
 
     # 下载数据按结果签名缓存：只有结果变化时才重建 JSON/CSV/Markdown，
     # 避免每次 rerun 都急切构造全量导出件（callable / lazy 语义）。
@@ -747,7 +753,7 @@ def _render_test_results(test_results: Dict[str, Any], execution_mode: str, inte
             "warnings": warnings,
             "truncation": truncation,
         }
-        _emoji = {"json": "🧾", "csv": "📥", "markdown": "📝", "html": "📄"}
+        _emoji = {"json": "🧾", "csv": "📥", "markdown": "📝", "html": "📄", "curl": "🔁"}
         for item in auto_reg.get_export_items(export_ctx):
             key = item["file_name"].rsplit(".", 1)[-1] if "." in item["file_name"] else ""
             label = f"{_emoji.get(key, '📥')} 下载 {item['label']}"

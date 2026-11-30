@@ -1232,6 +1232,16 @@ def _default_html_exporter(ctx: Dict[str, Any]) -> Any:
     return data if data else None
 
 
+def _default_curl_exporter(ctx: Dict[str, Any]) -> Any:
+    """把执行详情导出为可复现的 curl 脚本（延迟导入避免循环依赖）。"""
+    details = (ctx.get("test_results") or {}).get("test_details") or []
+    if not details:
+        return None
+    from qa_toolkit.core.curl_serializer import build_curl_script
+    script = build_curl_script(details)
+    return script if script.strip() else None
+
+
 def _default_html_report_renderer(ctx: Dict[str, Any]) -> str:
     """html 报告模板的默认渲染器：把执行结果渲染成完整 HTML 文件。"""
     from qa_toolkit.reporting.report_generator import EnhancedReportGenerator
@@ -1369,6 +1379,9 @@ def _install_defaults() -> None:
     _EXPORT_FORMATS["html"] = ExportFormatSpec(
         "html", "HTML 报告", "api_automation_report.html", "text/html",
         "适合直接归档或浏览器查看。", _default_html_exporter)
+    _EXPORT_FORMATS["curl"] = ExportFormatSpec(
+        "curl", "curl 复现脚本", "api_automation_replay.sh", "text/x-shellscript",
+        "把执行详情导出为可复现的 curl 命令，便于授权环境重放。", _default_curl_exporter)
 
     _SUMMARY_TEMPLATES.clear()
     _SUMMARY_TEMPLATES.update({
