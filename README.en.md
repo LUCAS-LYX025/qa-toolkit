@@ -18,26 +18,24 @@
 
 Built in: data generation · test cases · API automation · performance testing · security baseline · log analysis · text diff · encryption · image processing and more
 
+<div align="left">
+
 **Run from source**
 
 ```sh
 git clone https://github.com/LUCAS-LYX025/qa-toolkit.git
 cd qa-toolkit
-```
-
-| Platform | Activate the virtual environment |
-| --- | --- |
-| macOS / Linux | `source .venv/bin/activate` |
-| Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
-| Windows Command Prompt | `.venv\Scripts\activate.bat` |
-
-```sh
 python3 -m venv .venv
+source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 streamlit run streamlit_app.py
 ```
 
+On Windows, replace `source .venv/bin/activate` with `.venv\Scripts\activate` (PowerShell: `.venv\Scripts\Activate.ps1`).
+
 Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.50.0, pandas to 2.1.4 and numpy to 1.26.3 to avoid component compatibility issues. Cloning requires [Git](https://git-scm.com/downloads).
+
+</div>
 
 **[Live demo](https://lucas-testtool-online.streamlit.app/)** | [Manual](MANUAL.md) | [Deployment guide](DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md) | [Releases](https://github.com/LUCAS-LYX025/qa-toolkit/releases) | [Issues](https://github.com/LUCAS-LYX025/qa-toolkit/issues)
 

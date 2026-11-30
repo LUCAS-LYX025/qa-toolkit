@@ -18,26 +18,24 @@
 
 内置数据生成 · 测试用例 · 接口自动化 · 性能测试 · 安全基线 · 日志分析 · 文本对比 · 加密解密 · 图片处理等工具
 
+<div align="left">
+
 **从源码运行**
 
 ```sh
 git clone https://github.com/LUCAS-LYX025/qa-toolkit.git
 cd qa-toolkit
-```
-
-| 平台 | 激活虚拟环境 |
-| --- | --- |
-| macOS / Linux | `source .venv/bin/activate` |
-| Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
-| Windows 命令提示符 | `.venv\Scripts\activate.bat` |
-
-```sh
 python3 -m venv .venv
+source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 streamlit run streamlit_app.py
 ```
 
+Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（PowerShell 用 `.venv\Scripts\Activate.ps1`）。
+
 源码启动推荐 Python 3.10+，Streamlit 固定 1.50.0、pandas 2.1.4、numpy 1.26.3（版本锁定是为了避开表格组件的兼容问题）。克隆需要 [Git](https://git-scm.com/downloads)。
+
+</div>
 
 **[在线体验](https://lucas-testtool-online.streamlit.app/)** | [使用手册](MANUAL.md) | [部署指南](DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md) | [Releases](https://github.com/LUCAS-LYX025/qa-toolkit/releases) | [Issues](https://github.com/LUCAS-LYX025/qa-toolkit/issues)
 
