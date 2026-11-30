@@ -2,6 +2,7 @@ import base64
 import html
 import io
 import mimetypes
+from functools import lru_cache
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -9,6 +10,91 @@ from PIL import Image
 
 from qa_toolkit.paths import IMAGES_DIR
 from qa_toolkit.core.i18n import current_locale, th, t
+
+# 侧栏组件把图片内联成 data URI 后随组件树一起下发。原实现按原始分辨率编码，
+# 单张头像（1170x1797）与 GIF 动图合计约 730 KB，且每次 rerun 都要重传。
+# 侧栏里这些图只显示成几十到上百像素的小图，按显示尺寸缩放并缓存即可。
+_SIDEBAR_IMAGE_MAX_SIDE = 480
+_SIDEBAR_IMAGE_QUALITY = 82
+_SIDEBAR_ANIM_MAX_SIDE = 320
+_SIDEBAR_ANIM_QUALITY = 68
+
+
+@lru_cache(maxsize=32)
+def _encoded_image_data_uri(image_path: str, max_side: int, quality: int) -> str:
+    """按显示尺寸缩放并把本地图片编码为 data URI，结果在进程内缓存。"""
+    full_path = IMAGES_DIR / image_path
+    if not full_path.exists() or not full_path.is_file():
+        return ""
+    try:
+        with Image.open(full_path) as source:
+            image = source.copy()
+    except Exception:
+        return ""
+
+    if image.mode not in {"RGB", "RGBA"}:
+        image = image.convert("RGBA" if "A" in image.mode else "RGB")
+    width, height = image.size
+    if max(width, height) > max_side:
+        scale = max_side / max(width, height)
+        image = image.resize(
+            (max(1, int(width * scale)), max(1, int(height * scale))),
+            Image.LANCZOS,
+        )
+
+    image_format = "PNG" if image.mode == "RGBA" else "JPEG"
+    if image_format == "JPEG":
+        image = image.convert("RGB")
+    buffer = io.BytesIO()
+    save_kwargs = {"format": image_format}
+    if image_format == "JPEG":
+        save_kwargs.update(quality=quality, optimize=True)
+    image.save(buffer, **save_kwargs)
+    mime = "image/png" if image_format == "PNG" else "image/jpeg"
+    return f"data:{mime};base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
+
+@lru_cache(maxsize=8)
+def _encoded_animated_data_uri(asset_name: str, max_side: int, quality: int) -> tuple[str, str]:
+    """把 GIF 动图转成体积更小的 WebP 动图，返回 ``(mime, base64)``。
+
+    Pillow 重新编码 GIF 时缺少帧间差分，反而比原文件更大；WebP 动图在
+    保留全部帧的前提下可缩小约 75%。转换失败时返回空串，由调用方回退到
+    原始文件；浏览器不支持 WebP 时 ``<img onerror>`` 也会回退到静态头像。
+    """
+    asset_path = IMAGES_DIR / asset_name
+    if not asset_path.exists() or not asset_path.is_file():
+        return "", ""
+    try:
+        with Image.open(asset_path) as gif:
+            frame_count = getattr(gif, "n_frames", 1)
+            duration = gif.info.get("duration", 100)
+            frames = []
+            for index in range(frame_count):
+                gif.seek(index)
+                frame = gif.convert("RGB")
+                width, height = frame.size
+                if max(width, height) > max_side:
+                    scale = max_side / max(width, height)
+                    frame = frame.resize(
+                        (max(1, int(width * scale)), max(1, int(height * scale))),
+                        Image.LANCZOS,
+                    )
+                frames.append(frame)
+        buffer = io.BytesIO()
+        frames[0].save(
+            buffer,
+            format="WEBP",
+            save_all=True,
+            append_images=frames[1:],
+            loop=0,
+            quality=quality,
+            method=4,
+            duration=duration,
+        )
+        return "image/webp", base64.b64encode(buffer.getvalue()).decode("ascii")
+    except Exception:
+        return "", ""
 
 
 
@@ -200,27 +286,10 @@ class AuthorProfile:
             return None
 
     def _image_to_data_uri(self, image_path):
-        """将本地图片转成 data URI，方便在 HTML 卡片中直接使用。"""
-        image = self.load_image(image_path)
-        if image is None:
-            return ""
-
-        export_image = image
-        if image.mode not in {"RGB", "RGBA"}:
-            export_image = image.convert("RGBA" if "A" in image.mode else "RGB")
-
-        image_format = "PNG" if export_image.mode == "RGBA" else "JPEG"
-        if image_format == "JPEG":
-            export_image = export_image.convert("RGB")
-
-        buffer = io.BytesIO()
-        save_kwargs = {"format": image_format}
-        if image_format == "JPEG":
-            save_kwargs["quality"] = 92
-        export_image.save(buffer, **save_kwargs)
-        encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
-        mime = "image/png" if image_format == "PNG" else "image/jpeg"
-        return f"data:{mime};base64,{encoded}"
+        """将本地图片转成 data URI（按显示尺寸缩放，结果进程内缓存）。"""
+        return _encoded_image_data_uri(
+            image_path, _SIDEBAR_IMAGE_MAX_SIDE, _SIDEBAR_IMAGE_QUALITY
+        )
 
     def _build_avatar_placeholder_data_uri(self, label="L"):
         """构建内联 SVG 占位头像，确保无网络时也能展示。"""
@@ -250,6 +319,15 @@ class AuthorProfile:
         asset_path = IMAGES_DIR / asset_name
         if not asset_path.exists() or not asset_path.is_file():
             return ""
+
+        # 动图是组件树里最大的一块：原 GIF 内联约 510 KB，每次 rerun 重传。
+        # 转成 WebP 动图（保留全部帧）后约 124 KB；失败则回退到原始文件。
+        if asset_path.suffix.lower() == ".gif":
+            webp_mime, webp_encoded = _encoded_animated_data_uri(
+                asset_name, _SIDEBAR_ANIM_MAX_SIDE, _SIDEBAR_ANIM_QUALITY
+            )
+            if webp_encoded:
+                return f"data:{webp_mime};base64,{webp_encoded}"
 
         mime_type, _ = mimetypes.guess_type(str(asset_path))
         if not mime_type:
