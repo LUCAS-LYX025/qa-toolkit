@@ -124,6 +124,21 @@ streamlit run streamlit_app.py
 </details>
 
 <details>
+<summary><b>用 Docker 一行启动（无需 Python 环境）</b></summary>
+
+镜像已发布到 GHCR，公开可拉取：
+
+```bash
+docker run -d -p 8501:8501 \
+  --name qa-toolkit \
+  ghcr.io/lucas-lyx025/qa-toolkit:latest
+```
+
+浏览器打开 `http://localhost:8501`。镜像里已装好 OCR、PDF 预览、OpenCV 等系统依赖，非 root 运行、带健康检查；想固定版本可把 `latest` 换成 `v1.1.0`。本地自己构建：`docker build -t qa-toolkit:local .`。
+
+</details>
+
+<details>
 <summary><b>需要 OCR（识别需求截图）？</b></summary>
 
 额外装系统级 tesseract：

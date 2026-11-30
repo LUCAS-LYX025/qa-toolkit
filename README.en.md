@@ -124,6 +124,21 @@ Open [https://lucas-testtool-online.streamlit.app/](https://lucas-testtool-onlin
 </details>
 
 <details>
+<summary><b>One-line start with Docker (no Python setup)</b></summary>
+
+The image is published on GHCR and publicly pullable:
+
+```bash
+docker run -d -p 8501:8501 \
+  --name qa-toolkit \
+  ghcr.io/lucas-lyx025/qa-toolkit:latest
+```
+
+Open `http://localhost:8501`. The image bundles OCR, PDF preview, OpenCV and other system dependencies, runs as a non-root user, and includes a health check. To pin a version, replace `latest` with `v1.1.0`. Build locally with `docker build -t qa-toolkit:local .`.
+
+</details>
+
+<details>
 <summary><b>Need OCR for requirement screenshots?</b></summary>
 
 Install tesseract at the system level:
