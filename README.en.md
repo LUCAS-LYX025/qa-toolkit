@@ -4,7 +4,7 @@
 
 <div align="center">
 
-<img src="assets/images/qa_toolkit_logo.webp" alt="QA Toolkit logo — a brainstorming circuit brain" width="110" />
+<img src="assets/images/qa_toolkit_logo_skills.webp" alt="QA Toolkit logo — a circuit brain ringed with QA skills: security, performance, API, data, debugging, automation" width="110" />
 
 # QA Toolkit
 
