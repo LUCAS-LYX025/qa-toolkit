@@ -14,7 +14,9 @@ from urllib.parse import urlencode
 from PIL import Image, ImageEnhance, ImageFilter, ImageOps
 
 from qa_toolkit.paths import BIN_DIR
+from qa_toolkit.config import prompt_registry
 
+PROMPT_NAMESPACE = "test_case_generation"
 
 MAX_TARGET_CASE_COUNT = 60
 REQUEST_TIMEOUT_SECONDS = 60
@@ -82,16 +84,10 @@ class TestCaseGenerator:
         }
 
         self.languages = ["中文", "英文", "中英混合"]
-        self.coverage_focus_options = {
-            "核心功能": "覆盖主流程和核心业务动作",
-            "异常处理": "覆盖失败提示、异常分支和恢复逻辑",
-            "边界值": "覆盖长度、范围、数量、格式等边界条件",
-            "权限角色": "覆盖不同角色、权限和数据隔离场景",
-            "状态流转": "覆盖状态变化、重复操作和幂等性",
-            "数据校验": "覆盖必填、格式、唯一性和数据一致性",
-            "兼容性与易用性": "覆盖设备、浏览器、交互易用性和提示文案",
-            "性能与稳定性": "覆盖响应时延、并发、重试和稳定性"
-        }
+        # 覆盖维度选项与提示词共用同一份 YAML 配置，改配置后界面与生成结果同步生效
+        self.coverage_focus_options = prompt_registry.get_section(
+            PROMPT_NAMESPACE, "coverage_focus_options"
+        )
         self.ocr_languages = {
             "中英混合": "chi_sim+eng",
             "中文优先": "chi_sim",
@@ -551,130 +547,39 @@ class TestCaseGenerator:
                       language: str, platform: str = "default",
                       target_case_count: int = 12,
                       coverage_focus: Optional[List[str]] = None) -> str:
-        """构建提示词"""
+        """构建提示词。
 
-        # 统一的风格指令定义
-        style_instructions = {
-            "标准格式": {
-                "中文": "使用标准测试用例格式，包含清晰的步骤和预期结果",
-                "英文": "Use standard test case format with clear steps and expected results"
-            },
-            "详细步骤": {
-                "中文": "提供非常详细的测试步骤，每个步骤都要具体明确，包含具体的操作细节和输入数据",
-                "英文": "Provide very detailed test steps, each step should be specific and clear with concrete operation details and input data"
-            },
-            "简洁格式": {
-                "中文": "使用简洁的格式，重点描述关键测试点，省略不必要的细节",
-                "英文": "Use concise format, focus on key test points, omit unnecessary details"
-            },
-            "BDD格式(Given-When-Then)": {
-                "中文": "使用Given-When-Then格式编写测试场景，明确给定条件、执行动作和预期结果",
-                "英文": "Write test scenarios using Given-When-Then format, clearly specifying given conditions, when actions, and then expected results"
-            }
-        }
+        模板、风格指令、语言指令、覆盖维度说明统一从 YAML 配置加载
+        （见 config/prompts/test_case_generation.yaml），改配置即生效、无需改代码。
+        """
+        style_instructions = prompt_registry.get_section(PROMPT_NAMESPACE, "style_instructions")
+        language_instructions = prompt_registry.get_section(PROMPT_NAMESPACE, "language_instructions")
+        coverage_focus_options = prompt_registry.get_section(PROMPT_NAMESPACE, "coverage_focus_options")
 
-        # 语言指令
-        language_instructions = {
-            "中文": "所有内容请使用中文，包括用例名称、步骤描述和预期结果",
-            "英文": "All content should be in English, including case names, step descriptions and expected results",
-            "中英混合": "用例名称和说明主要使用中文，必要的技术术语、字段名和按钮名可保留英文"
-        }
         focus_items = coverage_focus or ["核心功能", "异常处理", "边界值", "数据校验"]
-        focus_text_cn = "\n".join(f"- {item}: {self.coverage_focus_options.get(item, '')}" for item in focus_items)
+        focus_text_cn = "\n".join(
+            f"- {item}: {coverage_focus_options.get(item, '')}" for item in focus_items
+        )
         focus_text_en = "\n".join(f"- {item}" for item in focus_items)
         target_case_count = _coerce_target_case_count(target_case_count)
 
-        # 根据语言选择提示词模板
-        if language == "英文":
-            prompt = f"""You are a senior software testing expert. Please generate test cases based on the following requirements:
+        # 兼容未预期的 case_style / language：缺失时回退到第一个可用项，避免 KeyError
+        style_map = style_instructions.get(case_style) or next(iter(style_instructions.values()))
+        lang_instruction = language_instructions.get(
+            language, language_instructions.get("中文", "")
+        )
 
-    Requirement Description:
-    {requirement}
-
-    Please generate comprehensive and accurate test cases, {style_instructions[case_style]['英文']}.
-    Target case count: around {target_case_count}.
-
-    Please prioritize the following coverage dimensions:
-    {focus_text_en}
-
-    Each test case should contain the following fields:
-    - Case ID: Format as {id_prefix}001, {id_prefix}002, etc.
-    - Case Name: Clearly describe the test scenario
-    - Precondition: Conditions that need to be met before test execution
-    - Test Steps: Detailed test operation steps
-    - Expected Result: Expected output or behavior
-    - Priority: High, Medium, Low
-
-    {language_instructions['英文']}
-
-    Please ensure the test cases:
-    1. Cover all major functional points
-    2. Include normal and abnormal scenarios  
-    3. Consider boundary conditions and error handling
-    4. Set reasonable priorities
-    5. Follow the {case_style} style consistently
-    6. If requirements are incomplete, infer carefully and reflect assumptions in preconditions
-    7. Return only a valid JSON array without markdown fences
-
-    Output schema example:
-    [
-      {{
-        "Case ID": "{id_prefix}001",
-        "Case Name": "User logs in with valid credentials",
-        "Precondition": "Login page is available",
-        "Test Steps": "1. Enter username\\n2. Enter password\\n3. Click Login",
-        "Expected Result": "Login succeeds and user enters dashboard",
-        "Priority": "High",
-        "Test Type": "Functional"
-      }}
-    ]"""
-
-        else:
-            prompt = f"""你是一位资深软件测试专家，请基于以下需求生成测试用例：
-
-    需求描述：
-    {requirement}
-
-    请生成全面、精准的测试用例，{style_instructions[case_style]['中文']}。
-    目标用例数量：约{target_case_count}条，可按风险和场景适当增减。
-
-    请优先覆盖以下维度：
-    {focus_text_cn}
-
-    每个测试用例包含以下字段：
-    - 用例ID：格式为{id_prefix}001, {id_prefix}002等
-    - 用例名称：清晰描述测试场景
-    - 前置条件：执行测试前需要满足的条件
-    - 测试步骤：详细的测试操作步骤
-    - 预期结果：期望的输出或行为
-    - 优先级：高、中、低
-    - 测试类型：如功能、异常、边界、权限、流程等，可选但建议返回
-
-    {language_instructions.get(language, language_instructions['中文'])}
-
-    请确保测试用例：
-    1. 覆盖所有主要功能点
-    2. 包含正常和异常场景
-    3. 考虑边界条件和错误处理
-    4. 优先级设置合理
-    5. 严格遵循{case_style}的风格要求
-    6. 若需求存在不明确之处，请基于合理假设补全，并在前置条件中体现假设
-    7. 只返回合法 JSON 数组，不要附带 ```json 代码块或额外解释
-
-    输出格式示例：
-    [
-      {{
-        "用例ID": "{id_prefix}001",
-        "用例名称": "用户使用正确账号密码登录",
-        "前置条件": "系统已发布登录功能，测试账号状态正常",
-        "测试步骤": "1. 打开登录页\\n2. 输入正确用户名\\n3. 输入正确密码\\n4. 点击登录",
-        "预期结果": "登录成功并进入首页",
-        "优先级": "高",
-        "测试类型": "功能"
-      }}
-    ]"""
-
-        return prompt
+        variables = {
+            "requirement": requirement,
+            "style": style_map["英文" if language == "英文" else "中文"],
+            "target_case_count": target_case_count,
+            "focus_text": focus_text_en if language == "英文" else focus_text_cn,
+            "id_prefix": id_prefix,
+            "language_instruction": lang_instruction,
+            "case_style": case_style,
+        }
+        template_key = "en" if language == "英文" else "zh"
+        return prompt_registry.render(PROMPT_NAMESPACE, template_key, **variables)
 
     def _get_language_instruction(self, language: str) -> str:
         """获取语言指令"""
