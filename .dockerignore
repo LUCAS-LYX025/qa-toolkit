@@ -1,0 +1,35 @@
+.git/
+.github/
+.gitignore
+.idea/
+.vscode/
+.DS_Store
+
+# 虚拟环境与本地缓存
+.venv*/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.npm-cache/
+
+# 敏感文件：绝不进镜像
+.streamlit/secrets.toml
+*.pem
+*.key
+
+# 审计产物与本地数据目录内容（镜像里只保留 .gitkeep 占位）
+.qa-audit/
+workspace/api_cases/*
+!workspace/api_cases/.gitkeep
+workspace/reports/*
+!workspace/reports/.gitkeep
+workspace/feedback/*
+!workspace/feedback/.gitkeep
+workspace/uploads/*
+!workspace/uploads/.gitkeep
+workspace/mobsf_profile.local.json
+
+# 文档与测试（镜像只跑应用）
+tests/
+*.md
+outputs/
