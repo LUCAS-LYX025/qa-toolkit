@@ -374,6 +374,53 @@ def test_dev_25_remote_spec_fetch_has_ssrf_guard():
         fake_get.assert_called_once()
 
 
+def test_dev_25b_dns_rebinding_to_private_ip_is_rejected():
+    """SSRF 加固：域名字符串合法但 DNS 解析到内网/元数据地址时必须拒绝。"""
+    core = InterfaceAutoTestCore()
+
+    # 域名字符串本身是公网，validate_target_url 会放行；但 DNS 重绑定到元数据地址。
+    assert dev_reg.validate_target_url("http://evil.example.com/latest/meta-data/")[0] is True
+    assert dev_reg.validate_resolved_ips(
+        "http://evil.example.com/latest/meta-data/",
+        resolver=lambda host: ["169.254.169.254"],
+    )[0] is False
+    assert dev_reg.validate_resolved_ips(
+        "http://evil.example.com/x",
+        resolver=lambda host: ["93.184.216.34", "127.0.0.1"],
+    )[0] is False
+    # 全部解析到公网 IP 时放行。
+    assert dev_reg.validate_resolved_ips(
+        "http://evil.example.com/x",
+        resolver=lambda host: ["93.184.216.34"],
+    ) == (True, "")
+    # 显式允许内网目标时放行（联调场景）。
+    assert dev_reg.validate_resolved_ips(
+        "http://evil.example.com/x",
+        allow_private=True,
+        resolver=lambda host: ["127.0.0.1"],
+    ) == (True, "")
+    # 解析失败不误判为安全问题。
+    def boom(host):
+        raise OSError("DNS error")
+    assert dev_reg.validate_resolved_ips("http://evil.example.com/x", resolver=boom) == (True, "")
+
+    # 通过 _fetch_remote_content 的整链路：注入 DNS 解析到内网，请求不应发出。
+    with mock.patch.object(dev_reg, "_resolve_host_ips", return_value=["169.254.169.254"]):
+        with mock.patch.object(test_core_mod.requests, "get") as fake_get:
+            with pytest.raises(ValueError, match="校验失败"):
+                core._fetch_remote_content("http://evil.example.com/swagger.json")
+            fake_get.assert_not_called()
+
+
+def test_dev_25c_tls_context_pins_minimum_version():
+    """SSRF/传输加固：TLS 上下文显式锁定 1.2 下限，不放行老旧协议。"""
+    appsec_src = (ROOT / "src/qa_toolkit/core/application_security_tool.py").read_text(encoding="utf-8")
+    assert "context.minimum_version = ssl.TLSVersion.TLSv1_2" in appsec_src
+    # 确认这行位于 create_default_context 之后（同一函数作用域）。
+    anchor = appsec_src.index("context = ssl.create_default_context()")
+    assert "context.minimum_version = ssl.TLSVersion.TLSv1_2" in appsec_src[anchor:anchor + 200]
+
+
 def test_dev_26_type_change_is_never_masked_by_equality(tool):
     """#382 True == 1 不能把布尔/数字互换判成无变更。"""
     message, risk = tool._describe_value_change(True, 1)

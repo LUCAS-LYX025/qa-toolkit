@@ -24,6 +24,7 @@ import math
 import pprint
 import re
 import shlex
+import socket
 import threading
 from dataclasses import dataclass, field, replace as _dc_replace
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
@@ -197,6 +198,65 @@ def validate_target_url(url: str, *, allow_private: Optional[bool] = None) -> Tu
     if not allow and _is_private_host(parsed.hostname):
         return False, "目标为内网/回环/链路本地/元数据地址；如需联调本地服务请显式开启「允许内网/本地目标」"
     return True, ""
+
+
+def validate_resolved_ips(
+    url: str,
+    *,
+    allow_private: Optional[bool] = None,
+    resolver: Optional[Callable[[str], Sequence[str]]] = None,
+) -> Tuple[bool, str]:
+    """解析主机名的 DNS 记录并逐个校验 IP，拦截 DNS 重绑定。
+
+    ``validate_target_url`` 只看 URL 里的 hostname 字符串，恶意域名可先解析到公网
+    IP 通过校验、再在真正连接时重绑定到内网/元数据地址。本函数在发请求前解析一次，
+    把所有解析结果过一遍 ``_is_private_host``，发现任一内网地址即拒绝。
+
+    :param resolver: 可注入的 ``host -> [ip, ...]`` 解析函数，默认 ``socket.getaddrinfo``；
+        测试可注入假解析器模拟重绑定。解析失败（域名不可达）时放行，由请求层报错，
+        避免把「域名不存在」误判成安全问题。
+    """
+    text = str(url or "").strip()
+    try:
+        parsed = urlparse(text)
+        host = (parsed.hostname or "").strip().rstrip(".")
+    except ValueError:
+        return True, ""
+    if not host:
+        return True, ""
+    allow = _LIMITS.allow_private_targets if allow_private is None else bool(allow_private)
+    if allow:
+        return True, ""
+    # 纯 IP 字面量已由 validate_target_url 校验，这里只处理需要 DNS 解析的域名。
+    try:
+        ipaddress.ip_address(host)
+        return True, ""
+    except ValueError:
+        pass
+
+    resolve = resolver or _resolve_host_ips
+    try:
+        addresses = list(resolve(host))
+    except (OSError, ValueError):
+        return True, ""
+    for address in addresses:
+        if _is_private_host(str(address)):
+            return False, f"目标主机解析到内网/保留地址 {address}，已拒绝（疑似 DNS 重绑定）"
+    return True, ""
+
+
+def _resolve_host_ips(host: str) -> Sequence[str]:
+    """默认 DNS 解析器：返回去重后的 IP 字符串列表。"""
+    seen: List[str] = []
+    try:
+        infos = socket.getaddrinfo(host, None)
+    except (socket.gaierror, UnicodeError):
+        return seen
+    for info in infos:
+        address = str(info[4][0])
+        if address not in seen:
+            seen.append(address)
+    return seen
 
 
 # ---------------------------------------------------------------------------

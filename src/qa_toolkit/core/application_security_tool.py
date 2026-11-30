@@ -3297,6 +3297,8 @@ class ApplicationSecurityTool:
         except ValueError:
             return {"error": f"URL 中的端口无效: {url}"}
         context = ssl.create_default_context()
+        # 显式锁定 TLS 1.2 下限，避免底层默认策略放行老旧协议。
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         if not verify_ssl:
             context.check_hostname = False
             context.verify_mode = ssl.CERT_NONE

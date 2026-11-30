@@ -5,6 +5,7 @@
 - 方法：逐条读源码上下文 + 对 ReDoS 类告警用受控输入实测耗时增长，区分「真问题」与「工具误报」
 - 结论：**2 条真问题（均为多项式 ReDoS，低危但值得修），15 条误报/可接受风险**
 - 修复状态：2 条真问题已于 2026-11-30 修复（`api_test_core.py` 两行正则），全量 749 条测试通过，真实调用验证从 >3s 降到毫秒级
+- 二次加固：同日对 #1（DNS 重绑定）与 #17（TLS 下限）做了防御纵深加固，全量 751 条测试通过
 
 ---
 
@@ -120,7 +121,7 @@
 | # | 规则 / 位置 | 判定依据 |
 |---|---|---|
 | 16 | `py/weak-sensitive-data-hashing` — `api_automation_page.py:174` | `hashlib.sha256(json.dumps(auth_config, ...))` 生成配置签名指纹，用于判断配置变更后旧产物过期，不是口令哈希。此处正需要快速确定性摘要，改用 bcrypt/argon2 反而错误（无法稳定比对且拖慢每次渲染）。误报。 |
-| 17 | `py/insecure-protocol` — `application_security_tool.py:3306` | `ssl.create_default_context()` 在 Python 3.10+ 默认最低版本即 TLSv1.2，CodeQL 未建模该安全默认，误报。可选加固：显式设 `context.minimum_version = ssl.TLSVersion.TLSv1_2`（非必需）。 |
+| 17 | `py/insecure-protocol` — `application_security_tool.py:3306` | `ssl.create_default_context()` 在 Python 3.10+ 默认最低版本即 TLSv1.2，CodeQL 未建模该安全默认，误报。已加固：显式设 `context.minimum_version = ssl.TLSVersion.TLSv1_2`。 |
 
 ---
 
@@ -132,8 +133,13 @@
 - **#8**：`api_test_core.py` line 1218 改为 `re.findall(r"\{([^}]{1,200})\}", path)`。占位符名不可能超过 200 字符，语义不变。
 - 验证：相关测试 69 条 + 全量 749 条全部通过；真实业务函数实测 100k 换行 0.2ms、20k 占位符 26.3ms（修复前均 >3s 超时）。下次 CodeQL 扫描将自动消警。
 
-### 后续可选建议
+### 二次加固（2026-11-30，防御纵深）
 
-1. **#1 可选加固**：若追求防御纵深，可在 `validate_target_url` 后对解析出的 IP 再校验一次，防 DNS 重绑定；本地工具场景优先级低。
-2. **#17 可选加固**：显式锁 `minimum_version = TLSv1.2`。
-3. 其余 15 条建议保持 open 并在 PR 中标注 triage 结论，不必改代码；如需让扫描结果更干净，可对确认为测试夹具的文件加 CodeQL 路径排除（不推荐，会掩盖真实问题）。
+- **#1 DNS 重绑定**：`api_dev_registry.py` 新增 `validate_resolved_ips()`，在 `validate_target_url`（仅校验 hostname 字符串）通过后解析 DNS，把所有解析结果过一遍 `_is_private_host`，发现任一内网/保留地址即拒绝；resolver 可注入便于测试，解析失败时放行由请求层报错。`api_test_core.py` 的 `_fetch_remote_content` 在每跳（含重定向目标）调用它。显式 `allow_private=True` 时放行，不影响本地联调。
+- **#17 TLS 下限**：`application_security_tool.py` 在 `ssl.create_default_context()` 后显式设 `context.minimum_version = ssl.TLSVersion.TLSv1_2`。
+- 新增 2 条回归（`test_dev_25b` / `test_dev_25c`），全量 751 条测试通过。
+- 说明：#1、#17 本身是误报，CodeQL 告警是否消除取决于其建模能力；这两处加固是防御纵深，不改变「15 条误报」的甄别结论。
+
+### 后续建议
+
+1. 其余 15 条建议保持 open 并在 PR 中标注 triage 结论，不必改代码；如需让扫描结果更干净，可对确认为测试夹具的文件加 CodeQL 路径排除（不推荐，会掩盖真实问题）。
