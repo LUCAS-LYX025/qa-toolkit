@@ -62,6 +62,24 @@ _BUILTIN_COVERAGE_FOCUS: Dict[str, str] = {
     "性能与稳定性": "覆盖响应时延、并发、重试和稳定性",
 }
 
+_BUILTIN_TEST_DESIGN_METHODS: Dict[str, str] = {
+    "等价类划分": "将输入划分为有效等价类与无效等价类，每类至少取一个代表值设计用例",
+    "边界值分析": "在等价类边界及边界附近（刚好等于/略大/略小）取值设计用例",
+    "判定表驱动": "对多条件组合场景列出判定表，覆盖有意义的规则组合",
+    "场景法": "基于主流程与备选流程串联步骤，覆盖基本流与关键分支流",
+    "错误推测": "基于经验推测易错点（如空值、特殊字符、重复提交）设计用例",
+    "状态转换": "针对有状态的对象覆盖合法/非法状态迁移与幂等操作",
+}
+
+_BUILTIN_TEST_DESIGN_METHODS_EN: Dict[str, str] = {
+    "Equivalence Partitioning": "Divide inputs into valid and invalid equivalence classes and pick a representative for each",
+    "Boundary Value Analysis": "Pick values at and just around class boundaries (equal, just above, just below)",
+    "Decision Table": "List a decision table for multi-condition scenarios and cover meaningful rule combinations",
+    "Scenario Testing": "Chain steps across main and alternative flows to cover the happy path and key branches",
+    "Error Guessing": "Use experience to target likely defects (empty values, special characters, duplicate submits)",
+    "State Transition": "Cover legal and illegal state transitions and idempotent operations for stateful objects",
+}
+
 _BUILTIN_TEMPLATES: Dict[str, str] = {
     "en": """You are a senior software testing expert. Please generate test cases based on the following requirements:
 
@@ -73,6 +91,9 @@ _BUILTIN_TEMPLATES: Dict[str, str] = {
 
     Please prioritize the following coverage dimensions:
     {focus_text}
+
+    Apply these test design methods where applicable:
+    {method_text}
 
     Each test case should contain the following fields:
     - Case ID: Format as {id_prefix}001, {id_prefix}002, etc.
@@ -116,6 +137,9 @@ _BUILTIN_TEMPLATES: Dict[str, str] = {
     请优先覆盖以下维度：
     {focus_text}
 
+    酌情运用以下测试设计方法：
+    {method_text}
+
     每个测试用例包含以下字段：
     - 用例ID：格式为{id_prefix}001, {id_prefix}002等
     - 用例名称：清晰描述测试场景
@@ -158,6 +182,8 @@ def _builtin_config() -> Dict[str, Any]:
         "style_instructions": {k: dict(v) for k, v in _BUILTIN_STYLE_INSTRUCTIONS.items()},
         "language_instructions": dict(_BUILTIN_LANGUAGE_INSTRUCTIONS),
         "coverage_focus_options": dict(_BUILTIN_COVERAGE_FOCUS),
+        "test_design_methods": dict(_BUILTIN_TEST_DESIGN_METHODS),
+        "test_design_methods_en": dict(_BUILTIN_TEST_DESIGN_METHODS_EN),
         "templates": dict(_BUILTIN_TEMPLATES),
     }
 

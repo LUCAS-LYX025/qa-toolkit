@@ -1,0 +1,49 @@
+version: 1
+templates:
+  zh: '你是资深测试分析师。请对比新旧需求，输出变更影响的评审建议 JSON 数组。
+
+
+    旧需求条目：
+
+    {old_requirements}
+
+
+    新需求条目：
+
+    {new_requirements}
+
+
+    本地确定性 diff 结果（供参考）：
+
+    {local_diff}
+
+
+    每个变更一个对象，字段：
+
+    - req_id: 条目编号（用新需求的编号；removed 用旧编号）
+
+    - suggestion: 一句话说明该变更对测试用例的影响与建议动作
+
+
+    只返回 JSON 数组，不要代码块或解释。'
+  map: '你是资深测试分析师。请建立需求条目与测试用例的语义映射，输出 JSON 数组。
+
+
+    需求条目：
+
+    {requirements}
+
+
+    测试用例：
+
+    {cases}
+
+
+    每个映射一个对象，字段：
+
+    - req_id: 需求条目编号
+
+    - case_ids: 覆盖该需求的用例 ID 数组
+
+
+    只返回 JSON 数组，不要代码块或解释。'

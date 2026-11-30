@@ -649,6 +649,7 @@ def _bootstrap_defaults() -> None:
     register_summary_metric("avg_ms", "平均响应", lambda s: f"{float(s.get('avg_ms', 0.0)):.2f}ms")
     register_summary_metric("p90_ms", "P90", lambda s: f"{float(s.get('p90_ms', 0.0)):.2f}ms")
     register_summary_metric("p95_ms", "P95", lambda s: f"{float(s.get('p95_ms', 0.0)):.2f}ms")
+    register_summary_metric("p99_ms", "P99", lambda s: f"{float(s.get('p99_ms', 0.0)):.2f}ms")
     register_summary_metric("throughput_rps", "吞吐量（活跃窗口）",
                             lambda s: f"{float(s.get('throughput_rps', 0.0)):.2f} rps")
 

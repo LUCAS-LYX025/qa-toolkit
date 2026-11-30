@@ -21,6 +21,7 @@ from qa_toolkit.ui.components.status_feedback import (
 )
 from qa_toolkit.tools.test_case_generator import TestCaseGenerator
 from qa_toolkit.ui.components.tool_page_shell import render_tool_empty_state, render_tool_page_hero, render_tool_tips
+from qa_toolkit.ui.components.traceability_panel import render_traceability_panel
 
 
 SAMPLE_REQUIREMENT = """用户可在 App 端新增收货地址，并支持将地址设为默认地址。
@@ -293,6 +294,8 @@ DEFAULT_STATE = {
     "tcg_glm_model_version": "glm-4.7-flash",
     "tcg_glm_api_base": "https://open.bigmodel.cn/api/paas/v4",
     "tcg_use_demo_glm_key": False,
+    "tcg_diff_new_requirement": "",
+    "tcg_diff_result": None,
 }
 
 
@@ -790,7 +793,11 @@ def render_test_case_generator_page() -> None:
     with top_col3:
         st.caption("先做本地需求梳理，再生成测试用例，结果会更稳定。")
 
-    input_tab, config_tab, result_tab = st.tabs(["需求输入", "生成配置", "结果导出"])
+    # effective_api_config 在「生成配置」tab 里填充，供最后「追踪与 Diff」tab 复用
+    effective_api_config: Dict[str, Any] = {}
+    input_tab, config_tab, result_tab, trace_tab = st.tabs(
+        ["需求输入", "生成配置", "结果导出", "追踪与 Diff"]
+    )
 
     with input_tab:
         with st.expander("从外部 MCP 导入需求 / 设计标注", expanded=False):
@@ -971,3 +978,11 @@ def render_test_case_generator_page() -> None:
             )
         else:
             _render_generation_results(generator)
+
+    with trace_tab:
+        render_traceability_panel(
+            requirement_text=st.session_state.tcg_composed_requirement or st.session_state.tcg_requirement_text,
+            cases=st.session_state.tcg_generated_cases or [],
+            platform=st.session_state.tcg_platform,
+            api_config=effective_api_config,
+        )

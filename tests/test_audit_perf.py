@@ -642,3 +642,31 @@ def test_perf_20_registry_is_extensible_and_frozen():
     registry.reset_performance_registry()
     assert registry.get_registry_summary()["assertion_types"] == 4
     assert "Custom Tab" not in registry.get_listener_tab_labels()
+
+
+# ---------------------------------------------------------------------------
+# P99 补齐：事务统计 / HTML 报告 / 页面表格
+# ---------------------------------------------------------------------------
+
+def test_perf_p99_in_transaction_summary_and_html_report():
+    tool = PerformanceTestTool()
+    transactions = [{
+        "transaction_name": "下单流程", "complete": True, "success": True,
+        "elapsed_ms": 100.0, "sampler_count": 3,
+    }]
+    rows = tool._build_per_transaction_summary(transactions)
+    assert "p90_ms" in rows[0] and "p95_ms" in rows[0] and "p99_ms" in rows[0]
+
+    # 默认注册表含 P99；摘要卡与表格都渲染该列
+    assert "p99_ms" in {spec.name for spec in registry.get_percentile_specs()}
+    assert "P99" in {spec.label for spec in registry.get_summary_metrics()}
+
+
+def test_perf_p99_in_page_aggregate_rows():
+    perf_result = {"per_sampler": [{
+        "sampler_name": "GET /api", "requests": 10, "failed_requests": 1,
+        "avg_ms": 100.0, "p90_ms": 150.0, "p95_ms": 180.0, "p99_ms": 195.0,
+        "min_ms": 50.0, "max_ms": 200.0, "throughput_rps": 5.0,
+    }]}
+    rows = page._build_jmeter_aggregate_rows(perf_result)
+    assert rows[0]["99% Line"] == 195.0

@@ -1721,6 +1721,8 @@ def build_detail(case, status, response, response_time, url, error, assertions, 
     }
 
 
+
+
 def emit_case_result(detail):
     print("CASE_RESULT::" + json.dumps(json_safe(detail), ensure_ascii=False, allow_nan=False))
 
@@ -2001,12 +2003,30 @@ def execute_case(session, case):
         headers: Dict[str, Any] = {}
         body: Any = None
         request_format = "auto"
+        force_get = False          # -G/--get：把 -d 数据转为 query string
+        query_parts: List[str] = []  # 累加多次 -d（与 -G 配合或普通 body 拼接）
+        basic_auth = ""            # -u/--user
+
+        # 这些开关本身不带参数值，遇到直接跳过
+        no_value_flags = {
+            "--compressed", "--location", "-L", "-k", "--insecure", "-s", "--silent",
+            "-v", "--verbose", "--include", "-i", "--fail", "-f", "--globoff", "-g",
+        }
 
         index = 1
         while index < len(parts):
             token = parts[index]
             if token in {"-X", "--request"} and index + 1 < len(parts):
                 method = self._clean_curl_token(parts[index + 1]).upper()
+                index += 2
+                continue
+            if token in {"-G", "--get"}:
+                force_get = True
+                method = "GET"
+                index += 1
+                continue
+            if token in {"--url"} and index + 1 < len(parts):
+                url = self._clean_curl_token(parts[index + 1])
                 index += 2
                 continue
             if token in {"-H", "--header"} and index + 1 < len(parts):
@@ -2020,13 +2040,39 @@ def execute_case(session, case):
                 headers["Cookie"] = self._clean_curl_token(parts[index + 1]).strip()
                 index += 2
                 continue
+            if token in {"-u", "--user"} and index + 1 < len(parts):
+                basic_auth = self._clean_curl_token(parts[index + 1]).strip()
+                index += 2
+                continue
+            if token in {"-A", "--user-agent"} and index + 1 < len(parts):
+                headers["User-Agent"] = self._clean_curl_token(parts[index + 1]).strip()
+                index += 2
+                continue
+            if token in {"-e", "--referer"} and index + 1 < len(parts):
+                headers["Referer"] = self._clean_curl_token(parts[index + 1]).strip()
+                index += 2
+                continue
+            if token in {"-o", "--output", "-O", "--remote-name"} and index + 1 < len(parts):
+                # 输出文件与请求无关，忽略其参数
+                index += 2
+                continue
+            if token in no_value_flags:
+                index += 1
+                continue
+            if token == "--json" and index + 1 < len(parts):
+                # curl 新版 --json 等价于 -H 'Content-Type: application/json' -d '<JSON>'
+                headers.setdefault("Content-Type", "application/json")
+                query_parts.append(self._clean_curl_token(parts[index + 1]))
+                request_format = "data_json"
+                index += 2
+                continue
             if token in {"-d", "--data", "--data-raw", "--data-binary", "--form", "-F"} and index + 1 < len(parts):
                 raw_value = self._clean_curl_token(parts[index + 1])
                 if token in {"--form", "-F"}:
                     request_format = "form"
                 else:
                     request_format = "data_json"
-                body = self._parse_loose_value(raw_value)
+                query_parts.append(raw_value)
                 index += 2
                 continue
             if token.startswith(("http://", "https://")):
@@ -2036,10 +2082,39 @@ def execute_case(session, case):
         if not url:
             raise ValueError("curl 命令中缺少 URL")
 
+        # Basic Auth：编码成 Authorization 头（本地工具不发起请求，仅解析成用例）
+        if basic_auth and "Authorization" not in headers and "authorization" not in headers:
+            try:
+                import base64 as _b64
+                encoded = _b64.b64encode(basic_auth.encode("utf-8")).decode("ascii")
+                headers["Authorization"] = f"Basic {encoded}"
+            except Exception:
+                pass
+
+        # 多次 -d 拼接：form 用 & 连接，data_json 取最后一段（避免拼出非法 JSON）
+        if query_parts:
+            joined = "&".join(query_parts) if request_format == "form" else query_parts[-1]
+            body = self._parse_loose_value(joined)
+
+        if force_get:
+            # -G：把 body 数据并入 query string，body 清空、强制 GET
+            if isinstance(body, dict):
+                for k, v in body.items():
+                    query_parts.append(f"{k}={v}")
+            elif isinstance(body, str) and body:
+                query_parts.append(body)
+            body = None
+            request_format = "auto"
+
         parsed_url = urlparse(url)
         if parsed_url.scheme and parsed_url.netloc and not self.last_parse_meta.get("detected_base_url"):
             self.last_parse_meta["detected_base_url"] = f"{parsed_url.scheme}://{parsed_url.netloc}"
         query_params = dict(parse_qsl(parsed_url.query, keep_blank_values=True))
+        # -G/--get 或 --data-urlencode 产生的额外 query 段落并入 query_params
+        for extra in query_parts:
+            if force_get or request_format == "auto":
+                for key, value in parse_qsl(extra, keep_blank_values=True):
+                    query_params.setdefault(key, value)
         if isinstance(body, str):
             content_type = str(headers.get("Content-Type") or headers.get("content-type") or "").lower()
             if "application/json" in content_type:

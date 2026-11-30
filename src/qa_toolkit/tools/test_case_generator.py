@@ -546,15 +546,18 @@ class TestCaseGenerator:
     def _build_prompt(self, requirement: str, id_prefix: str, case_style: str,
                       language: str, platform: str = "default",
                       target_case_count: int = 12,
-                      coverage_focus: Optional[List[str]] = None) -> str:
+                      coverage_focus: Optional[List[str]] = None,
+                      test_methods: Optional[List[str]] = None) -> str:
         """构建提示词。
 
-        模板、风格指令、语言指令、覆盖维度说明统一从 YAML 配置加载
+        模板、风格指令、语言指令、覆盖维度、测试设计方法统一从 YAML 配置加载
         （见 config/prompts/test_case_generation.yaml），改配置即生效、无需改代码。
         """
         style_instructions = prompt_registry.get_section(PROMPT_NAMESPACE, "style_instructions")
         language_instructions = prompt_registry.get_section(PROMPT_NAMESPACE, "language_instructions")
         coverage_focus_options = prompt_registry.get_section(PROMPT_NAMESPACE, "coverage_focus_options")
+        methods_cn = prompt_registry.get_section(PROMPT_NAMESPACE, "test_design_methods")
+        methods_en = prompt_registry.get_section(PROMPT_NAMESPACE, "test_design_methods_en")
 
         focus_items = coverage_focus or ["核心功能", "异常处理", "边界值", "数据校验"]
         focus_text_cn = "\n".join(
@@ -562,6 +565,15 @@ class TestCaseGenerator:
         )
         focus_text_en = "\n".join(f"- {item}" for item in focus_items)
         target_case_count = _coerce_target_case_count(target_case_count)
+
+        # 测试设计方法：默认启用全部；可按名称筛选，忽略未知项
+        is_en = language == "英文"
+        method_source = methods_en if is_en else methods_cn
+        if test_methods:
+            selected = [m for m in test_methods if m in method_source]
+        else:
+            selected = list(method_source.keys())
+        method_text = "\n".join(f"- {m}: {method_source[m]}" for m in selected) or "- （无）"
 
         # 兼容未预期的 case_style / language：缺失时回退到第一个可用项，避免 KeyError
         style_map = style_instructions.get(case_style) or next(iter(style_instructions.values()))
@@ -571,14 +583,15 @@ class TestCaseGenerator:
 
         variables = {
             "requirement": requirement,
-            "style": style_map["英文" if language == "英文" else "中文"],
+            "style": style_map["英文" if is_en else "中文"],
             "target_case_count": target_case_count,
-            "focus_text": focus_text_en if language == "英文" else focus_text_cn,
+            "focus_text": focus_text_en if is_en else focus_text_cn,
+            "method_text": method_text,
             "id_prefix": id_prefix,
             "language_instruction": lang_instruction,
             "case_style": case_style,
         }
-        template_key = "en" if language == "英文" else "zh"
+        template_key = "en" if is_en else "zh"
         return prompt_registry.render(PROMPT_NAMESPACE, template_key, **variables)
 
     def _get_language_instruction(self, language: str) -> str:

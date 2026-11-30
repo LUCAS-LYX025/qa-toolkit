@@ -318,6 +318,7 @@ register_workflow(WorkflowSpec(
 | 首屏加载慢 | 图片按显示尺寸缩放并缓存、CSS 压缩、常驻脚本合并成单个组件 |
 | 云端应用会休眠 | 定时任务每 6 小时用真实浏览器唤醒，兼容休眠确认按钮 |
 | 密钥散落在代码里 | 敏感配置统一走 Streamlit Secrets，模板入库、真实值不入库 |
+| 提示词要反复调 | 提示词放 YAML，改配置即生效、不发包不重启；关键设计取舍见 [DESIGN.md](DESIGN.md) |
 
 ```mermaid
 flowchart TB

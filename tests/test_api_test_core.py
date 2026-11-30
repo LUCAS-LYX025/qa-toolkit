@@ -104,3 +104,40 @@ def test_run_tests_falls_back_to_requests_script_when_pytest_missing(tmp_path: P
     assert results["requested_mode"] == "pytest"
     assert results["executed_mode"] == "requests_script"
     assert "已自动降级为 requests脚本" in results["runner_note"]
+
+
+def test_parse_curl_get_flag_moves_data_to_query() -> None:
+    core = InterfaceAutoTestCore()
+    cases = core.parse_text_content(
+        "curl -G 'https://api.example.com/search' -d 'q=hello' -d 'page=2'"
+    )
+    assert cases[0]["method"] == "GET"
+    assert cases[0]["query_params"] == {"q": "hello", "page": "2"}
+    assert cases[0]["body"] in (None, "")
+
+
+def test_parse_curl_basic_auth_and_user_agent() -> None:
+    core = InterfaceAutoTestCore()
+    cases = core.parse_text_content(
+        "curl -u admin:secret -A 'Mozilla/5.0' -e 'https://ref.example' https://api.example.com/me"
+    )
+    headers = cases[0]["headers"]
+    assert headers["Authorization"].startswith("Basic ")
+    assert headers["User-Agent"] == "Mozilla/5.0"
+    assert headers["Referer"] == "https://ref.example"
+
+
+def test_parse_curl_json_shortcut() -> None:
+    core = InterfaceAutoTestCore()
+    cases = core.parse_text_content("curl --json '{\"a\":1}' https://api.example.com/data")
+    assert cases[0]["headers"]["Content-Type"] == "application/json"
+    assert cases[0]["body"] == {"a": 1}
+
+
+def test_parse_curl_ignores_output_and_compressed_flags() -> None:
+    core = InterfaceAutoTestCore()
+    cases = core.parse_text_content(
+        "curl --url https://api.example.com/x -o /tmp/out.json --compressed --location"
+    )
+    assert cases[0]["path"] == "https://api.example.com/x"
+    assert cases[0]["method"] == "GET"
