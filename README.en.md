@@ -359,11 +359,23 @@ flowchart TB
 
 ## Where does my data go?
 
-- **Local runs**: all tools execute on your own machine; `workspace/` holds uploads, reports and task-run records.
-- **AI models**: prompts are sent to the model provider you choose only when a key is configured; without a key, nothing is sent.
-- **Cloud demo**: deployed on Streamlit Community Cloud with ephemeral instances — don't upload sensitive data.
-- **Secrets**: `.streamlit/secrets.toml` lives only on your machine or in the Cloud backend, and is in `.gitignore` so it won't be committed.
+Short version: **by default it all stays on your machine. This app has no backend server and doesn't ship your files anywhere.**
+
+- **Local runs**: all tools execute on your own machine; `workspace/` holds uploads, reports and task-run records. Most tools work without signing in or going online.
+- **AI models**: prompts are sent to the model provider you choose (Qwen / ERNIE / Spark / ChatGLM) only when a key is configured; without a key, nothing is sent. What you send is visible to that provider — don't put sensitive data into test-case text if that matters to you.
+- **Cloud demo**: deployed on Streamlit Community Cloud with ephemeral instances; `workspace/` is not persisted — don't upload sensitive data, and download your outputs when you're done.
+- **Secrets**: `.streamlit/secrets.toml` lives only on your machine or in the Cloud backend, and is in `.gitignore` so it won't be committed. The repo only ships the `.streamlit/secrets.toml.example` template.
 - **Keep-awake job**: the scheduled task only visits the app's own URL and waits for rendering; it uploads no data.
+
+**Telemetry and updates**: this open-source build has **no analytics, no crash reporting and no data collection**. When running locally, apart from the AI model calls you trigger yourself, the app makes no outbound data flow. The Cloud demo is hosted by Streamlit Cloud, whose platform-level records follow Streamlit's own data policy; updates are picked up manually from [Releases](https://github.com/LUCAS-LYX025/qa-toolkit/releases) — there is no background auto-update channel.
+
+| What you do | Where the data goes |
+| --- | --- |
+| Use local tools (data generation / regex / JSON / logs) | Only in local memory and `workspace/` — never leaves the machine |
+| Generate cases with AI (key configured) | Prompts go to the model provider you chose |
+| Run API automation / performance / security tests | Requests go to the target address you entered |
+| Upload a file on the Cloud demo | Streamlit Cloud's ephemeral instance, not retained long-term |
+| Download a report / output | Straight to your own browser |
 
 ## FAQ
 
@@ -447,9 +459,22 @@ Issues, docs and code are all welcome.
   <img src="https://contrib.rocks/image?repo=LUCAS-LYX025/qa-toolkit" alt="Contributors" />
 </a>
 
-## Security
+## Security and quality
 
-Please don't post keys or sensitive data in public issues if you find a security problem — contact the maintainer privately through the repository first. See "Usage boundaries" above for the limits of the security testing module.
+### Reporting a security issue
+
+Found a security problem? **Please don't disclose it in a public issue**, and don't paste keys, tokens or real data into an issue either. Contact the maintainer privately through the repository first, describe the reproduction steps and impact, and discuss it publicly only after a fix is confirmed. See "Usage boundaries" above for the limits of the security testing module — it performs baseline checks against authorized targets only and is not an attack platform.
+
+The project is actively maintained and in a stable, usable state. Every version has [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases), and the full test suite runs before a version is published.
+
+### Quality assurance
+
+- **Per-tool audits**: every tool went through an independent audit covering correctness, security, robustness, usability and extensibility. Fixes are recorded in [QA_AUDIT_REPORT.md](QA_AUDIT_REPORT.md) (ReDoS, timeout protection, Unicode correctness, sensitive-field masking and more).
+- **Tests**: `pytest` runs 749 cases guarding the core logic, plus browser end-to-end regressions (`~/e2e-lab/qatoolkit/`) covering continuous tool switching, multi-language and responsive layouts. A full regression must pass before changes are merged.
+- **Pre-release checks**: every release runs the full `pytest` suite plus key-flow browser regressions; a tag is only pushed when no regressions remain.
+- **Traceable results**: tool outputs carry fingerprints, and the verification workflow records inputs, outputs, checks and human sign-off into JSONL — results are traceable and reversible.
+
+To join in, see [Contributing](#contributing); for quality check results and open items, see the [Roadmap](#roadmap).
 
 ## License and acknowledgements
 
