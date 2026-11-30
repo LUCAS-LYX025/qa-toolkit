@@ -1,0 +1,460 @@
+[简体中文](README.md) · **English**
+
+> **Docs: [Full manual](MANUAL.md) · [Cloud deployment guide](DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md) · [Live demo](https://lucas-testtool-online.streamlit.app/)**
+
+<div align="center">
+
+<img src="assets/images/screenshots/01_home.png" alt="QA Toolkit" width="96" />
+
+# QA Toolkit
+
+## 17 testing tools in one local app
+
+**A script solves one task. QA Toolkit takes a task from data creation through execution to verified, signed-off delivery.**
+
+**Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
+
+<img src="assets/images/screenshots/01_home.png" alt="QA Toolkit home" width="100%" />
+
+Built in: data generation · test cases · API automation · performance testing · security baseline · log analysis · text diff · encryption · image processing and more
+
+**Run from source**
+
+```sh
+git clone https://github.com/LUCAS-LYX025/qa-toolkit.git
+cd qa-toolkit
+```
+
+| Platform | Activate the virtual environment |
+| --- | --- |
+| macOS / Linux | `source .venv/bin/activate` |
+| Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
+| Windows Command Prompt | `.venv\Scripts\activate.bat` |
+
+```sh
+python3 -m venv .venv
+python3 -m pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.50.0, pandas to 2.1.4 and numpy to 1.26.3 to avoid component compatibility issues. Cloning requires [Git](https://git-scm.com/downloads).
+
+**[Live demo](https://lucas-testtool-online.streamlit.app/)** | [Manual](MANUAL.md) | [Deployment guide](DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md) | [Releases](https://github.com/LUCAS-LYX025/qa-toolkit/releases) | [Issues](https://github.com/LUCAS-LYX025/qa-toolkit/issues)
+
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
+[![tests](https://img.shields.io/badge/tests-749%20passed-blue)](#tests)
+[![license](https://img.shields.io/badge/license-contact%20author-lightgrey)](#license-and-acknowledgements)
+
+</div>
+
+---
+
+## What QA Toolkit can do for you
+
+| | |
+| --- | --- |
+| **Create realistic data before integration** | Set a seed to generate reproducible user, order and address records, with boundary and invalid values included. Export CSV / JSON straight into your API. |
+| **Turn a requirements doc into a test-case draft** | Paste text or upload a prototype screenshot, extract text with OCR, let the requirement assistant fill in coverage dimensions, then pick a model to generate an Excel draft. |
+| **Get a sign-off on every result** | Each run attaches a verification workflow in Run History. The machine checks what it can, a person confirms the semantic items, and it is clear who delivered what. |
+
+## Core ideas
+
+<table>
+<tr>
+<td width="33%" valign="top">
+
+**🔀 Grouped by scenario**
+
+**17 tools grouped by the job, so you stop opening tabs.**
+
+- Pick a tool on the left, work on the right, download the result
+- Data, test cases, APIs, logs, security, text and misc tasks all covered
+- Every tool page ships with docs and run history
+
+</td>
+<td width="33%" valign="top">
+
+**🛡️ Verification loop**
+
+**A result is not a delivery until it is signed off.**
+
+- Set acceptance criteria before work starts; the machine checks each item
+- Semantic items are marked for human confirmation, with the signer responsible
+- Verification, sign-off and revocation all go to an audit log
+
+</td>
+<td width="33%" valign="top">
+
+**🌐 Ready to use**
+
+**One command locally, one link in the cloud.**
+
+- Four UI languages, automatic first-visit detection, manual switch anytime
+- Cloud instance wakes up every 6 hours, so it won't stay asleep
+- Secrets stay in Streamlit Secrets, never in the repo
+
+</td>
+</tr>
+</table>
+
+## Quick start
+
+> A personal tool, ready out of the box. AI features need your own API key; the rest work without one.
+
+Clone the repo, create a virtual environment, install dependencies, then start:
+
+```bash
+git clone https://github.com/LUCAS-LYX025/qa-toolkit.git
+cd qa-toolkit
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: see table above
+python3 -m pip install -r requirements.txt
+streamlit run streamlit_app.py
+```
+
+Open `http://localhost:8501`. The tool switcher is on the left, starting at the home page.
+
+**Want AI-generated cases?** Add a key for any supported model in `.streamlit/secrets.toml` (Qwen / Ernie Bot / Spark / ChatGLM) and pick the model in the UI. See `.streamlit/secrets.toml.example` for the template; real keys never enter the repo.
+
+<details>
+<summary><b>Try the live demo</b></summary>
+
+Open [https://lucas-testtool-online.streamlit.app/](https://lucas-testtool-online.streamlit.app/) — no setup needed. Cloud instances are ephemeral and files in `workspace/` are not kept long term, so download your results.
+
+</details>
+
+<details>
+<summary><b>Need OCR for requirement screenshots?</b></summary>
+
+Install tesseract at the system level:
+
+```bash
+# macOS
+brew install tesseract tesseract-lang
+
+# Ubuntu / Debian
+sudo apt install tesseract-ocr tesseract-ocr-chi-sim
+```
+
+Once installed the page shows "OCR ready". The other tools work fine without it.
+
+</details>
+
+<details>
+<summary><b>Deploy to Streamlit Community Cloud</b></summary>
+
+The repo root already has the three deployment files: `streamlit_app.py`, `requirements.txt` and `packages.txt`.
+
+| Setting | Value |
+| --- | --- |
+| Main file path | `streamlit_app.py` |
+| Python version | `3.12` |
+| System dependencies | `packages.txt` (tesseract-ocr, Chinese language pack, poppler, libgl1) |
+
+Cloud has no Docker / ADB / emulator, so MobSF works in remote-service mode only (address and key in Secrets). Upload and message size limits are set to 200MB. See the [deployment guide](DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md) for full steps and troubleshooting.
+
+</details>
+
+## Why QA Toolkit
+
+Giving everyone a digital tool is only the first step. **Making its output trustworthy, reusable and traceable** is what matters. Daily testing usually gets stuck in a few places:
+
+| The problem | What QA Toolkit does |
+| --- | --- |
+| **Constant context switching** — data, docs and logs each in a separate tab, formats tidied by hand | **One entry point** — 17 tools in one app, results exported uniformly as CSV / Excel / JSON / HTML |
+| **AI is fast, review is slow** — checking generated content line by line by hand | **Verification has criteria** — 10 deterministic checks run first, then people sign off on semantic items |
+| **Work leaves no trace** — how last week's data was made and who confirmed it cannot be reproduced | **Runs carry records** — every input, artifact fingerprint, verification report and signature stored in JSONL |
+| **The tools are in English** — non-technical teammates cannot use them | **The UI follows the user** — Simplified Chinese / Traditional Chinese / English / Korean, auto-detected on first visit and switchable anytime |
+
+## How it works
+
+Pick a tool, produce a result, run verification and sign off — all in the same app:
+
+```mermaid
+flowchart LR
+  A[Pick a tool] --> B[Fill in input<br/>docs · screenshots · params]
+  B --> C[Run tool<br/>local compute · AI assist]
+  C --> D[Produce result<br/>CSV · Excel · JSON · report]
+  D --> E[Run history<br/>verification panel]
+  E --> F[Machine checks each item]
+  F --> G[Human sign-off]
+  G --> H[Download delivery]
+```
+
+| Who | How they use it |
+| --- | --- |
+| **QA engineers** | Create data, write cases, diff docs and inspect logs by switching tools in one app |
+| **API owners** | Standardize and diff specs, generate scripts for regression, export HTML reports |
+| **Security engineers** | Run API baselines, static scans of mobile packages and web scans before release |
+| **Project leads** | Review run history and verification reports, decide what is deliverable and who signed it |
+
+Who ran it, with what input, whether verification passed and who signed — all kept in the record.
+
+## 17 tools, by scenario
+
+Switch tools from the sidebar. Every tool page has its own docs and run history.
+
+| Scenario | Tools |
+| --- | --- |
+| Test design | Data generator · Test case generator · Defect performance analysis |
+| API related | API dev tools · API automation · API performance · API security |
+| Logs and data | Log analysis · JSON tools · BI data analysis |
+| Text and content | Text compare · Word counter · Regex tester |
+| Misc engineering | Time processor · Crypto tools · IP/domain lookup · Image processor |
+
+<details>
+<summary>Expand to see each tool's input and output</summary>
+
+| Tool | When you need it | Output |
+| --- | --- | --- |
+| 🧬 Data generator | Integration data, form validation, boundary design | Text, CSV, JSON |
+| 📑 Test case generator | Turn requirement text or screenshots into a case draft, OCR + four models | Excel, CSV, Markdown, JSON |
+| 📊 Defect performance analysis | Defect turnaround and SLA stats, with ZenTao / JIRA / TAPD / Yunxiao | CSV |
+| 🔧 API dev tools | Spec standardization, version diff, Mock and debug code, assertion templates | JSON, Markdown, scripts |
+| 🤖 API automation | Generate and run scripts from specs, pytest / unittest / requests | Scripts + HTML report |
+| 🚀 API performance | Lightweight load testing, sequential APIs, CSV params, transaction aggregation | HTML, JSON, CSV |
+| 🛡️ API security | API baseline, APK/IPA/APPX static scan, web scan, Nuclei templates | Markdown, JSON, CSV, PDF |
+| 📜 Log analysis | Level stats, status code / IP / endpoint distribution, anomaly insights | Stats tables, CSV |
+| 🧩 JSON tools | Format, validate, diff, JSONPath extraction | JSON, text |
+| 📊 BI data analysis | Charting aid for data-analysis testing | Charts |
+| 🆚 Text compare | Line- and word-level diffs of two versions of a doc or config | Unified Diff, side-by-side view |
+| 🔢 Word counter | Character / word / paragraph counts, word frequency, duplicate-line diagnosis | Multiple export formats |
+| 🔣 Regex tester | Tune expressions, inspect groups, generate examples in several languages | Matches, code snippets |
+| 🕒 Time processor | Timestamp conversion, interval calculation, date arithmetic | Time strings |
+| 🔐 Crypto tools | Base64, MD5, SHA, RSA, URL, HTML, Unicode, Hex | Result text |
+| 🌐 IP/domain lookup | IP ownership, domain info, URL parsing, bulk support | Tables |
+| 🖼️ Image processor | Format conversion, resize, crop, rotate, watermark | Image files |
+
+</details>
+
+## Verification workflows and human sign-off
+
+After a tool produces a result, you still need to decide whether it can be delivered. **📚 Run History** on every tool page has a verification panel: the machine checks what it can against the criteria, then a person signs off on the semantic items.
+
+| | One-off output | Run history | Verification workflow | Signed delivery |
+| --- | :---: | :---: | :---: | :---: |
+| **Keeps input and artifact fingerprint** | ✗ | ✓ | ✓ | ✓ |
+| **Machine checks each item** | ✗ | ✗ | ✓ | ✓ |
+| **Human confirmation of semantic items** | ✗ | ✗ | ◐ | ✓ |
+| **Audit trail, revocable** | ✗ | ✗ | ✗ | ✓ |
+
+<sub>✓ Supported　◐ Partial　✗ Not supported.</sub>
+
+**How to use it**: run a tool → open Run History → select a workflow → click "Run verification" to see evidence → fill in signer and note → click "Sign off delivery". If you change your mind, click "Revoke signature"; the audit record stays.
+
+<details>
+<summary>Four built-in workflows</summary>
+
+| Workflow | Applies to | Checks |
+| --- | --- | --- |
+| General delivery verification | Any tool | Non-empty, no placeholders, no plaintext credentials |
+| Test-case delivery verification | Test case generator | Complete sections, content completeness, coverage for human confirmation |
+| Structured data verification | JSON / structured results | Parseable JSON, no placeholders, no credentials |
+| API case delivery verification | API automation | Contains request / assertion info, sensitive fields masked |
+
+The machine side is backed by 10 deterministic checks: `non_empty`, `min_chars` / `max_chars`, `contains_all` / `contains_any` / `not_contains`, `no_placeholder`, `no_secret`, `json_parseable` and `manual`. Each report carries an artifact fingerprint (first 16 characters of the result text's SHA-256), so you are verifying exactly the artifact from that run.
+
+</details>
+
+<details>
+<summary>Registering a custom workflow</summary>
+
+No page changes needed — just register a workflow (overriding an existing name requires `replace=True`):
+
+```python
+from qa_toolkit.core.workflow_registry import WorkflowSpec, CriterionSpec, register_workflow
+
+register_workflow(WorkflowSpec(
+    key="my_team_delivery",
+    name="My team delivery verification",
+    tool="Data generator",          # leave blank for general use
+    steps=("Generate result", "Independent check", "Owner sign-off"),
+    criteria=(
+        CriterionSpec("non_empty", "Result is non-empty", "non_empty"),
+        CriterionSpec("must_include", "Has key fields", "contains_all", expected=["Name", "Phone"]),
+        CriterionSpec("review", "Business rules confirmed", "manual"),
+    ),
+    source="my-team",
+))
+```
+
+The `check` field must be one of the 10 checkers above; `manual` items are confirmed by the signer and do not count toward the machine gate. See [MANUAL.md](MANUAL.md) section 11 for all fields and more examples.
+
+</details>
+
+## How it compares
+
+- **vs. online tool sites**: no copy-pasting between a dozen sites, data stays on your machine, output formats are consistent.
+- **vs. writing your own scripts**: no rebuilding command lines each time; the tool page keeps params, docs and output together and can export reports.
+- **vs. pure AI chat**: AI gives a draft; here you get deterministic verification, human sign-off and an audit trail, so results are traceable.
+- **vs. commercial test platforms**: lightweight and local-first, with no account system to depend on; connect ZenTao / JIRA / TAPD / Yunxiao when you need team features.
+
+<details>
+<summary>Capability comparison</summary>
+
+| Capability | Online tool sites | Own scripts | Pure AI chat | QA Toolkit |
+| --- | :---: | :---: | :---: | :---: |
+| Unified entry point and export for many tools | ◐ | — | — | ✓ |
+| Runs locally, data stays on the machine | — | ✓ | — | ✓ |
+| Built-in acceptance criteria and machine checks | — | ◐ | — | ✓ |
+| Human sign-off and audit trail | — | — | — | ✓ |
+| Screenshot-to-test-cases (OCR) | ◐ | — | ◐ | ✓ |
+| Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
+| Ready to use, no setup | ✓ | — | ✓ | ✓ |
+
+<sub>✓ Supported　◐ Partial or varies by product　— Not supported. Based on how each category typically works.</sub>
+
+</details>
+
+## Architecture overview
+
+**These hard parts are already handled:**
+
+| Hard part | How QA Toolkit handles it |
+| --- | --- |
+| Many tools, scattered entry points | One page router and config center, one sidebar switcher, docs on every tool page |
+| Cannot judge whether a result is trustworthy | Run history carries an artifact fingerprint; verification checks by machine, then signs off by a person |
+| High cost of maintaining many languages | Dictionaries stored as "Chinese source text → translation"; uncovered text falls back to the original |
+| Slow first paint | Images resized to display size and cached, CSS compacted, always-on scripts merged into one component |
+| Cloud app goes to sleep | A scheduled task wakes it with a real browser every 6 hours, handling the sleep confirmation button |
+| Keys scattered in code | Secrets go through Streamlit Secrets; template in repo, real values out of repo |
+
+```mermaid
+flowchart TB
+  subgraph Entry[Entry]
+    A[streamlit_app.py]
+  end
+  subgraph UI[UI layer]
+    B[Tool pages ui/pages]
+    C[Shared components ui/components]
+    D[i18n four-language dictionaries]
+  end
+  subgraph Core[Capability layer]
+    E[Tool cores tools]
+    F[API automation/performance/security]
+    G[Verification and audit core]
+  end
+  subgraph Out[Output layer]
+    H[CSV/Excel/JSON/reports]
+    I[workspace run history]
+  end
+  A --> B --> E --> H
+  A --> C
+  D --> B
+  D --> C
+  F --> H
+  E --> G --> I
+  H --> I
+```
+
+<details>
+<summary>Usage boundaries</summary>
+
+- **Security testing is a baseline self-check tool, not an attack platform**: use it only on authorized targets, don't point it at production, and automated scanning is no substitute for manual security testing.
+- **AI-generated cases are a draft**: business rules and boundary conditions still need your review.
+- **Don't start load testing with high concurrency in Streamlit**: verify the script and assertions at small scale first, then raise the thread count.
+- **Cloud artifacts are temporary**: `workspace/` is not kept long term, so download results when done.
+
+</details>
+
+## Where does my data go?
+
+- **Local runs**: all tools execute on your own machine; `workspace/` holds uploads, reports and task-run records.
+- **AI models**: prompts are sent to the model provider you choose only when a key is configured; without a key, nothing is sent.
+- **Cloud demo**: deployed on Streamlit Community Cloud with ephemeral instances — don't upload sensitive data.
+- **Secrets**: `.streamlit/secrets.toml` lives only on your machine or in the Cloud backend, and is in `.gitignore` so it won't be committed.
+- **Keep-awake job**: the scheduled task only visits the app's own URL and waits for rendering; it uploads no data.
+
+## FAQ
+
+<details>
+<summary><b>I work alone. Is this overkill?</b></summary>
+
+No. One command runs it locally, with no account system or team setup. Use Run History only when you need verification and sign-off; results come out fine without it.
+
+</details>
+
+<details>
+<summary><b>How do I switch the UI language? Does it reset?</b></summary>
+
+Use the "UI language" dropdown at the top of the sidebar — switching is instant, no restart. The URL gains a parameter like `?lang=en-US` and the choice is stored in the browser, so you can also share a link with the parameter. Without a parameter, the browser language is detected automatically (including `Accept-Language` weights); if that fails, Simplified Chinese is used. Priority: manual choice > saved browser preference > auto-detection > default Simplified Chinese.
+
+</details>
+
+<details>
+<summary><b>Can I use it without an API key?</b></summary>
+
+Yes. Apart from AI features such as the test case generator, no tool needs a key. To try the AI features, set a demo key in Secrets and the "Free demo" entry in the UI becomes usable.
+
+</details>
+
+<details>
+<summary><b>Does it work on mobile?</b></summary>
+
+The UI adapts to mobile screens for viewing results and downloading files. For large uploads or load testing, a desktop browser is recommended.
+
+</details>
+
+<details>
+<summary><b>Is the project actively maintained?</b></summary>
+
+Yes. Recent work includes a fix for first-visit language detection, a slimmer first-paint component tree, cloud keep-awake scheduling and a fix for switching tool cards repeatedly. To add a tool or language, open a PR or Issue as described below.
+
+</details>
+
+## Roadmap
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | 17 tools with a four-language UI |
+| ✅ Shipped | Verification workflows, human sign-off and audit trail |
+| ✅ Shipped | First-paint performance work and cloud keep-awake |
+| ✅ Shipped | Browser-based end-to-end regression framework |
+| In progress | Browser regression coverage for more tool pages |
+| Planned | More languages and tools (requests welcome in Issues) |
+
+## Community
+
+- **Bugs and feature requests**: [GitHub Issues](https://github.com/LUCAS-LYX025/qa-toolkit/issues)
+- **Code and docs**: [Pull Requests](https://github.com/LUCAS-LYX025/qa-toolkit/pulls)
+- **Live demo**: [Streamlit Cloud](https://lucas-testtool-online.streamlit.app/)
+
+## Contributing
+
+Issues, docs and code are all welcome.
+
+1. Fork the repo, create a branch and commit your changes following project conventions.
+2. Run `pytest` to confirm there are no regressions.
+3. Open a Pull Request describing what changed and how you verified it.
+
+<details>
+<summary>Developer guides</summary>
+
+| Goal | Read |
+| --- | --- |
+| Run tests | `pytest` (749 cases) or `pytest tests/test_data_generator.py -v` |
+| Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
+| Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
+| Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
+| Browser E2E regression | `~/e2e-lab/qatoolkit/` (20 test files) |
+| Full manual | [MANUAL.md](MANUAL.md) |
+
+</details>
+
+### Contributors
+
+<a href="https://github.com/LUCAS-LYX025/qa-toolkit/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=LUCAS-LYX025/qa-toolkit" alt="Contributors" />
+</a>
+
+## Security
+
+Please don't post keys or sensitive data in public issues if you find a security problem — contact the maintainer privately through the repository first. See "Usage boundaries" above for the limits of the security testing module.
+
+## License and acknowledgements
+
+This repo currently has **no declared open-source license**. Contact the author before commercial use.
+
+Thanks to Streamlit, pandas, Faker, pytest, Pillow and other open-source projects, and to Qwen, Ernie Bot, Spark and ChatGLM for their model capabilities. Being listed here does not mean these projects endorse QA Toolkit.

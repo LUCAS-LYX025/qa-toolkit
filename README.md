@@ -1,4 +1,4 @@
-**简体中文**
+**简体中文** · [English](README.en.md)
 
 > **文档入口：[完整使用手册](MANUAL.md) · [Cloud 部署指南](DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md) · [在线体验](https://lucas-testtool-online.streamlit.app/)**
 
