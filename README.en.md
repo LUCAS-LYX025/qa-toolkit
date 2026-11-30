@@ -42,7 +42,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.50.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-749%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-786%20passed-blue)](#tests)
 [![license](https://img.shields.io/badge/license-contact%20author-lightgrey)](#license-and-acknowledgements)
 
 </div>
@@ -208,11 +208,11 @@ Switch tools from the sidebar. Every tool page has its own docs and run history.
 | Tool | When you need it | Output |
 | --- | --- | --- |
 | 🧬 Data generator | Integration data, form validation, boundary design | Text, CSV, JSON |
-| 📑 Test case generator | Turn requirement text or screenshots into a case draft, OCR + four models | Excel, CSV, Markdown, JSON |
+| 📑 Test case generator | Turn requirement text or screenshots into a case draft, OCR + multiple models; requirement-case traceability matrix, coverage gaps, change diff, six test design methods | Excel, CSV, Markdown, JSON |
 | 📊 Defect performance analysis | Defect turnaround and SLA stats, with ZenTao / JIRA / TAPD / Yunxiao | CSV |
 | 🔧 API dev tools | Spec standardization, version diff, Mock and debug code, assertion templates | JSON, Markdown, scripts |
-| 🤖 API automation | Generate and run scripts from specs, pytest / unittest / requests | Scripts + HTML report |
-| 🚀 API performance | Lightweight load testing, sequential APIs, CSV params, transaction aggregation | HTML, JSON, CSV |
+| 🤖 API automation | Generate and run scripts from specs or pasted curl, pytest / unittest / requests, copy failed requests as curl | Scripts + HTML report |
+| 🚀 API performance | Lightweight load testing, sequential APIs, CSV params, transaction aggregation, P50/P90/P95/P99 percentiles | HTML, JSON, CSV |
 | 🛡️ API security | API baseline, APK/IPA/APPX static scan, web scan, Nuclei templates | Markdown, JSON, CSV, PDF |
 | 📜 Log analysis | Level stats, status code / IP / endpoint distribution, anomaly insights | Stats tables, CSV |
 | 🧩 JSON tools | Format, validate, diff, JSONPath extraction | JSON, text |
@@ -445,7 +445,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (749 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (786 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |

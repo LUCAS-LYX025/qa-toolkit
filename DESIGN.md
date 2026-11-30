@@ -100,3 +100,19 @@
 **决策**：MIT License、CODE_OF_CONDUCT（Contributor Covenant 2.1）、CONTRIBUTING、SECURITY.md、Private vulnerability reporting、Dependabot、CodeQL 全部就位；告警逐条甄别留档（`docs/codeql-alerts-triage.md`）。
 
 **为什么**：开源不是把代码推上去就完了。清晰的许可证、贡献规范和安全披露渠道，是别人敢用、敢贡献的前提。告警不盲目修、不盲目忽略，而是逐条判定真问题/误报并写清依据——这本身就是质量信号。
+
+## 13. 四语言词库：中文原文作键，未覆盖自动回退
+
+**决策**：`config/locales/{zh-CN,zh-TW,en-US,ko-KR}.json` 按「中文原文 → 译文」维护，界面文案统一经 `t()` 取词；缺词条时回退中文原文，而不是抛错或显示 key。
+
+**为什么**：四种语言靠人工维护，译文一定滞后于代码。用中文原文当 key，新增文案时先能显示中文、不崩页面，翻译可以慢慢补——这比「漏一条就 KeyError」对贡献者友好得多。
+
+**取舍**：首访定位做了三层降级——手动选择 > 浏览器记住的偏好 > `Accept-Language` 权重解析 > IP 国家码兜底（`core/locale_detector.py`）。IP 查询有 CORS 限制，所以浏览器语言先判、多数用户无需跨域请求；探测标记写 `sessionStorage` 去重，失败也不阻断渲染。服务端只保留纯函数，定位脚本由轻量组件注入。
+
+## 14. 组件树桥接：单 iframe + 幂等标记放在 iframe realm
+
+**决策**：首屏常驻的脚本（悬浮按钮、工具卡片点击桥接、工作区滚动）合并进**一个** `components.html` iframe；卡片点击的幂等标记挂在 iframe 自己的 `window` 上，而不是父 window。
+
+**为什么**：`components.html` 的 iframe 在 Streamlit rerun 时会被重建。若把「已绑定监听」的标记放在父 window，rerun 后标记还在、新 iframe 里的监听却没绑上，就会出现「卡片第二次点击无反应」。把标记放回 iframe 自身的 realm，重建后自然重置，不会误判成已初始化。三个脚本原本各占一个 iframe，文档创建与 postMessage 桥接在 Streamlit Cloud 下是固定开销，合并后首页只用一个 iframe。
+
+**取舍**：脚本间靠 IIFE 各自隔离，共用一个 iframe 不会互相污染；代价是要保证三段脚本的 DOM 选择器不冲突。这类「看似重复、实为防 rerun 竞态」的写法别顺手简化掉。
