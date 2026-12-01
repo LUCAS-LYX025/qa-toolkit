@@ -317,6 +317,8 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Screenshot-to-test-cases (OCR) | ◐ | — | ◐ | ✓ |
 | Failure categories and regression/flaky marks | — | ◐ | — | ✓ |
 | Cross-run pass-rate trends | — | ◐ | — | ✓ |
+| JSON Schema contract assertions | — | ◐ | — | ✓ |
+| Collections reviewable in Git (directory export) | — | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -334,6 +336,7 @@ If you use or have heard of these projects, this table shows how QA Toolkit rela
 | [MeterSphere](https://github.com/metersphere/metersphere) | Team-level continuous testing platform (case library / reviews / test plans / defects) | High (deploy + middleware) | Platform-based team management | Assertion selectors, pass-rate thresholds and the "re-verify after change" state design were adopted in sign-off |
 | [ai_test_agent](https://github.com/ywq2019/ai_test_agent) | AI test case generation | Mid | Drafting test cases | Prompt configuration and the requirement-to-case traceability matrix were adopted in AI test design |
 | [Allure Report](https://github.com/allure-framework/allure2) | Multi-language test report engine | Mid (adapters required) | Test result insight and reporting | Failure categories, failed/broken attribution, history trends and regression/flaky marks, link templates were adopted in reports and sign-off |
+| [Bruno](https://github.com/usebruno/bruno) | Open-source API client (Postman alternative) | Low-Mid | Everyday API calls, Git-based collection collaboration | "Collections as plain-text folders", JSON Schema contract assertions, CSV data-driven runs and the CLI approach were adopted in API automation |
 | **QA Toolkit** | Local toolbox for test engineers | Low (pip / Docker) | Producing complete deliverables for individuals or small teams | — |
 
 **How to choose:**

@@ -317,6 +317,8 @@ register_workflow(WorkflowSpec(
 | 需求截图转用例（OCR） | ◐ | — | ◐ | ✓ |
 | 失败归类与回归/Flaky 标记 | — | ◐ | — | ✓ |
 | 跨运行通过率趋势 | — | ◐ | — | ✓ |
+| JSON Schema 契约断言 | — | ◐ | — | ✓ |
+| 接口资产进 Git 评审（集合目录） | — | ◐ | — | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -334,6 +336,7 @@ register_workflow(WorkflowSpec(
 | [MeterSphere](https://github.com/metersphere/metersphere) | 团队级持续测试平台（用例库 / 评审 / 测试计划 / 缺陷） | 高（需部署 + 中间件） | 多人团队的平台化管理 | 断言选择器、通过率阈值、「变更后需重验」的状态设计被吸收进验收签字 |
 | [ai_test_agent](https://github.com/ywq2019/ai_test_agent) | AI 测试用例生成 | 中 | 用例初稿生成 | Prompt 配置化、需求-用例追踪矩阵被吸收进 AI 测试设计 |
 | [Allure Report](https://github.com/allure-framework/allure2) | 多语言测试报告引擎 | 中（要接适配器） | 测试结果洞察与汇报 | 失败归类、failed/broken 归因、历史趋势与回归/Flaky 标记、链接模板被吸收进报告与验收 |
+| [Bruno](https://github.com/usebruno/bruno) | 开源 API 客户端（Postman 替代品） | 低-中 | 日常调接口、集合 Git 协作 | 「集合即目录」纯文本、JSON Schema 契约断言、CSV 数据驱动、CLI 的思路被吸收进接口自动化 |
 | **QA Toolkit** | 测试工程师的本地工具箱 | 低（pip / Docker） | 个人或小团队产出完整交付物 | — |
 
 **怎么选**：
@@ -342,6 +345,7 @@ register_workflow(WorkflowSpec(
 - 已有测试框架、只要一份漂亮可分享的报告 → Allure Report 接上适配器就是
 - 团队多人协作、要平台化的用例库 / 评审 / 缺陷流 → MeterSphere 是成熟选择
 - 只想要 AI 生成用例初稿 → ai_test_agent 直接可用
+- 想要 Postman 的本地开源替代（调接口为主） → Bruno 更对口
 - 需要「需求 → 用例 → 执行 → 报告 → 签字」一条龙、数据不出本机 → 这种场景才轮到 QA Toolkit
 
 这些项目里好的设计我们尽量吸收（取舍记录在 `DESIGN.md`），但边界也清楚：QA Toolkit 不做多租户、不做托管 Mock、不做重型脚本引擎——单机工具的确定性和低门槛优先。
