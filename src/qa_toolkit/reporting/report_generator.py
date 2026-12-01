@@ -181,6 +181,8 @@ class EnhancedReportGenerator:
                 'tms': detail.get('tms', ''),
                 'issue_url': detail.get('issue_url', ''),
                 'tms_url': detail.get('tms_url', ''),
+                'docs': detail.get('docs', ''),
+                'response_example': detail.get('response_example'),
             }
 
             # 如果提供了接口信息，尝试匹配和补充数据
@@ -860,6 +862,10 @@ class EnhancedReportGenerator:
                 status_class = 'failCase'
                 status_text = '❌ 失败（产品缺陷）'
                 row_class = 'Ft'
+            elif status == 'skipped':
+                status_class = 'skipCase'
+                status_text = '⏭️ 跳过'
+                row_class = 'St'
             else:
                 status_class = 'errorCase'
                 status_text = '⚠️ 环境/脚本异常'
@@ -917,6 +923,14 @@ class EnhancedReportGenerator:
         lines.append(f"测试状态: {detail.get('status', 'unknown')}")
         lines.append(f"响应时间: {self._coerce_response_time(detail.get('response_time', 0)):.2f}秒")
         lines.append(f"状态码: {detail.get('status_code', 'N/A')}")
+        if detail.get("docs"):
+            lines.append("")
+            lines.append("=== 接口文档 ===")
+            lines.append(str(detail.get("docs"))[:2000])
+        if detail.get("response_example") is not None:
+            lines.append("")
+            lines.append("=== 示例响应 ===")
+            lines.append(str(detail.get("response_example"))[:2000])
         lines.append("")
 
         # 请求信息

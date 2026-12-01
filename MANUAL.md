@@ -461,6 +461,13 @@ if __name__ == '__main__':
 | 执行历史与趋势 | 本地 JSONL 记录最近 50 次执行，报告与验收面板显示通过率趋势、回归/修复/Flaky 标记 |
 | 失败附件 | 失败用例完整请求/响应落盘为 JSON 附件，报告一键打开 |
 | CSV 导出 | 摘要 CSV 与完整明细 CSV（含归类/错误/链接/附件），Excel 可直接深挖 |
+| JSON Schema 契约断言 | 结构化断言新增 `schema` 来源：贴 JSON Schema 对响应体做契约校验（Ajv 同级语义，缺失时内置精简校验兜底） |
+| 集合目录导出 | 接口集合导出为 ZIP（每接口一个可读 YAML + README 索引），可 diff、可进 Git 评审，YAML/ZIP 均可重新导入 |
+| 数据驱动 CSV | 上传 CSV 每行一组变量，整套用例按行迭代执行，结果标注迭代序号 |
+| 命令行 CLI | `python -m qa_toolkit.cli run 集合文件 --junit out.xml`，CI 一条命令接入 |
+| 共享脚本片段 | 前后置脚本 `include 片段名` 展开共享片段库，跨集合复用 |
+| 示例响应与文档 | 接口清单支持 `docs` / `response_example` 字段，报告详情展示「定义+文档+示例」三件套 |
+| 执行流控制 | `stop_on_failure`：失败后跳过剩余用例（requests_script 模式） |
 | 测试数据管理 | 支持 Excel、JSON 格式接口文档 |
 | 快速测试数据 | 内置 JSONPlaceholder 和 ReqRes 公共测试接口 |
 
@@ -601,6 +608,57 @@ Step 3 的「断言与提取」折叠区接受两个 JSON 数组，点「填入�
 ### 失败附件
 
 失败用例会把完整请求头、参数、响应头与响应体落盘为 `workspace/api_cases/attachments/<用例>_attachment.json`（报告里的响应体是截断版，附件是完整版），失败详情里有跳转链接。
+
+### JSON Schema 契约断言
+
+结构化断言的第七类来源 `schema`：把 JSON Schema 填进规则的 `schema` 字段（或 `expression` 里的 JSON 文本），执行时对响应体做契约校验。示例：
+
+```json
+[
+  {
+    "source": "schema",
+    "description": "用户契约",
+    "schema": {
+      "type": "object",
+      "required": ["id", "email"],
+      "properties": {"id": {"type": "integer"}, "email": {"type": "string"}}
+    }
+  }
+]
+```
+
+Schema 本体走 `config.assertion_schemas` 随生成配置下发（不塞进脚本行，避开单行长度上限），校验函数在受限 DSL 白名单里，安全边界不变。运行环境装了 `jsonschema` 时用它做完整校验（支持多 draft），否则用内置精简校验（type/required/properties/enum）。
+
+### 集合目录（Git 友好导出）
+
+接口预览页除「保存接口集合（JSON）」外还有「导出集合目录（YAML，Git 友好）」：ZIP 内含 `README.md` 索引、`collection.yaml` 元数据和 `interfaces/NNN-名称.yaml`（每接口一个可读 YAML）。把 ZIP 解压进仓库即可 diff、评审接口变更；改完的 YAML 或整包 ZIP 都能从「导入接口」重新加载。
+
+### 数据驱动与执行流
+
+- **CSV 迭代**：Step 3 上传数据驱动 CSV（表头即变量名），每行一组变量、整套用例按行展开执行，用例名带「第 N 行」标记，行变量覆盖同名变量池变量（上限 50 行）。
+- **stop_on_failure**：勾选后出现失败/错误即跳过剩余用例（仅 requests_script 模式），跳过的用例在报告里标「⏭️ 跳过」。
+
+### 命令行（CI）
+
+```bash
+# 运行集合并输出 JUnit（CI 直接消费）
+python -m qa_toolkit.cli run collection.json --junit out.junit.xml
+
+# 指定环境与基础地址
+python -m qa_toolkit.cli run collection.yaml --base-url https://dev.example.com --env-config env.json --env dev
+```
+
+退出码：全过 0 / 有失败 1 / 参数或环境问题 2。集合支持 JSON、YAML 与集合目录 ZIP。
+
+### 共享脚本片段
+
+在 Step 3「共享脚本片段库」填 JSON（名称 → 脚本文本），前后置脚本里写一行 `include 片段名` 即可展开：
+
+```json
+{"login_flow": "set ts = now()\nexpect status == 200"}
+```
+
+生成期展开后再过 DSL 校验，跨集合复用同一段逻辑（对标 Bruno 的共享脚本文件）。
 
 ### 验收签字与「需重验」
 
