@@ -322,6 +322,26 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 
 </details>
 
+### Compared with well-known open-source projects
+
+If you use or have heard of these projects, this table shows how QA Toolkit relates to them — different positioning, each with its own strengths:
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [Hoppscotch](https://github.com/hoppscotch/hoppscotch) / Postman | API debugging client | Low | Everyday API calls and integration | Collection management, multi-language snippets and pre/post scripts inspired our API automation |
+| [MeterSphere](https://github.com/metersphere/metersphere) | Team-level continuous testing platform (case library / reviews / test plans / defects) | High (deploy + middleware) | Platform-based team management | Assertion selectors, pass-rate thresholds and the "re-verify after change" state design were adopted in sign-off |
+| [ai_test_agent](https://github.com/ywq2019/ai_test_agent) | AI test case generation | Mid | Drafting test cases | Prompt configuration and the requirement-to-case traceability matrix were adopted in AI test design |
+| **QA Toolkit** | Local toolbox for test engineers | Low (pip / Docker) | Producing complete deliverables for individuals or small teams | — |
+
+**How to choose:**
+
+- Everyday API debugging → Hoppscotch / Postman-style clients are more ergonomic
+- Team collaboration with platform-grade case libraries / reviews / defect flows → MeterSphere is a mature choice
+- Only need AI-drafted test cases → ai_test_agent works directly
+- Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
+
+We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.
+
 ## Architecture overview
 
 **These hard parts are already handled:**
