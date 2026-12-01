@@ -97,7 +97,7 @@
 
 ## 12. 开源治理作为产品的一部分
 
-**决策**：MIT License、CODE_OF_CONDUCT（Contributor Covenant 2.1）、CONTRIBUTING、SECURITY.md、Private vulnerability reporting、Dependabot、CodeQL 全部就位；告警逐条甄别留档（`docs/codeql-alerts-triage.md`）。
+**决策**：MIT License、CODE_OF_CONDUCT（Contributor Covenant 2.1）、CONTRIBUTING、SECURITY.md、Private vulnerability reporting、Dependabot、CodeQL 全部就位；告警逐条甄别留档（`docs/codeql-alerts-triage.md`）。i18n 词库贡献流程写进 `CONTRIBUTING.md`，让四种语言能靠社区长期维护。
 
 **为什么**：开源不是把代码推上去就完了。清晰的许可证、贡献规范和安全披露渠道，是别人敢用、敢贡献的前提。告警不盲目修、不盲目忽略，而是逐条判定真问题/误报并写清依据——这本身就是质量信号。
 
@@ -116,3 +116,19 @@
 **为什么**：`components.html` 的 iframe 在 Streamlit rerun 时会被重建。若把「已绑定监听」的标记放在父 window，rerun 后标记还在、新 iframe 里的监听却没绑上，就会出现「卡片第二次点击无反应」。把标记放回 iframe 自身的 realm，重建后自然重置，不会误判成已初始化。三个脚本原本各占一个 iframe，文档创建与 postMessage 桥接在 Streamlit Cloud 下是固定开销，合并后首页只用一个 iframe。
 
 **取舍**：脚本间靠 IIFE 各自隔离，共用一个 iframe 不会互相污染；代价是要保证三段脚本的 DOM 选择器不冲突。这类「看似重复、实为防 rerun 竞态」的写法别顺手简化掉。
+
+## 15. 注册中心就是我们的 kernel
+
+**决策**：HTTP 方法、鉴权、断言策略、代码片段渲染、导出格式、分位数口径等可变能力，全部通过四张独立注册表（`api_automation_registry.py` / `api_performance_registry.py` / `api_security_registry.py` / `api_dev_registry.py`）的 `register_*` 暴露；核心只做确定性流程。
+
+**为什么**：对标 Hoppscotch 的 `hoppscotch-kernel` —— 它把 IO / 网络 / 存储抽象成平台无关接口，让同一个应用跑在 Web、桌面、扩展上。我们要的不是多端，而是**让核心逻辑不随新增协议/鉴权/格式而改动**。新增一种鉴权方式、一种导出格式，只注册一个 spec，不改 core、不改页面、不改报告。
+
+**取舍**：四张注册表刻意**不合并**成一张大全局配置——各模块的护栏语义不同（接口自动化有凭据脱敏、性能有分位数口径、安全有风险等级），合并后会互相污染。代价是同一个概念（比如协议白名单）要在四张表里各维护一次，这是可接受的重复。
+
+## 16. 前后置脚本：受限 DSL + ast 白名单，不做完整 JS
+
+**决策**：接口自动化支持变量池与前后置脚本，但用户写的是受限 DSL（每行一条 `set` / `expect`，表达式只能调用 `json_path`、`now`、`random_str` 等白名单函数），不是完整 JavaScript 或 Python。运行时走 `ast.parse(mode="eval")` + 节点白名单，禁用属性访问、导入、lambda、推导式、双下划线标识符；生成前还有一遍静态校验，非法脚本根本不会写进产物。
+
+**为什么**：Hoppscotch 用 QuickJS 沙箱跑前后置脚本，能力完整但引入了一个 JS 引擎的依赖与攻击面。我们真正需要的是「登录拿 token → 带 token 调接口 → 从响应取 id 给下一个接口」这条依赖链，不是图灵完备的脚本语言。受限 DSL 用几十行 ast 白名单就能覆盖这些场景，且和项目已有的「控制流 ast 白名单、拒绝 eval」安全口径一致。
+
+**取舍**：写不了复杂逻辑（循环、条件分支、自定义函数），这是有意的——复杂场景应该生成 pytest 脚本自己改，而不是塞进 DSL。脚本里 `set` 的值、变量池的值都会写进 `interface_manifest.json` 和生成脚本，所以界面明确提示「勿填长期凭据」，凭据仍走 `auth_config` 的脱敏通道。规则源码 `script_sandbox.RUNTIME_SOURCE` 同时注入生成脚本和供 Python 侧校验，避免两边规则漂移。

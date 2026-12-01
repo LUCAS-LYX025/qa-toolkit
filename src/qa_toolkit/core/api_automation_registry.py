@@ -1242,6 +1242,39 @@ def _default_curl_exporter(ctx: Dict[str, Any]) -> Any:
     return script if script.strip() else None
 
 
+def _default_junit_exporter(ctx: Dict[str, Any]) -> Any:
+    """导出 JUnit XML：CI 系统可直接消费的标准测试结果格式。"""
+    from xml.etree import ElementTree as ET
+
+    results = ctx.get("test_results") or {}
+    details = results.get("test_details") or []
+    if not details:
+        return None
+    failures = sum(1 for item in details if item.get("status") == "failed")
+    errors = sum(1 for item in details if item.get("status") == "error")
+    suite = ET.Element("testsuite", {
+        "name": "qa-toolkit-api-automation",
+        "tests": str(len(details)),
+        "failures": str(failures),
+        "errors": str(errors),
+        "time": str(to_float(results.get("duration"))),
+    })
+    for item in details:
+        status = str(item.get("status") or "error")
+        case = ET.SubElement(suite, "testcase", {
+            "name": str(item.get("test_name") or item.get("name") or "case"),
+            "classname": str(ctx.get("framework") or "api_automation"),
+            "time": str(to_float(item.get("response_time"))),
+        })
+        if status in ("failed", "error"):
+            node = ET.SubElement(case, "failure" if status == "failed" else "error", {
+                "message": str(item.get("error") or "断言失败")[:500],
+                "type": status,
+            })
+            node.text = str(item.get("error") or "")[:2000]
+    return ET.tostring(suite, encoding="unicode")
+
+
 def _default_html_report_renderer(ctx: Dict[str, Any]) -> str:
     """html 报告模板的默认渲染器：把执行结果渲染成完整 HTML 文件。"""
     from qa_toolkit.reporting.report_generator import EnhancedReportGenerator
@@ -1382,6 +1415,9 @@ def _install_defaults() -> None:
     _EXPORT_FORMATS["curl"] = ExportFormatSpec(
         "curl", "curl 复现脚本", "api_automation_replay.sh", "text/x-shellscript",
         "把执行详情导出为可复现的 curl 命令，便于授权环境重放。", _default_curl_exporter)
+    _EXPORT_FORMATS["junit"] = ExportFormatSpec(
+        "junit", "JUnit XML 报告", "api_automation_results.junit.xml", "application/xml",
+        "CI 系统可直接消费的标准测试结果，含失败与错误详情。", _default_junit_exporter)
 
     _SUMMARY_TEMPLATES.clear()
     _SUMMARY_TEMPLATES.update({

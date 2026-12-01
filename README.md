@@ -42,7 +42,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-786%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-807%20passed-blue)](#测试)
 [![license](https://img.shields.io/badge/license-联系作者-lightgrey)](#许可与致谢)
 
 </div>
@@ -225,8 +225,8 @@ flowchart LR
 | 🧬 数据生成工具 | 联调造数、表单校验、边界值设计 | 文本、CSV、JSON |
 | 📑 测试用例生成器 | 需求文本或截图转用例初稿，OCR + 多模型；需求-用例追踪矩阵、覆盖缺口与变更 Diff、6 种测试方法 | Excel、CSV、Markdown、JSON |
 | 📊 缺陷绩效分析 | 统计缺陷处理时效与 SLA，接禅道 / JIRA / TAPD / 云效 | CSV |
-| 🔧 接口研发辅助 | 文档标准化、版本对比、Mock 和调试代码、断言模板 | JSON、Markdown、脚本 |
-| 🤖 接口自动化测试 | 按文档或粘贴 Curl 生成脚本并执行，pytest / unittest / requests，失败请求一键复制 curl | 脚本 + HTML 报告 |
+| 🔧 接口研发辅助 | 文档标准化、版本对比、Mock 和调试代码（7 种语言）、断言模板 | JSON、Markdown、脚本 |
+| 🤖 接口自动化测试 | 按文档或粘贴 Curl 生成脚本并执行，变量池 + 前后置脚本打通依赖链，集合可保存复用，JUnit XML 导出，失败请求一键复制 curl | 脚本 + HTML / JUnit 报告 |
 | 🚀 接口性能测试 | 轻量压测，多接口顺序执行、CSV 参数化、事务聚合、P50/P90/P95/P99 分位数 | HTML、JSON、CSV |
 | 🛡️ 接口安全测试 | API 基线、APK/IPA/APPX 静态扫描、Web 扫描、Nuclei 模板 | Markdown、JSON、CSV、PDF |
 | 📜 日志分析工具 | 级别统计、状态码/IP/接口分布、异常洞察 | 统计表、CSV |
@@ -460,7 +460,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（786 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（807 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |

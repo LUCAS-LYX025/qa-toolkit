@@ -77,7 +77,8 @@ def test_dev_02_method_whitelist_blocks_python_injection(tool):
 
 def test_dev_03_unknown_language_is_explicit_not_silent(tool):
     """#359 未知语言必须明确告警，不能静默回落 Python。"""
-    result = tool.generate_request_snippet(BASE, "Go", "https://api.example.com")
+    # Go 已作为内置语言支持，改用仍未注册的语言验证未知类型告警。
+    result = tool.generate_request_snippet(BASE, "Rust", "https://api.example.com")
     assert "import requests" not in result
     assert "未知代码类型" in result
     assert any("未知代码类型" in item for item in tool.get_warnings())

@@ -406,7 +406,9 @@ def test_auto_24_auth_modes_and_export_formats_are_registerable():
     assert headers["Authorization"] == "Bearer T" and not warnings
     unknown = reg.normalize_auth_config({"enabled": True, "type": "nope"})
     assert unknown["mode_warning"] and unknown["type"] == "none"
-    reg.register_export_format("junit", "JUnit XML")
+    # junit 已作为内置导出格式注册，这里改用一个未占用的 key 验证扩展点仍可用。
+    reg.register_export_format("yaml", "YAML 结果")
+    assert "yaml" in reg.get_export_formats()
     assert "junit" in reg.get_export_formats()
     reg.register_report_template("allure", "Allure 报告")
     assert "allure" in reg.get_report_templates()

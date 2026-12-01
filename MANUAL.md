@@ -403,10 +403,14 @@ if __name__ == '__main__':
 
 一键生成不同语言的接口调试代码，减少手写重复样板代码的时间。
 
-**支持语言：**
+**支持语言（7 种）：**
 - Python（`requests` 库）
 - JavaScript（`fetch` / `axios`）
 - cURL 命令行
+- Node.js（`axios`）
+- Go（`net/http`）
+- Java（`OkHttp`）
+- PHP（cURL）
 
 **Base URL 支持下拉选择：** 页面内可预设多个环境地址（开发/测试/预发/生产），切换环境时代码自动同步更新，不需要手动替换。
 
@@ -447,6 +451,9 @@ if __name__ == '__main__':
 | API 请求客户端 | 支持 HTTP/HTTPS，GET / POST / PUT / DELETE / PATCH |
 | 测试用例管理 | 基于 pytest/unittest 框架，支持参数化测试 |
 | 断言验证机制 | 状态码断言、响应时间断言、响应内容断言 |
+| 变量池 + 前后置脚本 | 前置 `set` 写变量、后置 `set` / `expect` 取响应值并断言；请求里的 `{{name}}` 自动替换，打通「登录取 token → 带 token 调接口」依赖链 |
+| 接口集合 | 预览页「保存接口集合」导出 JSON，下次从 JSON 导入入口重新加载，接口清单可复用 |
+| JUnit XML 导出 | 执行结果导出标准 JUnit 报告，CI 系统可直接消费 |
 | 测试数据管理 | 支持 Excel、JSON 格式接口文档 |
 | 快速测试数据 | 内置 JSONPlaceholder 和 ReqRes 公共测试接口 |
 
@@ -479,6 +486,31 @@ if __name__ == '__main__':
 | 自定义 Header | 任意 Header 键值对 |
 
 > **提示：** 鉴权配置一次后对当前文档所有接口生效，不需要逐个接口配置。
+
+### 变量池与前后置脚本
+
+Step 3 的「变量与前后置脚本」折叠区是可选的，用来处理接口之间的依赖。脚本是**受限 DSL**（每行一条指令，不是完整 Python/JavaScript），生成前会做静态校验，非法脚本不会写进产物。
+
+| 指令 | 作用 | 示例 |
+|---|---|---|
+| `set NAME = 表达式` | 写入变量池，跨用例共享 | `set token = json_path(response_body, "data.token")` |
+| `expect 表达式` | 真值断言 | `expect response_text` |
+| `expect A == B` | 比较断言，支持 `!=` `>` `<` `>=` `<=` `in` | `expect status == 200` |
+| `# 注释` | 注释行 | `# 取登录态` |
+
+可用函数白名单：`json_path(obj, "a.b.0")`、`header("X-Name")`、`env("VAR")`、`now()`、`uuid()`、`random_str(n)`、`len()`、`str()`、`int()`。上下文变量有 `status`、`response_body`、`response_text`（后置脚本才读得到响应）。
+
+请求的 path、headers、query、body 里的 `{{name}}` 会在发送前替换成变量池中的值。典型用法：
+
+```
+# 后置脚本（登录用例）
+set token = json_path(response_body, "data.token")
+expect status == 200
+
+# 后续用例的请求头填 Authorization: Bearer {{token}}
+```
+
+**边界**：不支持循环、条件分支、自定义函数和属性访问（如 `__class__`），这是有意的安全取舍。变量池的值会写进生成脚本和 `interface_manifest.json`，请勿填长期凭据——凭据仍走上面的鉴权配置脱敏通道。
 
 ### 运行时依赖说明
 
