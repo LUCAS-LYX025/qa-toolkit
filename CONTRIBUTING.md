@@ -60,6 +60,8 @@ Browser end-to-end regressions live in `~/e2e-lab/qatoolkit/` (20 test files) an
 
 Keep the Chinese and English READMEs in sync, and keep the language links at the top of each page. When adding a doc, add a matching translation where one exists (for example `docs/security.zh-CN.md` alongside `SECURITY.md`).
 
+For UI strings, edit `src/qa_toolkit/config/locales/{zh-CN,zh-TW,en-US,ko-KR}.json`. The key is always the **Simplified Chinese source string** — add the new key to `zh-CN.json` first, then translate it into the other three files. Missing translations are not an error: `t()` falls back to the Chinese source, so the UI keeps working while translations catch up. PRs that only add or fix translations are very welcome; please keep the key text byte-for-byte identical to the string used in code.
+
 ## License
 
 QA Toolkit is released under the [MIT License](LICENSE). By contributing, you agree that your contributions are licensed under the same terms. Third-party dependencies keep their own licenses.

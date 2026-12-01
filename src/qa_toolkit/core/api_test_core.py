@@ -19,6 +19,7 @@ import requests
 
 from qa_toolkit.paths import API_CASES_DIR, REPORTS_DIR, UPLOADS_DIR
 from qa_toolkit.core import api_automation_registry as auto_reg
+from qa_toolkit.core import script_sandbox as script_sb
 
 
 SUBPROCESS_TIMEOUT_SECONDS = 300  # 兼容旧引用；实际超时由 auto_reg.AutomationLimits 提供
@@ -504,6 +505,9 @@ class InterfaceAutoTestCore:
         environment_config: Optional[Dict[str, Any]] = None,
         auth_config: Optional[Dict[str, Any]] = None,
         include_credentials: Optional[bool] = None,
+        variables: Optional[Dict[str, Any]] = None,
+        pre_script: Optional[str] = None,
+        post_script: Optional[str] = None,
     ) -> Dict[str, str]:
         """生成测试文件（上限、安全默认值、鉴权与凭据脱敏全部走注册式扩展点）。"""
         self.warnings = []
@@ -564,6 +568,19 @@ class InterfaceAutoTestCore:
         )
         self._warn(credential_warnings)
 
+        # 变量池与前后置脚本：在生成前静态校验，非法语法直接拒绝，绝不写进产物。
+        # 脚本运行时走 ast 白名单（见 script_sandbox.RUNTIME_SOURCE），不使用 eval/exec。
+        clean_variables, var_warnings = script_sb.normalize_variables(variables)
+        for warning in var_warnings:
+            self._warn(warning)
+        try:
+            pre_lines = script_sb.validate_script(pre_script, field="前置脚本")
+            post_lines = script_sb.validate_script(post_script, field="后置脚本")
+        except script_sb.ScriptValidationError as exc:
+            raise ValueError(f"脚本校验失败: {exc}") from exc
+        if clean_variables:
+            self._warn("变量池的值会写入生成脚本与下载件（interface_manifest.json），请勿填入长期凭据")
+
         active_env = env_config.get("active_env", "custom")
         active_env_config = env_config.get("environments", {}).get(active_env, {})
         # 严格 JSON 会把 NaN/Infinity 静默清洗成 null：先把清洗动作变成可观测告警，
@@ -588,6 +605,9 @@ class InterfaceAutoTestCore:
             "max_header_value_chars": limits.max_header_value_chars,
             "max_retry_times": limits.max_retry_times,
             "protocols": list(auto_reg.get_protocols()),
+            "variables": clean_variables,
+            "pre_script": "\n".join(pre_lines),
+            "post_script": "\n".join(post_lines),
             "warnings": list(self.warnings),
             "truncation": deepcopy(self.last_truncation),
         }
@@ -932,6 +952,46 @@ tests {
             "custom_header_value": "custom-auth-value"
         }
         return json.dumps(example, ensure_ascii=False, indent=2)
+
+    def export_collection(
+        self,
+        interfaces: List[Dict[str, Any]],
+        *,
+        name: str = "qa-toolkit-collection",
+        base_url: str = "",
+        config: Optional[Dict[str, Any]] = None,
+    ) -> str:
+        """把当前接口清单导出为可复用的本地集合 JSON。
+
+        产物带 ``interfaces`` 节点，可直接通过现有「JSON / Apifox / Postman」导入入口
+        重新加载；可选携带配置快照，方便下次回归时还原执行参数。
+        """
+        payload: Dict[str, Any] = {
+            "schema": "qa-toolkit/collection-v1",
+            "name": str(name or "qa-toolkit-collection")[:200],
+            "exported_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+            "base_url": str(base_url or ""),
+            "interfaces": list(interfaces or []),
+        }
+        if config:
+            payload["config"] = deepcopy(config)
+        return auto_reg.strict_json_dumps(payload, indent=2)
+
+    def build_script_template(self) -> Dict[str, str]:
+        """前后置脚本示例模板（受限 DSL，非完整 Python）。"""
+        return {
+            "variables": '{\n  "tenant": "demo",\n  "page_size": 20\n}',
+            "pre_script": (
+                "# 每个用例发送前执行，set 写入变量池\n"
+                "set ts = now()\n"
+                "set nonce = random_str(12)\n"
+            ),
+            "post_script": (
+                "# 每个用例收到响应后执行，expect 作为断言\n"
+                "expect status == 200\n"
+                "# set token = json_path(response_body, \"data.token\")\n"
+            ),
+        }
 
     def _build_openapi_example(self) -> Dict[str, Any]:
         """构建 OpenAPI 示例对象"""
@@ -1392,7 +1452,12 @@ from copy import deepcopy
 
 import requests
 
+__SCRIPT_RUNTIME_SOURCE__
+
 CONFIG = __CONFIG_JSON_LITERAL__
+# 变量池初始值来自生成配置；清空避免同一进程内多次加载脚本时残留。
+VARIABLES.clear()
+VARIABLES.update(CONFIG.get("variables") or {})
 CASES = __CASES_JSON_LITERAL__
 CASE_INDEX = {case["case_id"]: case for case in CASES}
 MAX_RESPONSE_BODY_CHARS = int(CONFIG.get("max_response_body_chars", 200000))
@@ -1728,11 +1793,20 @@ def emit_case_result(detail):
 
 
 def send_request(session, case):
-    path_params, query_params, body = merge_request_parts(case)
+    # 变量池替换：path / headers / query / body 里的 {{name}} 用运行时变量填充。
+    # 先替换 path 再交给 merge_request_parts，避免 {{name}} 被误判为 path 占位符。
+    effective_case = dict(case)
+    effective_case["path"] = apply_variables(case.get("path", ""))
+    request_path = effective_case["path"]
+    path_params, query_params, body = merge_request_parts(effective_case)
+    path_params = apply_variables(path_params)
+    query_params = apply_variables(query_params)
+    body = apply_variables(body)
     env_name, env_config = get_env_config()
     headers = clone_value(env_config.get("headers") or {})
     headers.update(clone_value(case.get("headers") or {}))
     headers.update(load_credential_headers(CONFIG)[0])
+    headers = apply_variables(headers)
     headers, header_warnings = sanitize_headers(headers)
     for warning in header_warnings:
         print("HEADER_WARNING::" + warning)
@@ -1740,8 +1814,8 @@ def send_request(session, case):
     request_format = resolve_request_format(case, headers, body)
     if method == "GET" and isinstance(body, dict) and body and not query_params:
         query_params = dict(body)
-    base_url = env_config.get("base_url") or CONFIG.get("base_url", "")
-    url = build_url(base_url, case.get("path", ""), path_params, query_params)
+    base_url = apply_variables(env_config.get("base_url") or CONFIG.get("base_url", ""))
+    url = build_url(base_url, request_path, path_params, query_params)
     ok, reason = validate_target_url(url)
     if not ok:
         raise ValueError("目标地址校验失败：" + reason)
@@ -1785,8 +1859,13 @@ def execute_case(session, case):
     headers = clone_value(case.get("headers") or {})
     assertions = []
     try:
+        pre_failures = run_script(CONFIG.get("pre_script"), response=None)
+        if pre_failures:
+            raise AssertionError("; ".join(pre_failures))
         response, url, env_name, headers = send_request(session, case)
         assertions, failures = build_assertions(case, response)
+        post_failures = run_script(CONFIG.get("post_script"), response=response)
+        failures = list(failures) + post_failures
         if failures:
             raise AssertionError("; ".join(failures))
         detail = build_detail(case, "passed", response, time.time() - started_at, url, "", assertions, env_name, headers)
@@ -1806,7 +1885,8 @@ def execute_case(session, case):
         # 触发二次替换，把 CONFIG 内容改坏、生成脚本不可编译（#415/R3-01）。
         # base64 字母表不含下划线，编码结果不可能与任何哨兵碰撞。
         return (
-            template.replace("__CONFIG_JSON_LITERAL__", auto_reg.encode_json_literal(config))
+            template.replace("__SCRIPT_RUNTIME_SOURCE__", script_sb.RUNTIME_SOURCE)
+            .replace("__CONFIG_JSON_LITERAL__", auto_reg.encode_json_literal(config))
             .replace("__CASES_JSON_LITERAL__", auto_reg.encode_json_literal(cases))
             .strip()
         )

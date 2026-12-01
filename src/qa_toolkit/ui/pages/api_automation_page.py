@@ -16,6 +16,7 @@ from qa_toolkit.core.task_runner import get_session_task_runner
 from qa_toolkit.core.api_test_core import InterfaceAutoTestCore
 from qa_toolkit.core.curl_serializer import build_curl_from_detail, build_curl_script
 from qa_toolkit.core import api_automation_registry as auto_reg
+from qa_toolkit.core import script_sandbox as script_sb
 from qa_toolkit.reporting.report_generator import EnhancedReportGenerator
 from qa_toolkit.reporting.test_runner import EnhancedTestRunner
 from qa_toolkit.ui.components.env_profile_panel import render_env_profile_panel
@@ -169,6 +170,9 @@ def _current_config_signature(
     auth_config: Dict[str, Any],
     allow_private_targets: bool,
     include_credentials: bool,
+    variables: Optional[Dict[str, Any]] = None,
+    pre_script: str = "",
+    post_script: str = "",
 ) -> str:
     """接口清单 + 全部执行配置一起签名，改任何一项都会让旧产物过期。"""
     auth_fingerprint = hashlib.sha256(
@@ -187,6 +191,9 @@ def _current_config_signature(
         "auth_fingerprint": auth_fingerprint,
         "allow_private_targets": bool(allow_private_targets),
         "include_credentials": bool(include_credentials),
+        "variables": variables or {},
+        "pre_script": str(pre_script or "").strip(),
+        "post_script": str(post_script or "").strip(),
     })
 
 
@@ -399,6 +406,20 @@ def _clear_interface_state() -> None:
 def _render_interface_preview(interfaces: List[Dict[str, Any]]) -> None:
     st.markdown("### Step 2. 预览接口清单")
     st.caption("先确认方法、路径、请求体和期望状态码，再进入生成与执行。")
+    if interfaces:
+        collection_json = InterfaceAutoTestCore().export_collection(
+            interfaces,
+            base_url=st.session_state.get("interface_loaded_base_url", ""),
+            name=st.session_state.get("interface_source_name") or "qa-toolkit-collection",
+        )
+        st.download_button(
+            "💾 保存接口集合（可重新导入）",
+            data=collection_json.encode("utf-8"),
+            file_name="qa-toolkit-collection.json",
+            mime="application/json",
+            help="导出带 interfaces 节点的 JSON，下次通过「导入接口」→ JSON 入口即可重新加载。",
+            key="interface_export_collection_btn",
+        )
     for index, interface in enumerate(interfaces, start=1):
         with st.expander(f"{index}. {interface.get('name', '未命名接口')}", expanded=False):
             col1, col2 = st.columns(2)
@@ -507,6 +528,9 @@ def _generate_artifacts(
     config_signature: str = "",
     allow_private_targets: bool = False,
     include_credentials: bool = False,
+    variables: Optional[Dict[str, Any]] = None,
+    pre_script: str = "",
+    post_script: str = "",
 ) -> Dict[str, str]:
     tool = st.session_state.auto_test_tool
     tool.set_allow_private_targets(bool(allow_private_targets))
@@ -523,6 +547,9 @@ def _generate_artifacts(
             environment_config=environment_config,
             auth_config=auth_config,
             include_credentials=bool(include_credentials),
+            variables=variables,
+            pre_script=pre_script,
+            post_script=post_script,
         )
         tool.save_test_files(test_files)
         manifest = json.loads(test_files["interface_manifest.json"])
@@ -753,7 +780,7 @@ def _render_test_results(test_results: Dict[str, Any], execution_mode: str, inte
             "warnings": warnings,
             "truncation": truncation,
         }
-        _emoji = {"json": "🧾", "csv": "📥", "markdown": "📝", "html": "📄", "curl": "🔁"}
+        _emoji = {"json": "🧾", "csv": "📥", "markdown": "📝", "html": "📄", "curl": "🔁", "xml": "🧪"}
         for item in auto_reg.get_export_items(export_ctx):
             key = item["file_name"].rsplit(".", 1)[-1] if "." in item["file_name"] else ""
             label = f"{_emoji.get(key, '📥')} 下载 {item['label']}"
@@ -1233,12 +1260,64 @@ def render_api_automation_test_page() -> None:
         else:
             st.info("不附加统一鉴权头，接口自身 headers 保持不变。")
 
+    st.markdown("### Step 3. 变量与前后置脚本（可选）")
+    with st.expander("变量池 / 前置脚本 / 后置脚本", expanded=False):
+        st.caption(
+            "前置脚本在每个请求发送前运行，后置脚本在收到响应后运行；两者共用同一个变量池。"
+            "脚本是受限 DSL（不是完整 Python）：支持 set / expect 与 json_path、now、random_str 等白名单函数，"
+            "请求里的 {{name}} 会被变量池的值替换。"
+        )
+        script_templates = InterfaceAutoTestCore().build_script_template()
+        var_col, script_col = st.columns(2)
+        with var_col:
+            variables_text = st.text_area(
+                "变量池（JSON）",
+                value=st.session_state.get("interface_variables_text", script_templates["variables"]),
+                height=150,
+                key="interface_variables_text",
+                help='例如 {"tenant": "demo", "page_size": 20}；值会写入生成脚本，勿放长期凭据',
+            )
+            try:
+                script_variables = json.loads(variables_text)
+                if not isinstance(script_variables, dict):
+                    raise ValueError("变量池必须是 JSON 对象")
+            except (json.JSONDecodeError, ValueError) as exc:
+                st.error(f"❌ 变量池 JSON 无效: {exc}")
+                script_variables = None
+        with script_col:
+            if st.button("填入示例脚本", key="interface_script_template_btn"):
+                st.session_state["interface_pre_script"] = script_templates["pre_script"]
+                st.session_state["interface_post_script"] = script_templates["post_script"]
+                st.rerun()
+            st.caption("示例：前置生成时间戳，后置取 token 并断言状态码")
+
+        pre_script = st.text_area(
+            "前置脚本（请求发送前）",
+            value=st.session_state.get("interface_pre_script", ""),
+            height=110,
+            key="interface_pre_script",
+            placeholder='set ts = now()\nset tenant = "demo"',
+        )
+        post_script = st.text_area(
+            "后置脚本（收到响应后）",
+            value=st.session_state.get("interface_post_script", ""),
+            height=110,
+            key="interface_post_script",
+            placeholder='set token = json_path(response_body, "data.token")\nexpect status == 200',
+        )
+        for label, text in (("前置脚本", pre_script), ("后置脚本", post_script)):
+            try:
+                script_sb.validate_script(text, field=label)
+            except script_sb.ScriptValidationError as exc:
+                st.error(f"❌ {label}: {exc}")
+
     st.markdown("### Step 3. 生成与执行")
     # 接口清单 + 全部执行配置一起签名：改任何一项，旧产物与旧结果都标记过期。
     current_sig = _current_config_signature(
         interfaces, execution_mode, base_url, timeout, retry_times, verify_ssl,
         request_format, template_style, environment_config, auth_config,
         allow_private_targets, include_credentials,
+        variables=script_variables, pre_script=pre_script, post_script=post_script,
     )
     generated_config_sig = st.session_state.get("interface_generated_config_signature")
     artifacts_stale = bool(generated_config_sig and generated_config_sig != current_sig)
@@ -1267,6 +1346,9 @@ def render_api_automation_test_page() -> None:
                         config_signature=current_sig,
                         allow_private_targets=allow_private_targets,
                         include_credentials=include_credentials,
+                        variables=script_variables,
+                        pre_script=pre_script,
+                        post_script=post_script,
                     )
                     logger(f"测试文件生成完成，文件数量={len(generated)}。")
                     return {"file_count": len(generated)}
@@ -1344,6 +1426,9 @@ def render_api_automation_test_page() -> None:
                         config_signature=current_sig,
                         allow_private_targets=allow_private_targets,
                         include_credentials=include_credentials,
+                        variables=script_variables,
+                        pre_script=pre_script,
+                        post_script=post_script,
                     )
                     logger("测试文件生成完成，准备执行。")
                     if not _check_interface_dependencies(execution_mode, for_execution=True):

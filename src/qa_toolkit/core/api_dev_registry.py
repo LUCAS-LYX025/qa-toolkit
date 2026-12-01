@@ -359,6 +359,18 @@ _SNIPPET_LANGUAGES: Dict[str, SnippetLanguageSpec] = {
     "curl": SnippetLanguageSpec(
         "curl", "curl", "bash", "sh", ("bash", "shell", "cURL"), include_query_in_url=True,
     ),
+    "Node.js axios": SnippetLanguageSpec(
+        "Node.js axios", "node_axios", "javascript", "js", ("node", "axios", "nodejs"),
+    ),
+    "Go net/http": SnippetLanguageSpec(
+        "Go net/http", "go_http", "go", "go", ("golang", "go"),
+    ),
+    "Java OkHttp": SnippetLanguageSpec(
+        "Java OkHttp", "java_okhttp", "java", "java", ("okhttp", "java"),
+    ),
+    "PHP cURL": SnippetLanguageSpec(
+        "PHP cURL", "php_curl", "php", "php", ("php",),
+    ),
 }
 
 
@@ -555,10 +567,137 @@ def _render_curl(method, full_url, headers, query_params, body, options):
     return " \\\n".join(parts)
 
 
+def _render_node_axios(method, full_url, headers, query_params, body, options):
+    cfg: Dict[str, Any] = {"method": method, "url": full_url}
+    if query_params:
+        cfg["params"] = query_params
+    if headers:
+        cfg["headers"] = headers
+    if _is_payload(body):
+        cfg["data"] = body
+    lines = [
+        "const axios = require('axios');",
+        "",
+        "axios.request(" + json.dumps(cfg, ensure_ascii=False, indent=2) + ")",
+        "  .then((res) => { console.log(res.status); console.log(res.data); })",
+        "  .catch((err) => { console.error(err.message); process.exitCode = 1; });",
+    ]
+    return "\n".join(lines)
+
+
+def _render_go_http(method, full_url, headers, query_params, body, options):
+    url = full_url
+    if query_params:
+        from urllib.parse import urlencode
+        sep = "&" if "?" in url else "?"
+        url = url + sep + urlencode(query_params, doseq=True)
+    payload = json.dumps(body, ensure_ascii=False) if _is_payload(body) else ""
+    lines = [
+        "package main",
+        "",
+        "import (",
+        '    "bytes"',
+        '    "fmt"',
+        '    "io"',
+        '    "net/http"',
+        ")",
+        "",
+        "func main() {",
+        "    url := " + json.dumps(url, ensure_ascii=False),
+    ]
+    if payload:
+        lines.append("    payload := []byte(" + json.dumps(payload, ensure_ascii=False) + ")")
+        lines.append('    req, err := http.NewRequest(' + json.dumps(method) + ', url, bytes.NewReader(payload))')
+    else:
+        lines.append('    req, err := http.NewRequest(' + json.dumps(method) + ', url, nil)')
+    lines.extend([
+        "    if err != nil { panic(err) }",
+    ])
+    for key, value in (headers or {}).items():
+        lines.append("    req.Header.Set(" + json.dumps(str(key)) + ", " + json.dumps(str(value), ensure_ascii=False) + ")")
+    lines.extend([
+        "    client := &http.Client{}",
+        "    resp, err := client.Do(req)",
+        "    if err != nil { panic(err) }",
+        "    defer resp.Body.Close()",
+        "    data, _ := io.ReadAll(resp.Body)",
+        '    fmt.Println(resp.StatusCode)',
+        '    fmt.Println(string(data))',
+        "}",
+    ])
+    return "\n".join(lines)
+
+
+def _render_java_okhttp(method, full_url, headers, query_params, body, options):
+    url = full_url
+    if query_params:
+        from urllib.parse import urlencode
+        sep = "&" if "?" in url else "?"
+        url = url + sep + urlencode(query_params, doseq=True)
+    payload = json.dumps(body, ensure_ascii=False) if _is_payload(body) else ""
+    lines = [
+        "import okhttp3.*;",
+        "import java.io.IOException;",
+        "",
+        "public class ApiRequest {",
+        "    public static void main(String[] args) throws IOException {",
+        "        OkHttpClient client = new OkHttpClient();",
+        "        Request.Builder builder = new Request.Builder().url(" + json.dumps(url, ensure_ascii=False) + ");",
+    ]
+    for key, value in (headers or {}).items():
+        lines.append("        builder.header(" + json.dumps(str(key)) + ", " + json.dumps(str(value), ensure_ascii=False) + ");")
+    if payload:
+        lines.append("        RequestBody body = RequestBody.create(" + json.dumps(payload, ensure_ascii=False) + ", MediaType.parse(\"application/json\"));")
+        lines.append("        builder.method(" + json.dumps(method) + ", body);")
+    else:
+        lines.append("        builder.method(" + json.dumps(method) + ", null);")
+    lines.extend([
+        "        try (Response response = client.newCall(builder.build()).execute()) {",
+        "            System.out.println(response.code());",
+        "            if (response.body() != null) System.out.println(response.body().string());",
+        "        }",
+        "    }",
+        "}",
+    ])
+    return "\n".join(lines)
+
+
+def _render_php_curl(method, full_url, headers, query_params, body, options):
+    url = full_url
+    if query_params:
+        from urllib.parse import urlencode
+        sep = "&" if "?" in url else "?"
+        url = url + sep + urlencode(query_params, doseq=True)
+    def _php_quote(text):
+        return json.dumps(str(text), ensure_ascii=False).replace("$", '\\$')
+    payload = json.dumps(body, ensure_ascii=False) if _is_payload(body) else ""
+    lines = [
+        "<?php",
+        "$ch = curl_init(" + _php_quote(url) + ");",
+        "curl_setopt($ch, CURLOPT_CUSTOMREQUEST, " + _php_quote(method) + ");",
+        "curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);",
+    ]
+    if headers:
+        pairs = ", ".join(_php_quote(f"{key}: {value}") for key, value in headers.items())
+        lines.append("curl_setopt($ch, CURLOPT_HTTPHEADER, [" + pairs + "]);")
+    if payload:
+        lines.append("curl_setopt($ch, CURLOPT_POSTFIELDS, " + _php_quote(payload) + ");")
+    lines.extend([
+        "$response = curl_exec($ch);",
+        "if ($response === false) { echo curl_error($ch); } else { echo $response; }",
+        "curl_close($ch);",
+    ])
+    return "\n".join(lines)
+
+
 for _key, _renderer in (
     ("python_requests", _render_python_requests),
     ("javascript_fetch", _render_javascript_fetch),
     ("curl", _render_curl),
+    ("node_axios", _render_node_axios),
+    ("go_http", _render_go_http),
+    ("java_okhttp", _render_java_okhttp),
+    ("php_curl", _render_php_curl),
 ):
     _SNIPPET_RENDERERS[_key] = _renderer
 
@@ -1117,12 +1256,20 @@ def reset_dev_registry() -> None:
             "Python requests": SnippetLanguageSpec("Python requests", "python_requests", "python", "py", ("python", "requests")),
             "JavaScript fetch": SnippetLanguageSpec("JavaScript fetch", "javascript_fetch", "javascript", "js", ("js", "fetch", "javascript")),
             "curl": SnippetLanguageSpec("curl", "curl", "bash", "sh", ("bash", "shell", "cURL"), True),
+            "Node.js axios": SnippetLanguageSpec("Node.js axios", "node_axios", "javascript", "js", ("node", "axios", "nodejs")),
+            "Go net/http": SnippetLanguageSpec("Go net/http", "go_http", "go", "go", ("golang", "go")),
+            "Java OkHttp": SnippetLanguageSpec("Java OkHttp", "java_okhttp", "java", "java", ("okhttp", "java")),
+            "PHP cURL": SnippetLanguageSpec("PHP cURL", "php_curl", "php", "php", ("php",)),
         })
         _SNIPPET_RENDERERS.clear()
         _SNIPPET_RENDERERS.update({
             "python_requests": _render_python_requests,
             "javascript_fetch": _render_javascript_fetch,
             "curl": _render_curl,
+            "node_axios": _render_node_axios,
+            "go_http": _render_go_http,
+            "java_okhttp": _render_java_okhttp,
+            "php_curl": _render_php_curl,
         })
         _REQUESTS_VERBS.clear()
         _REQUESTS_VERBS.update({
