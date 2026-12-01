@@ -322,6 +322,26 @@ register_workflow(WorkflowSpec(
 
 </details>
 
+### 对照知名开源项目
+
+如果你正在用或听说过下面这些项目，这张表说明 QA Toolkit 和它们的关系——定位不同，各有所长：
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [Hoppscotch](https://github.com/hoppscotch/hoppscotch) / Postman | 接口调试客户端 | 低 | 日常调接口、联调 | 集合管理、多语言 snippet、前后置脚本的思路被吸收进接口自动化 |
+| [MeterSphere](https://github.com/metersphere/metersphere) | 团队级持续测试平台（用例库 / 评审 / 测试计划 / 缺陷） | 高（需部署 + 中间件） | 多人团队的平台化管理 | 断言选择器、通过率阈值、「变更后需重验」的状态设计被吸收进验收签字 |
+| [ai_test_agent](https://github.com/ywq2019/ai_test_agent) | AI 测试用例生成 | 中 | 用例初稿生成 | Prompt 配置化、需求-用例追踪矩阵被吸收进 AI 测试设计 |
+| **QA Toolkit** | 测试工程师的本地工具箱 | 低（pip / Docker） | 个人或小团队产出完整交付物 | — |
+
+**怎么选**：
+
+- 只是日常调试接口 → Hoppscotch / Postman 这类客户端更顺手
+- 团队多人协作、要平台化的用例库 / 评审 / 缺陷流 → MeterSphere 是成熟选择
+- 只想要 AI 生成用例初稿 → ai_test_agent 直接可用
+- 需要「需求 → 用例 → 执行 → 报告 → 签字」一条龙、数据不出本机 → 这种场景才轮到 QA Toolkit
+
+这些项目里好的设计我们尽量吸收（取舍记录在 `DESIGN.md`），但边界也清楚：QA Toolkit 不做多租户、不做托管 Mock、不做重型脚本引擎——单机工具的确定性和低门槛优先。
+
 ## 架构概览
 
 **这些事情已经处理好：**
