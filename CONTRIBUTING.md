@@ -33,7 +33,7 @@ The app runs at `http://localhost:8501`. Some tools need extra system packages (
 ### Checks
 
 ```bash
-pytest                                  # full suite (~750 cases)
+pytest                                  # full suite (~830 cases)
 pytest tests/test_data_generator.py -v  # a single file
 ```
 

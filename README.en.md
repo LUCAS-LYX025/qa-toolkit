@@ -315,6 +315,8 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Built-in acceptance criteria and machine checks | — | ◐ | — | ✓ |
 | Human sign-off and audit trail | — | — | — | ✓ |
 | Screenshot-to-test-cases (OCR) | ◐ | — | ◐ | ✓ |
+| Failure categories and regression/flaky marks | — | ◐ | — | ✓ |
+| Cross-run pass-rate trends | — | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -331,11 +333,13 @@ If you use or have heard of these projects, this table shows how QA Toolkit rela
 | [Hoppscotch](https://github.com/hoppscotch/hoppscotch) / Postman | API debugging client | Low | Everyday API calls and integration | Collection management, multi-language snippets and pre/post scripts inspired our API automation |
 | [MeterSphere](https://github.com/metersphere/metersphere) | Team-level continuous testing platform (case library / reviews / test plans / defects) | High (deploy + middleware) | Platform-based team management | Assertion selectors, pass-rate thresholds and the "re-verify after change" state design were adopted in sign-off |
 | [ai_test_agent](https://github.com/ywq2019/ai_test_agent) | AI test case generation | Mid | Drafting test cases | Prompt configuration and the requirement-to-case traceability matrix were adopted in AI test design |
+| [Allure Report](https://github.com/allure-framework/allure2) | Multi-language test report engine | Mid (adapters required) | Test result insight and reporting | Failure categories, failed/broken attribution, history trends and regression/flaky marks, link templates were adopted in reports and sign-off |
 | **QA Toolkit** | Local toolbox for test engineers | Low (pip / Docker) | Producing complete deliverables for individuals or small teams | — |
 
 **How to choose:**
 
 - Everyday API debugging → Hoppscotch / Postman-style clients are more ergonomic
+- Already have a test framework and just want a polished shareable report → Allure Report with its adapters
 - Team collaboration with platform-grade case libraries / reviews / defect flows → MeterSphere is a mature choice
 - Only need AI-drafted test cases → ai_test_agent works directly
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
@@ -459,6 +463,10 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 | ✅ Shipped | Verification workflows, human sign-off and audit trail |
 | ✅ Shipped | First-paint performance work and cloud keep-awake |
 | ✅ Shipped | Browser-based end-to-end regression framework |
+| ✅ Shipped | ai_test_agent inspired: prompt config, traceability matrix, AI diff, 6 test methods |
+| ✅ Shipped | hoppscotch inspired: sandboxed DSL variables, collections, JUnit XML, multi-language snippets |
+| ✅ Shipped | MeterSphere inspired: structured assertions, three-scope variables, sign-off re-verification |
+| ✅ Shipped | Allure inspired: failure categories, history trends, regression/flaky marks, link templates |
 | In progress | Browser regression coverage for more tool pages |
 | Planned | More languages and tools (requests welcome in Issues) |
 
