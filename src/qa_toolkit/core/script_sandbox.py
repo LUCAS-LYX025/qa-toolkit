@@ -101,6 +101,55 @@ def _sb_coalesce(value, default=""):
     return default if value in (None, "") else value
 
 
+# JSON Schema 契约断言（对标 Bruno 的 jsonSchema 断言）：Schema 本体放 CONFIG.assertion_schemas，
+# DSL 行只按 key 引用，避免长 Schema 突破单行 1000 字符上限。
+_sb_schema_store = {}
+
+
+def _sb_minimal_schema_check(instance, schema, path="$"):
+    """jsonschema 缺失时的精简兜底：type/required/properties/items/enum/const。"""
+    errors = []
+    type_map = {"object": dict, "array": list, "string": str, "number": (int, float), "integer": int, "boolean": bool, "null": type(None)}
+    stype = schema.get("type")
+    if stype in type_map:
+        ok = isinstance(instance, type_map[stype])
+        if stype in ("integer", "number") and isinstance(instance, bool):
+            ok = False
+        if not ok:
+            errors.append("%s 类型应为 %s" % (path, stype))
+    if "enum" in schema and instance not in schema["enum"]:
+        errors.append("%s 不在枚举范围内" % path)
+    if "const" in schema and instance != schema["const"]:
+        errors.append("%s 应等于 %s" % (path, schema["const"]))
+    if isinstance(instance, dict):
+        for req in schema.get("required") or []:
+            if req not in instance:
+                errors.append("%s 缺少字段 %s" % (path, req))
+        for prop, sub in (schema.get("properties") or {}).items():
+            if prop in instance and isinstance(sub, dict):
+                errors.extend(_sb_minimal_schema_check(instance[prop], sub, path + "." + str(prop)))
+    if isinstance(instance, list) and isinstance(schema.get("items"), dict):
+        for i, item in enumerate(instance[:100]):
+            errors.extend(_sb_minimal_schema_check(item, schema["items"], "%s[%d]" % (path, i)))
+    return errors
+
+
+def _sb_json_schema_errors(payload, key):
+    """按 key 对响应体做 JSON Schema 契约校验；通过返回 ''，失败返回错误摘要。"""
+    schema = _sb_schema_store.get(str(key or ""))
+    if not isinstance(schema, dict) or not schema:
+        return "schema 未配置: " + str(key)[:40]
+    try:
+        import jsonschema as _sb_jsonschema
+        _sb_jsonschema.validate(instance=payload, schema=schema)
+        return ""
+    except ImportError:
+        errors = _sb_minimal_schema_check(payload, schema)
+        return "; ".join(errors[:5])
+    except Exception as exc:
+        return str(exc)[:300]
+
+
 def _sb_funcs(response):
     return {
         "json_path": _sb_json_path,
@@ -115,6 +164,7 @@ def _sb_funcs(response):
         "bool": lambda value: bool(value),
         "regex_extract": _sb_regex_extract,
         "coalesce": _sb_coalesce,
+        "json_schema_errors": _sb_json_schema_errors,
     }
 
 
@@ -396,7 +446,7 @@ def _allowed_functions() -> set:
     return {
         "json_path", "header", "env", "now", "uuid",
         "random_str", "len", "str", "int", "bool",
-        "regex_extract", "coalesce",
+        "regex_extract", "coalesce", "json_schema_errors",
     }
 
 

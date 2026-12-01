@@ -188,3 +188,27 @@
 **为什么**：Allure 的 `allure.link.issue.pattern` 用同样语义统治了整个生态。qa-toolkit 已经能对接禅道/JIRA/TAPD/云效，缺的正是「单号 → 可点链接」这最后一厘米。
 
 **取舍**：模板放环境级（不同环境可能连不同缺陷库），顶层可全局默认；不自动调缺陷系统 API 拉取状态——那是 tracking 适配器的职责，报告只负责「能点过去」。
+
+## 24. 契约断言：Schema 进配置，DSL 只留引用
+
+**决策**：结构化断言新增 `schema` 来源（对标 Bruno 的 jsonSchema 断言）。Schema 本体放 `config.assertion_schemas`（按 `schema_{序号}` 索引），编译出的 DSL 行只有 `expect json_schema_errors(response_body, "schema_N") == ""`——校验函数是白名单函数，运行时用 `jsonschema` 库、缺失时内置精简校验兜底。
+
+**为什么**：契约测试是行业趋势，也是断言能力里唯一的真空白。但 JSON Schema 轻松上千字符，塞进 DSL 行会撞 1000 字符/行上限；「配置携带数据、脚本只留短引用」既保住单行约束，又完全复用 ast 白名单沙箱，安全面零扩大。
+
+**取舍**：Schema 校验错误只返回摘要文本（截 300 字符），不做逐路径错误树；`jsonschema` 从传递依赖转正（requirements 显式声明），避免某天依赖树抖动导致契约断言静默失效。
+
+## 25. 集合即目录：YAML 可 diff，Git 即评审
+
+**决策**：接口集合新增「目录化导出」——ZIP 内 `interfaces/NNN-名称.yaml` 每接口一文件 + README 索引 + collection.yaml 元数据（对标 Bruno「集合即文件夹」）。导入侧 YAML/ZIP 与 JSON 等价。
+
+**为什么**：单个集合 JSON 的 diff 是噪音，接口变更没法 review。你的用户是 PM+开发者，接口资产进 Git 评审是高频链路；纯文本 YAML 让「改了哪个接口的哪个字段」一眼可见。
+
+**取舍**：导出仍是「一键产物」而不是强制工作区结构——JSON 集合保留为默认（机器友好），YAML 目录作为并行出口（人友好）。不做双向实时同步目录（那是 Bruno 桌面端的形态）。
+
+## 26. CLI 与数据驱动：复用执行通道，不造第二内核
+
+**决策**：`python -m qa_toolkit.cli run 集合 --junit out.xml` 只是「解析 → 生成 → 执行 → JUnit」的薄包装，退出码 0/1/2；数据驱动 CSV 在生成期按行展开用例（每行一组 `iteration_vars`，运行时覆盖变量池）；`stop_on_failure` 在 requests 脚本循环里跳过剩余用例。
+
+**为什么**：Bruno CLI 证明了「CI 一条命令」是接口工具的及格线。生成的 `run_interfaces.py` 本就可独立跑，缺的只是体面入口。CSV 迭代复用 Collection Runner 的心智；执行流控制回应「链式用例前缀失败后继续跑是浪费」。
+
+**取舍**：`stop_on_failure` 只在 requests_script 模式生效（pytest/unittest 用例相互独立，跳过语义不成立）；跳过记为第四状态 `skipped`，不计入通过率分子分母，仅展示。CSV 迭代上限 50 行、展开后 300 用例，防止单机被数据驱动打爆。

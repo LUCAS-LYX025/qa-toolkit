@@ -42,7 +42,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.50.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-830%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-851%20passed-blue)](#tests)
 [![license](https://img.shields.io/badge/license-contact%20author-lightgrey)](#license-and-acknowledgements)
 
 </div>
@@ -227,7 +227,7 @@ Switch tools from the sidebar. Every tool page has its own docs and run history.
 | 📑 Test case generator | Turn requirement text or screenshots into a case draft, OCR + multiple models; requirement-case traceability matrix, coverage gaps, change diff, six test design methods | Excel, CSV, Markdown, JSON |
 | 📊 Defect performance analysis | Defect turnaround and SLA stats, with ZenTao / JIRA / TAPD / Yunxiao | CSV |
 | 🔧 API dev tools | Spec standardization, version diff, Mock and debug code (7 languages), assertion templates | JSON, Markdown, scripts |
-| 🤖 API automation | Generate and run scripts from specs or pasted curl, three-scope variables + pre/post scripts for dependent requests, structured assertion/extraction selectors, reusable collections, JUnit XML export, failure categories + regression/flaky marks + history trends, copy failed requests as curl | Scripts + HTML / JUnit / CSV report |
+| 🤖 API automation | Generate and run scripts from specs or pasted curl, three-scope variables + pre/post scripts for dependent requests, structured assertion/extraction selectors, reusable collections, JUnit XML export, failure categories + regression/flaky + history trends, JSON Schema contract assertions, Git-friendly YAML collection export, CSV data-driven runs, CI-ready CLI | Scripts + HTML / JUnit / CSV report |
 | 🚀 API performance | Lightweight load testing, sequential APIs, CSV params, transaction aggregation, P50/P90/P95/P99 percentiles | HTML, JSON, CSV |
 | 🛡️ API security | API baseline, APK/IPA/APPX static scan, web scan, Nuclei templates | Markdown, JSON, CSV, PDF |
 | 📜 Log analysis | Level stats, status code / IP / endpoint distribution, anomaly insights | Stats tables, CSV |
@@ -467,6 +467,7 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 | ✅ Shipped | hoppscotch inspired: sandboxed DSL variables, collections, JUnit XML, multi-language snippets |
 | ✅ Shipped | MeterSphere inspired: structured assertions, three-scope variables, sign-off re-verification |
 | ✅ Shipped | Allure inspired: failure categories, history trends, regression/flaky marks, link templates |
+| ✅ Shipped | Bruno inspired: JSON Schema contract assertions, YAML collection export, CSV data-driven runs, CLI |
 | In progress | Browser regression coverage for more tool pages |
 | Planned | More languages and tools (requests welcome in Issues) |
 
@@ -489,7 +490,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (830 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (851 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |

@@ -99,6 +99,10 @@ class InterfaceAutoTestCore:
             interfaces = self.parse_excel(file_path)
             return self._finalize_interfaces(interfaces, "excel", os.path.basename(file_path))
 
+        if file_ext == "zip":
+            interfaces = self.parse_collection_zip(file_path)
+            return self._finalize_interfaces(interfaces, "collection_zip", os.path.basename(file_path))
+
         with open(file_path, "r", encoding="utf-8") as file:
             content = file.read()
 
@@ -137,6 +141,10 @@ class InterfaceAutoTestCore:
         if effective_type in {"auto", "json", "swagger", "openapi"}:
             structured = self._load_structured_content(text)
             if structured is not None:
+                # qa-toolkit 集合（JSON 或 YAML 皆可）优先识别，YAML 集合不再被误判成 Swagger。
+                if self._looks_like_collection(structured):
+                    interfaces = self.parse_json_data(structured)
+                    return self._finalize_interfaces(interfaces, "json", effective_name)
                 if self._looks_like_openapi(structured):
                     interfaces = self.parse_openapi_data(structured)
                     return self._finalize_interfaces(interfaces, "swagger", effective_name)
@@ -513,6 +521,9 @@ class InterfaceAutoTestCore:
         post_script: Optional[str] = None,
         assertion_rules: Optional[List[Dict[str, Any]]] = None,
         extractors: Optional[List[Dict[str, Any]]] = None,
+        csv_rows: Optional[List[Dict[str, Any]]] = None,
+        script_snippets: Optional[Dict[str, Any]] = None,
+        stop_on_failure: bool = False,
     ) -> Dict[str, str]:
         """生成测试文件（上限、安全默认值、鉴权与凭据脱敏全部走注册式扩展点）。"""
         self.warnings = []
@@ -528,6 +539,7 @@ class InterfaceAutoTestCore:
             self._warn(f"接口数量 {raw_count} 超过上限 {limits.max_interfaces}，已截断")
             self.last_truncation["interfaces"] = {"total": raw_count, "kept": len(effective_interfaces)}
         cases = self._prepare_cases(effective_interfaces)
+        cases = self._expand_data_iterations(cases, csv_rows)
 
         safe_timeout = auto_reg.clamp_int(
             timeout, limits.default_timeout_seconds, limits.min_timeout_seconds, limits.max_timeout_seconds
@@ -587,6 +599,9 @@ class InterfaceAutoTestCore:
         clean_variables, var_warnings = script_sb.normalize_variables(merged_variables)
         for warning in var_warnings:
             self._warn(warning)
+        # 共享脚本片段（对标 Bruno 的脚本模块化）：include 片段名 在生成期展开后再校验。
+        pre_script = self._expand_script_snippets(pre_script, script_snippets, "前置脚本")
+        post_script = self._expand_script_snippets(post_script, script_snippets, "后置脚本")
         try:
             env_pre_lines = script_sb.validate_script(
                 active_env_config.get("pre_script"), field="环境前置脚本"
@@ -657,10 +672,12 @@ class InterfaceAutoTestCore:
             "pre_script": "\n".join(pre_lines),
             "post_script": "\n".join(post_lines),
             "assertion_rules": assertion_rule_sb.normalize_rules_for_config(assertion_rules),
+            "assertion_schemas": assertion_rule_sb.collect_schema_store(assertion_rules),
             "extractors": assertion_rule_sb.normalize_extractors_for_config(extractors),
             "issue_url_pattern": env_config.get("issue_url_pattern", ""),
             "tms_url_pattern": env_config.get("tms_url_pattern", ""),
             "attachment_dir": os.path.join(self.test_dir, "attachments"),
+            "stop_on_failure": bool(stop_on_failure),
             "warnings": list(self.warnings),
             "truncation": deepcopy(self.last_truncation),
         }
@@ -1052,6 +1069,108 @@ tests {
             payload["config"] = deepcopy(config)
         return auto_reg.strict_json_dumps(payload, indent=2)
 
+    def export_collection_directory(
+        self,
+        interfaces: List[Dict[str, Any]],
+        *,
+        name: str = "qa-toolkit-collection",
+        base_url: str = "",
+        config: Optional[Dict[str, Any]] = None,
+    ) -> bytes:
+        """把接口清单导出为「集合即目录」ZIP（对标 Bruno 的集合即文件夹）。
+
+        每个接口一个可读 YAML（`interfaces/NNN-名称.yaml`）+ `README.md` 索引 +
+        `collection.yaml` 元数据。YAML 可 diff、可直接进 Git 评审；
+        解压后既可整包从「ZIP」入口重导，也可只改单个 YAML 再合并。
+        """
+        import io
+        import zipfile
+
+        import yaml
+
+        items = [dict(item or {}) for item in (interfaces or [])]
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        index_lines = [
+            f"# {name}",
+            "",
+            f"- base_url: {base_url or '（未设置）'}",
+            f"- 导出时间: {stamp}",
+            f"- 接口数: {len(items)}",
+            "",
+            "| # | 名称 | 方法 | 路径 | 文件 |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        file_refs: List[str] = []
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            for index, item in enumerate(items, start=1):
+                slug = self._clean_text(item.get("name") or "") or f"interface-{index}"
+                slug = re.sub(r"[^0-9A-Za-z一-龥_-]+", "-", slug)[:40].strip("-") or f"interface-{index}"
+                file_name = f"interfaces/{index:03d}-{slug}.yaml"
+                file_refs.append(file_name)
+                body = yaml.safe_dump(
+                    item, allow_unicode=True, sort_keys=False, default_flow_style=False
+                )
+                archive.writestr(file_name, body)
+                index_lines.append(
+                    f"| {index} | {item.get('name', '')} | {item.get('method', 'GET')} "
+                    f"| {item.get('path', '')} | `{file_name}` |"
+                )
+            meta: Dict[str, Any] = {
+                "schema": "qa-toolkit/collection-dir-v1",
+                "name": str(name or "qa-toolkit-collection")[:200],
+                "base_url": str(base_url or ""),
+                "exported_at": stamp,
+                "interfaces": file_refs,
+            }
+            if config:
+                meta["config"] = deepcopy(config)
+            archive.writestr(
+                "collection.yaml",
+                yaml.safe_dump(meta, allow_unicode=True, sort_keys=False, default_flow_style=False),
+            )
+            archive.writestr("README.md", "\n".join(index_lines) + "\n")
+        return buffer.getvalue()
+
+    def parse_collection_zip(self, file_path: str) -> List[Dict[str, Any]]:
+        """读取「集合即目录」ZIP：优先按 collection.yaml 的文件清单，否则扫 interfaces/ 目录。"""
+        import zipfile
+
+        import yaml
+
+        items: List[Dict[str, Any]] = []
+        with zipfile.ZipFile(file_path) as archive:
+            names = set(archive.namelist())
+            refs: List[str] = []
+            if "collection.yaml" in names:
+                try:
+                    meta = yaml.safe_load(archive.read("collection.yaml").decode("utf-8")) or {}
+                except Exception:
+                    meta = {}
+                raw_refs = meta.get("interfaces")
+                if isinstance(raw_refs, list):
+                    refs = [str(r) for r in raw_refs if str(r) in names]
+                if isinstance(meta.get("interfaces"), list) and not refs:
+                    # 兼容「interfaces 直接内联对象列表」的写法
+                    inline = [x for x in meta["interfaces"] if isinstance(x, dict)]
+                    if inline:
+                        return [self._normalize_interface(item) for item in inline]
+                if meta.get("base_url"):
+                    self.last_parse_meta["detected_base_url"] = self._clean_text(meta.get("base_url"))
+            if not refs:
+                refs = sorted(
+                    n for n in names
+                    if n.startswith("interfaces/") and n.endswith((".yaml", ".yml"))
+                )
+            for ref in refs:
+                try:
+                    data = yaml.safe_load(archive.read(ref).decode("utf-8"))
+                except Exception:
+                    continue
+                if isinstance(data, dict):
+                    items.append(self._normalize_interface(data))
+        return items
+
     def build_script_template(self) -> Dict[str, str]:
         """前后置脚本示例模板（受限 DSL，非完整 Python）。"""
         return {
@@ -1417,7 +1536,47 @@ tests {
             "source": self._clean_text(raw_interface.get("source")),
             "issue": self._clean_text(raw_interface.get("issue") or raw_interface.get("issue_id")),
             "tms": self._clean_text(raw_interface.get("tms") or raw_interface.get("tms_id")),
+            "docs": self._clean_text(raw_interface.get("docs") or raw_interface.get("documentation"))[:2000],
+            "response_example": self._clip_json_example(raw_interface.get("response_example")),
         }
+
+    def _expand_script_snippets(
+        self,
+        script: Optional[str],
+        snippets: Optional[Dict[str, Any]],
+        field: str = "脚本",
+    ) -> str:
+        """展开脚本里的 ``include 片段名`` 行（对标 Bruno 共享 .js 脚本文件）。"""
+        if not snippets or not script:
+            return script or ""
+        lines: List[str] = []
+        for raw in str(script).splitlines():
+            stripped = raw.strip()
+            if stripped.startswith("include "):
+                name = stripped[8:].strip()
+                if not re.match(r"^[A-Za-z_][A-Za-z0-9_]{0,40}$", name):
+                    raise ValueError(f"{field}的 include 名称非法: {name[:40]}")
+                body = snippets.get(name)
+                if body is None:
+                    raise ValueError(f"{field}引用了未定义的脚本片段: {name}")
+                lines.append(f"# include {name}")
+                lines.extend(str(body).splitlines())
+            else:
+                lines.append(raw)
+        joined = "\n".join(lines)
+        if len(joined) > 8000:
+            raise ValueError(f"{field}片段展开后过长（上限 8000 字符）")
+        return joined
+
+    def _clip_json_example(self, value: Any) -> Any:
+        """示例响应字段：保留 JSON 可表达结构，超限退化为截断字符串。"""
+        if value in (None, "", {}, []):
+            return None
+        try:
+            serialized = json.dumps(value, ensure_ascii=False, allow_nan=False)
+        except (TypeError, ValueError):
+            return str(value)[:2000]
+        return value if len(serialized) <= 5000 else serialized[:2000]
 
     def _prepare_cases(self, interfaces: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """准备生成和执行时使用的标准用例"""
@@ -1429,6 +1588,51 @@ tests {
             case["test_name"] = self._build_test_name(case_id, case["name"])
             cases.append(case)
         return cases
+
+    def _expand_data_iterations(
+        self,
+        cases: List[Dict[str, Any]],
+        csv_rows: Optional[List[Dict[str, Any]]],
+        *,
+        max_rows: int = 50,
+        max_expanded: int = 300,
+    ) -> List[Dict[str, Any]]:
+        """数据驱动（对标 Bruno Collection Runner 的 CSV 迭代）：每行一组变量，用例按行展开。
+
+        展开后的用例带 ``iteration`` / ``iteration_vars``，运行时行变量覆盖同名变量池变量。
+        """
+        if not csv_rows:
+            return cases
+        rows = [
+            {str(k): ("" if v is None else str(v)[:500]) for k, v in dict(row).items() if k}
+            for row in csv_rows
+            if isinstance(row, dict)
+        ]
+        if len(rows) > max_rows:
+            self._warn(f"数据驱动 CSV 超过 {max_rows} 行，已截断到 {max_rows} 行")
+            self.last_truncation["csv_rows"] = {"total": len(csv_rows), "kept": max_rows}
+            rows = rows[:max_rows]
+        if not rows:
+            return cases
+        expanded: List[Dict[str, Any]] = []
+        for row_index, row in enumerate(rows, start=1):
+            for case in cases:
+                item = deepcopy(case)
+                item["case_id"] = f"{case['case_id']}_r{row_index:02d}"
+                item["test_name"] = self._build_test_name(item["case_id"], f"{case['name']} 第{row_index}行")
+                item["name"] = f"{case['name']} [第{row_index}行]"
+                item["iteration"] = row_index
+                item["iteration_vars"] = row
+                expanded.append(item)
+        if len(expanded) > max_expanded:
+            self._warn(
+                f"数据驱动展开后用例数 {len(expanded)} 超过上限 {max_expanded}，已截断"
+            )
+            self.last_truncation["data_iterations"] = {"total": len(expanded), "kept": max_expanded}
+            expanded = expanded[:max_expanded]
+        else:
+            self._warn(f"数据驱动：{len(rows)} 行 × {len(cases)} 用例 = {len(expanded)} 个迭代用例")
+        return expanded
 
     def _render_pytest_file(self, cases: List[Dict[str, Any]], config: Dict[str, Any]) -> str:
         helpers = self._build_runtime_helpers(config, cases)
@@ -1505,6 +1709,10 @@ def {case["test_name"]}(api_session):
                 "    failed = 0",
                 "    try:",
                 "        for case in CASES:",
+                "            if CONFIG.get('stop_on_failure') and failed:",
+                "                detail = build_detail(case, 'skipped', None, 0.0, '', '前置用例失败，已跳过', [], '', {})",
+                "                emit_case_result(detail)",
+                "                continue",
                 "            try:",
                 "                execute_case(session, case)",
                 "            except Exception:",
@@ -1535,6 +1743,7 @@ CONFIG = __CONFIG_JSON_LITERAL__
 # 变量池初始值来自生成配置；清空避免同一进程内多次加载脚本时残留。
 VARIABLES.clear()
 VARIABLES.update(CONFIG.get("variables") or {})
+_sb_schema_store.update(CONFIG.get("assertion_schemas") or {})
 CASES = __CASES_JSON_LITERAL__
 CASE_INDEX = {case["case_id"]: case for case in CASES}
 MAX_RESPONSE_BODY_CHARS = int(CONFIG.get("max_response_body_chars", 200000))
@@ -1965,6 +2174,8 @@ def send_request(session, case):
 
 
 def execute_case(session, case):
+    # 数据驱动：行变量覆盖同名变量池变量（集合级变量优先级低于 CSV 行）。
+    VARIABLES.update(clone_value(case.get("iteration_vars") or {}))
     started_at = time.time()
     response = None
     url = ""
@@ -2090,6 +2301,7 @@ def execute_case(session, case):
         passed = sum(1 for detail in test_details if detail.get("status") == "passed")
         failed = sum(1 for detail in test_details if detail.get("status") == "failed")
         errors = sum(1 for detail in test_details if detail.get("status") == "error")
+        skipped = sum(1 for detail in test_details if detail.get("status") == "skipped")
         total = len(test_details)
 
         if total == 0 and return_code != 0:
@@ -2103,6 +2315,7 @@ def execute_case(session, case):
             "passed": passed,
             "failed": failed,
             "errors": errors,
+            "skipped": skipped,
             "success": failed == 0 and errors == 0 and return_code == 0,
             "test_details": test_details,
             "output": combined_output,
@@ -2142,6 +2355,8 @@ def execute_case(session, case):
             "issue": detail.get("issue") or case.get("issue") or case.get("issue_id") or "",
             "tms": detail.get("tms") or case.get("tms") or case.get("tms_id") or "",
             "attachment_path": detail.get("attachment_path", ""),
+            "docs": case.get("docs", ""),
+            "response_example": case.get("response_example"),
         }
         return merged
 
@@ -3265,6 +3480,16 @@ def execute_case(session, case):
             return yaml.safe_load(content)
         except Exception:
             return None
+
+    def _looks_like_collection(self, data: Any) -> bool:
+        """判断是否为 qa-toolkit 集合（collection-v1 JSON / collection-dir 元数据 / 裸接口列表）。"""
+        if not isinstance(data, dict):
+            return False
+        schema = str(data.get("schema") or "")
+        if schema.startswith("qa-toolkit/"):
+            return True
+        interfaces = data.get("interfaces")
+        return isinstance(interfaces, list) and all(isinstance(x, dict) for x in interfaces[:3])
 
     def _looks_like_openapi(self, data: Any) -> bool:
         """判断内容是否像 Swagger/OpenAPI"""

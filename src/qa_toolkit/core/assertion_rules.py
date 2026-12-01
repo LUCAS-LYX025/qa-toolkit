@@ -33,6 +33,7 @@ _OPERATORS = ("==", "!=", ">=", "<=", ">", "<", "in", "not in", "contains", "exi
 _MAX_RULES = 50
 _MAX_EXTRACTORS = 50
 _MAX_EXPRESSION = 500
+_MAX_SCHEMA_CHARS = 20000
 _VAR_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,199}$")
 
 
@@ -61,12 +62,44 @@ def _normalize_rules(raw: Any) -> List[Dict[str, Any]]:
             raise script_sandbox.ScriptValidationError(f"第 {index} 条断言规则必须是对象")
         rule = dict(item)
         source = str(rule.get("source") or "").strip()
-        if source not in set(_SOURCE_TEMPLATES) | {"script"}:
+        if source not in set(_SOURCE_TEMPLATES) | {"script", "schema"}:
             raise script_sandbox.ScriptValidationError(
                 f"第 {index} 条断言来源非法: {source[:40]}"
             )
         expression = str(rule.get("expression") or "").strip()
         operator = str(rule.get("operator") or "==").strip()
+        if source == "schema":
+            # 契约断言（对标 Bruno jsonSchema）：Schema 放独立字段或 expression 里的 JSON 文本，
+            # 编译期校验合法性，运行期由白名单函数 json_schema_errors 按 key 取 Schema 校验。
+            operator = "=="
+            raw_schema = rule.get("schema")
+            if raw_schema is None:
+                raw_schema = expression
+            if isinstance(raw_schema, str):
+                try:
+                    raw_schema = json.loads(raw_schema)
+                except json.JSONDecodeError as exc:
+                    raise script_sandbox.ScriptValidationError(
+                        f"第 {index} 条 Schema 断言不是合法 JSON: {str(exc)[:80]}"
+                    )
+            if not isinstance(raw_schema, dict) or not raw_schema:
+                raise script_sandbox.ScriptValidationError(
+                    f"第 {index} 条 Schema 断言必须是非空 JSON 对象"
+                )
+            serialized = json.dumps(raw_schema, ensure_ascii=False)
+            if len(serialized) > _MAX_SCHEMA_CHARS:
+                raise script_sandbox.ScriptValidationError(
+                    f"第 {index} 条 Schema 超过 {_MAX_SCHEMA_CHARS} 字符上限"
+                )
+            rules.append({
+                "source": "schema",
+                "expression": "",
+                "operator": "==",
+                "expected": "",
+                "schema": raw_schema,
+                "description": str(rule.get("description") or "").strip()[:200],
+            })
+            continue
         if operator not in _OPERATORS:
             raise script_sandbox.ScriptValidationError(
                 f"第 {index} 条断言运算符非法: {operator[:40]}"
@@ -127,11 +160,14 @@ def _normalize_extractors(raw: Any) -> List[Dict[str, Any]]:
 def compile_assertion_rules(
     rules: Optional[List[Dict[str, Any]]],
     extractors: Optional[List[Dict[str, Any]]],
+    schema_store: Optional[Dict[str, Any]] = None,
 ) -> Tuple[List[str], List[str]]:
     """把结构化规则与提取参数编译为 DSL 行。
 
     返回 ``(提取行, 断言行)``；调用方把提取行拼到用户前置脚本之后、
     断言行拼到用户后置脚本之前（这样后置脚本也能读到提取出的变量）。
+    schema_store 非空时，Schema 断言的映射 ``schema_{序号}`` → Schema 会写进去，
+    由调用方放进 config.assertion_schemas 供运行时按 key 取用。
     """
     normalized_rules = _normalize_rules(rules)
     normalized_extractors = _normalize_extractors(extractors)
@@ -150,7 +186,7 @@ def compile_assertion_rules(
         set_lines.append(f"set {name} = {call}")
 
     expect_lines: List[str] = []
-    for item in normalized_rules:
+    for rule_index, item in enumerate(normalized_rules, start=1):
         source = item["source"]
         operator = item["operator"]
         expression = item["expression"]
@@ -161,7 +197,18 @@ def compile_assertion_rules(
             expect_lines.append(expression)
             continue
 
-        if source == "variable":
+        if source == "schema":
+            key = f"schema_{rule_index}"
+            if schema_store is not None:
+                schema_store[key] = item.get("schema") or {}
+            line = f'expect json_schema_errors(response_body, {_safe_arg(key)}) == ""'
+            description = item.get("description")
+            if description:
+                line = f"# {description}\n" + line
+            expect_lines.append(line)
+            continue
+
+        elif source == "variable":
             left = expression
         elif source == "status":
             left = "status"
@@ -236,6 +283,15 @@ def compile_assertion_rules(
 def normalize_rules_for_config(raw: Optional[List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
     """规范化断言规则，写进 config / manifest 便于审计与回填 UI。"""
     return _normalize_rules(raw)
+
+
+def collect_schema_store(raw: Optional[List[Dict[str, Any]]]) -> Dict[str, Any]:
+    """收集 Schema 断言的 ``schema_{序号}`` → Schema 映射（与 compile 的 key 约定一致）。"""
+    store: Dict[str, Any] = {}
+    for rule_index, item in enumerate(_normalize_rules(raw), start=1):
+        if item.get("source") == "schema":
+            store[f"schema_{rule_index}"] = item.get("schema") or {}
+    return store
 
 
 def normalize_extractors_for_config(raw: Optional[List[Dict[str, Any]]]) -> List[Dict[str, Any]]:

@@ -190,6 +190,9 @@ def _current_config_signature(
     post_script: str = "",
     assertion_rules: Optional[List[Dict[str, Any]]] = None,
     extractors: Optional[List[Dict[str, Any]]] = None,
+    csv_rows: Optional[List[Dict[str, Any]]] = None,
+    script_snippets: Optional[Dict[str, Any]] = None,
+    stop_on_failure: bool = False,
 ) -> str:
     """接口清单 + 全部执行配置一起签名，改任何一项都会让旧产物过期。"""
     auth_fingerprint = hashlib.sha256(
@@ -213,6 +216,9 @@ def _current_config_signature(
         "post_script": str(post_script or "").strip(),
         "assertion_rules": assertion_rules or [],
         "extractors": extractors or [],
+        "csv_rows": csv_rows or [],
+        "script_snippets": script_snippets or {},
+        "stop_on_failure": bool(stop_on_failure),
     })
 
 
@@ -439,6 +445,19 @@ def _render_interface_preview(interfaces: List[Dict[str, Any]]) -> None:
             help="导出带 interfaces 节点的 JSON，下次通过「导入接口」→ JSON 入口即可重新加载。",
             key="interface_export_collection_btn",
         )
+        collection_zip = InterfaceAutoTestCore().export_collection_directory(
+            interfaces,
+            base_url=st.session_state.get("interface_loaded_base_url", ""),
+            name=st.session_state.get("interface_source_name") or "qa-toolkit-collection",
+        )
+        st.download_button(
+            "📂 导出集合目录（YAML，Git 友好）",
+            data=collection_zip,
+            file_name="qa-toolkit-collection.zip",
+            mime="application/zip",
+            help="每个接口一个可读 YAML + README 索引，可 diff、可进 Git 评审；解压后 interfaces/*.yaml 与 ZIP 均可重新导入。",
+            key="interface_export_collection_dir_btn",
+        )
     for index, interface in enumerate(interfaces, start=1):
         with st.expander(f"{index}. {interface.get('name', '未命名接口')}", expanded=False):
             col1, col2 = st.columns(2)
@@ -552,6 +571,9 @@ def _generate_artifacts(
     post_script: str = "",
     assertion_rules: Optional[List[Dict[str, Any]]] = None,
     extractors: Optional[List[Dict[str, Any]]] = None,
+    csv_rows: Optional[List[Dict[str, Any]]] = None,
+    script_snippets: Optional[Dict[str, Any]] = None,
+    stop_on_failure: bool = False,
 ) -> Dict[str, str]:
     tool = st.session_state.auto_test_tool
     tool.set_allow_private_targets(bool(allow_private_targets))
@@ -573,6 +595,9 @@ def _generate_artifacts(
             post_script=post_script,
             assertion_rules=assertion_rules,
             extractors=extractors,
+            csv_rows=csv_rows,
+            script_snippets=script_snippets,
+            stop_on_failure=bool(stop_on_failure),
         )
         tool.save_test_files(test_files)
         manifest = json.loads(test_files["interface_manifest.json"])
@@ -1328,11 +1353,62 @@ def render_api_automation_test_page() -> None:
             key="interface_post_script",
             placeholder='set token = json_path(response_body, "data.token")\nexpect status == 200',
         )
+        snippets_text = st.text_area(
+            "共享脚本片段库（JSON，可选）",
+            value=st.session_state.get("interface_script_snippets", ""),
+            height=90,
+            key="interface_script_snippets",
+            placeholder='{"login_flow": "set ts = now()\\nexpect status == 200"}',
+            help='片段按名字复用：在前后置脚本里写一行 include login_flow 即可展开（对标 Bruno 共享脚本文件）。',
+        )
+        script_snippets = None
+        if snippets_text.strip():
+            try:
+                script_snippets = json.loads(snippets_text)
+                if not isinstance(script_snippets, dict):
+                    raise ValueError("片段库必须是 JSON 对象（名称 → 脚本文本）")
+            except (json.JSONDecodeError, ValueError) as exc:
+                st.error(f"❌ 脚本片段库无效: {exc}")
+                script_snippets = None
         for label, text in (("前置脚本", pre_script), ("后置脚本", post_script)):
             try:
                 script_sb.validate_script(text, field=label)
             except script_sb.ScriptValidationError as exc:
                 st.error(f"❌ {label}: {exc}")
+
+        # 数据驱动（对标 Bruno Collection Runner 的 CSV 迭代）：每行一组变量跑一轮。
+        st.markdown("**数据驱动（可选）**：上传 CSV，每行一组变量，整套用例按行迭代执行（表头即变量名，值会覆盖同名变量池变量）。")
+        stop_on_failure = st.checkbox(
+            "失败后跳过后续用例（stop_on_failure）",
+            value=bool(st.session_state.get("interface_stop_on_failure", False)),
+            key="interface_stop_on_failure",
+            help="仅 requests_script 模式生效：出现失败/错误后，剩余用例标记为跳过不再执行（对标 Bruno 执行流控制）。",
+        )
+        csv_file = st.file_uploader(
+            "数据驱动 CSV",
+            type=["csv"],
+            key="interface_csv_upload",
+            help="例如表头 username,password 两列，3 行数据 → 整套用例跑 3 轮，每轮 username/password 取对应行。",
+        )
+        if csv_file is not None:
+            try:
+                import csv as _csv
+
+                text = csv_file.read().decode("utf-8-sig")
+                reader = _csv.DictReader(text.splitlines())
+                rows = [
+                    {str(k): ("" if v is None else str(v)) for k, v in row.items() if k}
+                    for row in reader
+                ]
+                rows = rows[:50]
+                st.session_state["interface_csv_rows"] = rows
+                if rows:
+                    st.caption(f"已读取 {len(rows)} 行迭代数据（上限 50 行）：{', '.join(rows[0].keys())}")
+            except Exception as exc:
+                st.error(f"❌ CSV 解析失败: {exc}")
+                st.session_state["interface_csv_rows"] = None
+        elif st.session_state.get("interface_csv_upload") is None:
+            st.session_state["interface_csv_rows"] = None
 
     # 结构化断言与提取参数：对标 MeterSphere 的「断言选择器 + 提取器」，
     # 配置以 JSON 数组编辑，编译后复用同一套 DSL 沙箱，不改变执行内核。
@@ -1406,6 +1482,9 @@ def render_api_automation_test_page() -> None:
         allow_private_targets, include_credentials,
         variables=script_variables, pre_script=pre_script, post_script=post_script,
         assertion_rules=assertion_rules, extractors=extractors,
+        csv_rows=st.session_state.get("interface_csv_rows"),
+        script_snippets=script_snippets,
+        stop_on_failure=st.session_state.get("interface_stop_on_failure", False),
     )
     generated_config_sig = st.session_state.get("interface_generated_config_signature")
     artifacts_stale = bool(generated_config_sig and generated_config_sig != current_sig)
@@ -1439,6 +1518,9 @@ def render_api_automation_test_page() -> None:
                         post_script=post_script,
                         assertion_rules=assertion_rules,
                         extractors=extractors,
+                        csv_rows=st.session_state.get("interface_csv_rows"),
+                        script_snippets=script_snippets,
+                        stop_on_failure=st.session_state.get("interface_stop_on_failure", False),
                     )
                     logger(f"测试文件生成完成，文件数量={len(generated)}。")
                     return {"file_count": len(generated)}
@@ -1521,6 +1603,9 @@ def render_api_automation_test_page() -> None:
                         post_script=post_script,
                         assertion_rules=assertion_rules,
                         extractors=extractors,
+                        csv_rows=st.session_state.get("interface_csv_rows"),
+                        script_snippets=script_snippets,
+                        stop_on_failure=st.session_state.get("interface_stop_on_failure", False),
                     )
                     logger("测试文件生成完成，准备执行。")
                     if not _check_interface_dependencies(execution_mode, for_execution=True):
