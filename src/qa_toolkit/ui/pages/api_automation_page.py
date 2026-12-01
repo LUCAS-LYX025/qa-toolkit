@@ -17,6 +17,7 @@ from qa_toolkit.core.api_test_core import InterfaceAutoTestCore
 from qa_toolkit.core.curl_serializer import build_curl_from_detail, build_curl_script
 from qa_toolkit.core import api_automation_registry as auto_reg
 from qa_toolkit.core import script_sandbox as script_sb
+from qa_toolkit.core import assertion_rules as assertion_rule_sb
 from qa_toolkit.reporting.report_generator import EnhancedReportGenerator
 from qa_toolkit.reporting.test_runner import EnhancedTestRunner
 from qa_toolkit.ui.components.env_profile_panel import render_env_profile_panel
@@ -157,6 +158,20 @@ def _render_text_summary(test_results: Dict[str, Any]) -> None:
         )
 
 
+def _parse_rules_text(text: str, label: str) -> Tuple[Optional[List[Dict[str, Any]]], str]:
+    """解析 UI 里的规则 JSON；返回 (规则或 None, 错误信息)。"""
+    raw = str(text or "").strip()
+    if not raw:
+        return [], ""
+    try:
+        value = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        return None, f"{label}不是合法 JSON：{exc}"
+    if not isinstance(value, list):
+        return None, f"{label}必须是数组"
+    return value, ""
+
+
 def _current_config_signature(
     interfaces: Sequence[Dict[str, Any]],
     execution_mode: str,
@@ -173,6 +188,8 @@ def _current_config_signature(
     variables: Optional[Dict[str, Any]] = None,
     pre_script: str = "",
     post_script: str = "",
+    assertion_rules: Optional[List[Dict[str, Any]]] = None,
+    extractors: Optional[List[Dict[str, Any]]] = None,
 ) -> str:
     """接口清单 + 全部执行配置一起签名，改任何一项都会让旧产物过期。"""
     auth_fingerprint = hashlib.sha256(
@@ -194,6 +211,8 @@ def _current_config_signature(
         "variables": variables or {},
         "pre_script": str(pre_script or "").strip(),
         "post_script": str(post_script or "").strip(),
+        "assertion_rules": assertion_rules or [],
+        "extractors": extractors or [],
     })
 
 
@@ -531,6 +550,8 @@ def _generate_artifacts(
     variables: Optional[Dict[str, Any]] = None,
     pre_script: str = "",
     post_script: str = "",
+    assertion_rules: Optional[List[Dict[str, Any]]] = None,
+    extractors: Optional[List[Dict[str, Any]]] = None,
 ) -> Dict[str, str]:
     tool = st.session_state.auto_test_tool
     tool.set_allow_private_targets(bool(allow_private_targets))
@@ -550,6 +571,8 @@ def _generate_artifacts(
             variables=variables,
             pre_script=pre_script,
             post_script=post_script,
+            assertion_rules=assertion_rules,
+            extractors=extractors,
         )
         tool.save_test_files(test_files)
         manifest = json.loads(test_files["interface_manifest.json"])
@@ -1311,13 +1334,78 @@ def render_api_automation_test_page() -> None:
             except script_sb.ScriptValidationError as exc:
                 st.error(f"❌ {label}: {exc}")
 
-    st.markdown("### Step 3. 生成与执行")
+    # 结构化断言与提取参数：对标 MeterSphere 的「断言选择器 + 提取器」，
+    # 配置以 JSON 数组编辑，编译后复用同一套 DSL 沙箱，不改变执行内核。
+    st.markdown("### Step 3. 断言与提取（可选）")
+    assertion_rules: List[Dict[str, Any]] = []
+    extractors: List[Dict[str, Any]] = []
+    rules_error = extractors_error = ""
+    with st.expander("断言规则 / 提取参数", expanded=False):
+        st.caption(
+            "断言来源：status / header / body / time(毫秒) / variable / script；"
+            "运算符：== != >= <= > < in not in contains exists。"
+            "提取支持 json_path / regex，结果写入变量池，可用 {{name}} 引用。"
+        )
+        if st.button("填入示例规则", key="interface_rules_template_btn"):
+            st.session_state["interface_assertion_rules_text"] = json.dumps(
+                [
+                    {"source": "status", "operator": "==", "expected": 200, "description": "HTTP 200"},
+                    {"source": "body", "expression": "code", "operator": "==", "expected": 0, "description": "业务码为 0"},
+                    {"source": "time", "operator": "<=", "expected": 3000, "description": "响应时间不超过 3 秒"},
+                ],
+                ensure_ascii=False, indent=2,
+            )
+            st.session_state["interface_extractors_text"] = json.dumps(
+                [{"name": "token", "source": "json_path", "expression": "data.token"}],
+                ensure_ascii=False, indent=2,
+            )
+            st.rerun()
+
+        rule_col, extract_col = st.columns(2)
+        with rule_col:
+            rules_text = st.text_area(
+                "断言规则（JSON 数组）",
+                value=st.session_state.get("interface_assertion_rules_text", ""),
+                height=180,
+                key="interface_assertion_rules_text",
+                placeholder='[{"source":"body","expression":"code","operator":"==","expected":0}]',
+            )
+            assertion_rules, rules_error = _parse_rules_text(rules_text, "断言规则")
+            if rules_error:
+                st.error(f"❌ {rules_error}")
+            else:
+                try:
+                    assertion_rule_sb.normalize_rules_for_config(assertion_rules)
+                except script_sb.ScriptValidationError as exc:
+                    st.error(f"❌ 断言规则无效: {exc}")
+        with extract_col:
+            extractors_text = st.text_area(
+                "提取参数（JSON 数组）",
+                value=st.session_state.get("interface_extractors_text", ""),
+                height=180,
+                key="interface_extractors_text",
+                placeholder='[{"name":"token","source":"json_path","expression":"data.token"}]',
+            )
+            extractors, extractors_error = _parse_rules_text(extractors_text, "提取参数")
+            if extractors_error:
+                st.error(f"❌ {extractors_error}")
+            else:
+                try:
+                    assertion_rule_sb.normalize_extractors_for_config(extractors)
+                except script_sb.ScriptValidationError as exc:
+                    st.error(f"❌ 提取参数无效: {exc}")
+
+    if rules_error or extractors_error:
+        st.warning("⚠️ 断言/提取配置有误，生成时将被拒绝，请先修正。")
+
+    st.markdown("### Step 4. 生成与执行")
     # 接口清单 + 全部执行配置一起签名：改任何一项，旧产物与旧结果都标记过期。
     current_sig = _current_config_signature(
         interfaces, execution_mode, base_url, timeout, retry_times, verify_ssl,
         request_format, template_style, environment_config, auth_config,
         allow_private_targets, include_credentials,
         variables=script_variables, pre_script=pre_script, post_script=post_script,
+        assertion_rules=assertion_rules, extractors=extractors,
     )
     generated_config_sig = st.session_state.get("interface_generated_config_signature")
     artifacts_stale = bool(generated_config_sig and generated_config_sig != current_sig)
@@ -1349,6 +1437,8 @@ def render_api_automation_test_page() -> None:
                         variables=script_variables,
                         pre_script=pre_script,
                         post_script=post_script,
+                        assertion_rules=assertion_rules,
+                        extractors=extractors,
                     )
                     logger(f"测试文件生成完成，文件数量={len(generated)}。")
                     return {"file_count": len(generated)}
@@ -1429,6 +1519,8 @@ def render_api_automation_test_page() -> None:
                         variables=script_variables,
                         pre_script=pre_script,
                         post_script=post_script,
+                        assertion_rules=assertion_rules,
+                        extractors=extractors,
                     )
                     logger("测试文件生成完成，准备执行。")
                     if not _check_interface_dependencies(execution_mode, for_execution=True):

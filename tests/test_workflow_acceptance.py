@@ -172,6 +172,52 @@ def test_revoke_sign_off_keeps_report_and_audit(tmp_path: Path):
     assert "sign_off_revoked" in events
 
 
+def test_sign_off_fingerprints_content_and_verification(tmp_path: Path):
+    """签字时固化完整产物指纹；撤销后清空，用于「需重验」检测。"""
+    center = TaskRunCenter(history_file=tmp_path / "runs.jsonl")
+    run_id = _seed_run(center, "# 用例\n步骤\n预期\n" + "x" * 100)
+    report = verify_workflow("test_case_delivery", center.get_run(run_id)["result_preview"])
+    center.attach_verification(run_id, report.to_dict())
+
+    assert center.sign_off(run_id, by="雷宇兴") is True
+    record = center.get_run(run_id)
+    assert record["signed_content_fingerprint"] == record["result_full_fingerprint"]
+    assert len(record["signed_content_fingerprint"]) == 64
+    assert record["signed_verification_fingerprint"]
+
+    # 模拟验收报告被重新生成（内容变化）
+    other = verify_workflow("generic_output", "新产物内容" * 20)
+    center.attach_verification(run_id, other.to_dict())
+    after = center.get_run(run_id)
+    assert after["signed_verification_fingerprint"]  # 签字时那份仍在
+
+    assert center.revoke_sign_off(run_id) is True
+    after = center.get_run(run_id)
+    assert after["signed_content_fingerprint"] == ""
+    assert after["signed_verification_fingerprint"] == ""
+
+
+def test_full_fingerprint_detects_tail_change():
+    """截断 preview 漏检尾部变更，完整指纹能捕捉。"""
+    center = TaskRunCenter()
+    head = "# 用例\n" + "a" * 2100
+    first = _seed_run(center, head)
+    second = _seed_run(center, head + "尾部新增")
+    assert center.get_run(first)["result_preview"] == center.get_run(second)["result_preview"]
+    assert center.get_run(first)["result_full_fingerprint"] != center.get_run(second)["result_full_fingerprint"]
+
+
+def test_pass_rate_from_logs():
+    from qa_toolkit.ui.components.acceptance_panel import _pass_rate
+
+    detail = {
+        "summary": "执行完成，total=10, passed=8, failed=2",
+        "logs": ["执行完成，total=10, passed=8, failed=2, errors=0"],
+    }
+    assert _pass_rate(detail) == 80.0
+    assert _pass_rate({"summary": "无测试数据"}) is None
+
+
 def test_result_digest_changes_with_artifact():
     center = TaskRunCenter()
     first = _seed_run(center, "结果 A")

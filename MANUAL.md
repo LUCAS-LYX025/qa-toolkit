@@ -452,6 +452,8 @@ if __name__ == '__main__':
 | 测试用例管理 | 基于 pytest/unittest 框架，支持参数化测试 |
 | 断言验证机制 | 状态码断言、响应时间断言、响应内容断言 |
 | 变量池 + 前后置脚本 | 前置 `set` 写变量、后置 `set` / `expect` 取响应值并断言；请求里的 `{{name}}` 自动替换，打通「登录取 token → 带 token 调接口」依赖链 |
+| 结构化断言与提取 | Step 3 用 JSON 配置六类断言（status/header/body/time/variable/script）与两种提取（json_path/regex），编译成受限 DSL 执行，界面友好且安全边界不变 |
+| 三层变量作用域 | 环境级 < 集合级 < 临时（脚本 `set`）；环境配置可带自己的变量池与前后置脚本，集合级覆盖同名环境级变量 |
 | 接口集合 | 预览页「保存接口集合」导出 JSON，下次从 JSON 导入入口重新加载，接口清单可复用 |
 | JUnit XML 导出 | 执行结果导出标准 JUnit 报告，CI 系统可直接消费 |
 | 测试数据管理 | 支持 Excel、JSON 格式接口文档 |
@@ -498,7 +500,7 @@ Step 3 的「变量与前后置脚本」折叠区是可选的，用来处理接�
 | `expect A == B` | 比较断言，支持 `!=` `>` `<` `>=` `<=` `in` | `expect status == 200` |
 | `# 注释` | 注释行 | `# 取登录态` |
 
-可用函数白名单：`json_path(obj, "a.b.0")`、`header("X-Name")`、`env("VAR")`、`now()`、`uuid()`、`random_str(n)`、`len()`、`str()`、`int()`。上下文变量有 `status`、`response_body`、`response_text`（后置脚本才读得到响应）。
+可用函数白名单：`json_path(obj, "a.b.0")`、`header("X-Name")`、`env("VAR")`、`now()`、`uuid()`、`random_str(n)`、`len()`、`str()`、`int()`、`bool()`、`regex_extract(text, pattern)`、`coalesce(value, default)`。上下文变量有 `status`、`response_body`、`response_text`、`response_time`（单位秒，后置脚本才读得到响应）。
 
 请求的 path、headers、query、body 里的 `{{name}}` 会在发送前替换成变量池中的值。典型用法：
 
@@ -511,6 +513,61 @@ expect status == 200
 ```
 
 **边界**：不支持循环、条件分支、自定义函数和属性访问（如 `__class__`），这是有意的安全取舍。变量池的值会写进生成脚本和 `interface_manifest.json`，请勿填长期凭据——凭据仍走上面的鉴权配置脱敏通道。
+
+### 结构化断言与提取（不想写脚本时用这个）
+
+Step 3 的「断言与提取」折叠区接受两个 JSON 数组，点「填入示例规则」可一键生成模板。编译后仍是上面的受限 DSL，所以安全边界完全相同。
+
+**断言规则**字段：
+
+| 字段 | 说明 |
+|---|---|
+| `source` | `status` / `header` / `body` / `time` / `variable` / `script` |
+| `expression` | header 名、JSONPath、变量名，或直接写一条 DSL 断言（`script` 来源） |
+| `operator` | `==` `!=` `>=` `<=` `>` `<` `in` `not in` `contains` `exists` |
+| `expected` | 期望值；`time` 按**毫秒**填写，运行时自动换算成秒 |
+| `description` | 可选，断言失败时更易定位 |
+
+```json
+[
+  {"source": "status", "operator": "==", "expected": 200, "description": "HTTP 200"},
+  {"source": "body", "expression": "code", "operator": "==", "expected": 0},
+  {"source": "header", "expression": "Content-Type", "operator": "contains", "expected": "json"},
+  {"source": "time", "operator": "<=", "expected": 3000, "description": "3 秒内响应"}
+]
+```
+
+**提取参数**字段：`name`（变量名）、`source`（`json_path` / `regex`）、`expression`、`default`（可选默认值）。提取结果写入变量池，后续请求可用 `{{name}}` 引用。执行顺序是：环境前置 → 集合前置 → 提取 → 发请求 → 环境后置 → 结构化断言 → 集合后置。
+
+### 三层变量作用域
+
+对标 MeterSphere 的环境分层，变量按 **临时（脚本 `set`）> 集合级 > 环境级** 的优先级取值：
+
+- **环境级**：在多环境 JSON 里给每个环境配 `variables` / `pre_script` / `post_script`，切环境时整套生效；
+- **集合级**：Step 3「变量池」和前后置脚本，覆盖同名环境级变量；
+- **临时**：运行时 `set` 写入，包括结构化提取参数和脚本，优先级最高。
+
+```json
+{
+  "active_env": "dev",
+  "environments": {
+    "dev": {
+      "base_url": "https://dev.example.com",
+      "variables": {"tenant": "dev", "page_size": "20"},
+      "pre_script": "set ts = now()",
+      "post_script": "expect status == 200"
+    }
+  }
+}
+```
+
+环境级脚本同样走 ast 白名单校验，非法语法在生成阶段即拒绝。生成产物的 `interface_manifest.json` 里 `variable_scope` 记录每层来源，便于审计。
+
+### 验收签字与「需重验」
+
+签字时会固化**完整结果指纹 + 验收报告指纹**（SHA-256）。之后如果产物或验收报告发生变化，签字卡会显示「⚠️ 产物已变更，需重新验收」——这是从 MeterSphere「重新提审」借鉴的状态保护。撤销签字会清空指纹，重新验收后才能再次签字。
+
+验收面板还会从运行日志里提取 `total=` / `passed=`，显示**自动化通过率**和可配置的**通过率阈值**（默认 80%）。阈值只提示、不自动拦截签字——最终责任在签字人。
 
 ### 运行时依赖说明
 

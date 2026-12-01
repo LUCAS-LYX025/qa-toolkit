@@ -42,7 +42,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.50.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-807%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-819%20passed-blue)](#tests)
 [![license](https://img.shields.io/badge/license-contact%20author-lightgrey)](#license-and-acknowledgements)
 
 </div>
@@ -81,6 +81,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.50.0, pan
 - Set acceptance criteria before work starts; the machine checks each item
 - Semantic items are marked for human confirmation, with the signer responsible
 - Verification, sign-off and revocation all go to an audit log
+- Changed artifacts are flagged for re-verification instead of silently staying signed
 
 </td>
 <td width="33%" valign="top">
@@ -226,7 +227,7 @@ Switch tools from the sidebar. Every tool page has its own docs and run history.
 | 📑 Test case generator | Turn requirement text or screenshots into a case draft, OCR + multiple models; requirement-case traceability matrix, coverage gaps, change diff, six test design methods | Excel, CSV, Markdown, JSON |
 | 📊 Defect performance analysis | Defect turnaround and SLA stats, with ZenTao / JIRA / TAPD / Yunxiao | CSV |
 | 🔧 API dev tools | Spec standardization, version diff, Mock and debug code (7 languages), assertion templates | JSON, Markdown, scripts |
-| 🤖 API automation | Generate and run scripts from specs or pasted curl, variable pool + pre/post scripts for dependent requests, reusable collections, JUnit XML export, copy failed requests as curl | Scripts + HTML / JUnit report |
+| 🤖 API automation | Generate and run scripts from specs or pasted curl, three-scope variables + pre/post scripts for dependent requests, structured assertion/extraction selectors, reusable collections, JUnit XML export, copy failed requests as curl | Scripts + HTML / JUnit report |
 | 🚀 API performance | Lightweight load testing, sequential APIs, CSV params, transaction aggregation, P50/P90/P95/P99 percentiles | HTML, JSON, CSV |
 | 🛡️ API security | API baseline, APK/IPA/APPX static scan, web scan, Nuclei templates | Markdown, JSON, CSV, PDF |
 | 📜 Log analysis | Level stats, status code / IP / endpoint distribution, anomaly insights | Stats tables, CSV |
@@ -460,7 +461,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (807 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (819 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |

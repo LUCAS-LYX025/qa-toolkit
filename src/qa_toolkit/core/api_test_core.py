@@ -20,6 +20,7 @@ import requests
 from qa_toolkit.paths import API_CASES_DIR, REPORTS_DIR, UPLOADS_DIR
 from qa_toolkit.core import api_automation_registry as auto_reg
 from qa_toolkit.core import script_sandbox as script_sb
+from qa_toolkit.core import assertion_rules as assertion_rule_sb
 
 
 SUBPROCESS_TIMEOUT_SECONDS = 300  # 兼容旧引用；实际超时由 auto_reg.AutomationLimits 提供
@@ -508,6 +509,8 @@ class InterfaceAutoTestCore:
         variables: Optional[Dict[str, Any]] = None,
         pre_script: Optional[str] = None,
         post_script: Optional[str] = None,
+        assertion_rules: Optional[List[Dict[str, Any]]] = None,
+        extractors: Optional[List[Dict[str, Any]]] = None,
     ) -> Dict[str, str]:
         """生成测试文件（上限、安全默认值、鉴权与凭据脱敏全部走注册式扩展点）。"""
         self.warnings = []
@@ -568,21 +571,59 @@ class InterfaceAutoTestCore:
         )
         self._warn(credential_warnings)
 
+        active_env = env_config.get("active_env", "custom")
+        active_env_config = env_config.get("environments", {}).get(active_env, {})
+
+        # 三层变量作用域（对标 MeterSphere）：环境级 < 集合级 < 临时（脚本 set）。
+        # 集合级变量后放入并覆盖同名环境级变量；临时变量在运行时由 set 写入。
+        env_variables = dict(active_env_config.get("variables") or {})
+        merged_variables = dict(env_variables)
+        merged_variables.update(variables or {})
+
         # 变量池与前后置脚本：在生成前静态校验，非法语法直接拒绝，绝不写进产物。
         # 脚本运行时走 ast 白名单（见 script_sandbox.RUNTIME_SOURCE），不使用 eval/exec。
-        clean_variables, var_warnings = script_sb.normalize_variables(variables)
+        clean_variables, var_warnings = script_sb.normalize_variables(merged_variables)
         for warning in var_warnings:
             self._warn(warning)
         try:
+            env_pre_lines = script_sb.validate_script(
+                active_env_config.get("pre_script"), field="环境前置脚本"
+            )
+            env_post_lines = script_sb.validate_script(
+                active_env_config.get("post_script"), field="环境后置脚本"
+            )
             pre_lines = script_sb.validate_script(pre_script, field="前置脚本")
             post_lines = script_sb.validate_script(post_script, field="后置脚本")
         except script_sb.ScriptValidationError as exc:
             raise ValueError(f"脚本校验失败: {exc}") from exc
+        # 执行顺序：环境前置 → 集合前置 → 请求 → 断言/提取 → 环境后置 → 集合后置。
+        # 集合级脚本最后执行，保证「集合级覆盖环境级」的优先级语义。
+        if env_pre_lines:
+            pre_lines = ["# 环境级前置"] + env_pre_lines + pre_lines
+        env_post_block = (["# 环境级后置"] + env_post_lines) if env_post_lines else []
+        if env_post_block:
+            post_lines = env_post_block + post_lines
         if clean_variables:
             self._warn("变量池的值会写入生成脚本与下载件（interface_manifest.json），请勿填入长期凭据")
 
-        active_env = env_config.get("active_env", "custom")
-        active_env_config = env_config.get("environments", {}).get(active_env, {})
+        # 结构化断言 / 提取参数：编译成受限 DSL 行，复用同一套 ast 白名单校验。
+        # 提取行放在前置脚本之后（可拿到请求前变量），断言行放在后置脚本之前
+        # （这样后置脚本能读到提取出的变量）。
+        try:
+            segments = assertion_rule_sb.build_script_segments(assertion_rules, extractors)
+        except script_sb.ScriptValidationError as exc:
+            raise ValueError(f"断言/提取规则校验失败: {exc}") from exc
+        extract_script = segments["extract_script"]
+        assert_script = segments["assert_script"]
+        if extract_script:
+            pre_lines = pre_lines + ["# 结构化提取参数"] + extract_script.splitlines()
+        if assert_script:
+            # 断言行放在环境后置之后、集合后置之前。
+            if env_post_block:
+                post_lines = env_post_block + assert_script.splitlines() + post_lines[len(env_post_block):]
+            else:
+                post_lines = assert_script.splitlines() + post_lines
+
         # 严格 JSON 会把 NaN/Infinity 静默清洗成 null：先把清洗动作变成可观测告警，
         # 再一并写进 config / manifest / 页面，绝不静默改写用户的期望响应（#417/R3-05）。
         # 非有限浮点只可能来自用户的接口数据（expected_response / headers），config 内均为规整值。
@@ -606,8 +647,15 @@ class InterfaceAutoTestCore:
             "max_retry_times": limits.max_retry_times,
             "protocols": list(auto_reg.get_protocols()),
             "variables": clean_variables,
+            "variable_scope": {
+                "environment": env_variables,
+                "collection": {k: v for k, v in (variables or {}).items()},
+                "priority": "临时(set) > 集合 > 环境",
+            },
             "pre_script": "\n".join(pre_lines),
             "post_script": "\n".join(post_lines),
+            "assertion_rules": assertion_rule_sb.normalize_rules_for_config(assertion_rules),
+            "extractors": assertion_rule_sb.normalize_extractors_for_config(extractors),
             "warnings": list(self.warnings),
             "truncation": deepcopy(self.last_truncation),
         }
@@ -1863,8 +1911,11 @@ def execute_case(session, case):
         if pre_failures:
             raise AssertionError("; ".join(pre_failures))
         response, url, env_name, headers = send_request(session, case)
+        response_time = time.time() - started_at
         assertions, failures = build_assertions(case, response)
-        post_failures = run_script(CONFIG.get("post_script"), response=response)
+        post_failures = run_script(
+            CONFIG.get("post_script"), response=response, response_time=response_time
+        )
         failures = list(failures) + post_failures
         if failures:
             raise AssertionError("; ".join(failures))
@@ -3032,9 +3083,20 @@ def execute_case(session, case):
                         ok, reason = auto_reg.validate_target_url(env_base_url)
                         if not ok:
                             self._warn(f"环境 {env_name} 基础地址校验提示: {reason}")
+                    # 环境级变量池 / 前后置脚本：对标 MeterSphere 的环境分层，
+                    # 与集合级变量按「环境 < 集合 < 临时（脚本 set）」优先级合并。
+                    env_variables, env_var_warnings = script_sb.normalize_variables(
+                        env_item.get("variables")
+                    )
+                    self._warn([f"环境 {env_name}: {w}" for w in env_var_warnings])
+                    env_pre = env_item.get("pre_script") or env_item.get("pre") or ""
+                    env_post = env_item.get("post_script") or env_item.get("post") or ""
                     environments[str(env_name)] = {
                         "base_url": env_base_url,
                         "headers": env_headers,
+                        "variables": env_variables,
+                        "pre_script": str(env_pre)[:4000],
+                        "post_script": str(env_post)[:4000],
                     }
 
         fallback_base_url = self._normalize_base_url(base_url)
@@ -3043,6 +3105,9 @@ def execute_case(session, case):
                 "custom": {
                     "base_url": fallback_base_url,
                     "headers": {},
+                    "variables": {},
+                    "pre_script": "",
+                    "post_script": "",
                 }
             }
             active_env = "custom"
