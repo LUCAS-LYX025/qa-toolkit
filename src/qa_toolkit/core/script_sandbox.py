@@ -381,8 +381,3 @@ def normalize_variables(values: Optional[Dict[str, Any]]) -> Tuple[Dict[str, Any
     return cleaned, warnings
 
 
-def load_runtime() -> Dict[str, Any]:
-    """在 Python 侧加载运行时源码，供核心校验/单测复用同一套规则。"""
-    namespace: Dict[str, Any] = {}
-    exec(compile(RUNTIME_SOURCE, "<script_sandbox_runtime>", "exec"), namespace)  # noqa: S102 - 仅执行本模块内置常量
-    return namespace
