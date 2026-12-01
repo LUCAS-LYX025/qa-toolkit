@@ -5,7 +5,9 @@
 """
 from __future__ import annotations
 
+import hashlib
 import html
+import json as _json
 from typing import Any, Dict, Optional, Sequence, Tuple
 
 import streamlit as st
@@ -13,6 +15,43 @@ import streamlit as st
 from qa_toolkit.core.i18n import t
 from qa_toolkit.core.verification import verify_workflow, workflow_options
 from qa_toolkit.core.workflow_registry import list_workflows
+
+
+def _pass_rate(run_detail: Dict[str, Any]) -> Optional[float]:
+    """从运行摘要或日志里取自动化用例通过率（0~100）；无测试数据时返回 None。"""
+    summary = str(run_detail.get("summary") or "")
+    logs = run_detail.get("logs") or []
+    text = summary + "\n" + "\n".join(str(item) for item in logs[-40:])
+    # 执行任务日志形如：total=10, passed=8, failed=2, errors=0。
+    total = passed = None
+    for line in text.splitlines():
+        for token in line.replace("，", ",").split(","):
+            parts = token.strip().split("=")
+            if len(parts) != 2:
+                continue
+            key, value = parts[0].strip(), parts[1].strip()
+            if key in ("total", "总数") and value.isdigit():
+                total = int(value)
+            elif key in ("passed", "通过") and value.isdigit():
+                passed = int(value)
+    if total is None or total <= 0 or passed is None:
+        return None
+    return round(min(max(passed, 0), total) / total * 100, 1)
+
+
+def _render_pass_rate(run_detail: Dict[str, Any], panel_key: str) -> None:
+    rate = _pass_rate(run_detail)
+    if rate is None:
+        return
+    threshold = st.number_input(
+        t("通过率阈值（%）"),
+        min_value=0, max_value=100, value=80, step=5,
+        key=f"{panel_key}_pass_threshold",
+    )
+    state = "达标" if rate >= threshold else "未达标"
+    st.markdown(
+        f"**{t('自动化通过率')}**：{rate}% / {t('阈值')} {threshold}% · {t(state)}"
+    )
 
 
 def _inject_styles() -> None:
@@ -142,14 +181,27 @@ def render_run_acceptance(
 
     if signed_by:
         note = html.escape(str(run_detail.get("sign_off_note") or ""))
+        signed_fp = str(run_detail.get("signed_content_fingerprint") or "")
+        current_fp = str(run_detail.get("result_full_fingerprint") or run_detail.get("result_digest") or "")
+        stale = bool(signed_fp and current_fp and signed_fp != current_fp)
+        # 验收报告变化同样触发需重验。
+        signed_verify_fp = str(run_detail.get("signed_verification_fingerprint") or "")
+        current_verify_fp = hashlib.sha256(
+            _json.dumps(report, ensure_ascii=False, sort_keys=True, default=str).encode("utf-8")
+        ).hexdigest()
+        stale = stale or bool(signed_verify_fp and signed_verify_fp != current_verify_fp)
+
         sign_html = (
             f'<div class="qa-accept-sign">✓ {html.escape(t("已由"))} '
             f'<strong>{html.escape(signed_by)}</strong> {html.escape(t("签字确认"))} · '
             f'{html.escape(signed_at)}'
+            + ('<br><strong>⚠️ 产物已变更，需重新验收</strong>' if stale else "")
             + (f'<br>{html.escape(t("说明"))}: {note}' if note else "")
             + "</div>"
         )
         st.markdown(sign_html, unsafe_allow_html=True)
+        if stale:
+            st.warning("⚠️ 签字后产物或验收报告发生变更，请先撤销签字并重新运行验收。")
         if st.button(t("撤销签字"), key=f"{panel_key}_revoke_sign"):
             if callable(getattr(run_center, "revoke_sign_off", None)):
                 run_center.revoke_sign_off(run_id)
@@ -182,6 +234,9 @@ def render_run_acceptance(
 
     if report:
         render_verification_report(report)
+
+    # 通过率阈值：签字前给出量化门禁，避免「跑完就算过」。
+    _render_pass_rate(run_detail, panel_key)
 
     can_sign = (
         run_detail.get("status") == "success"

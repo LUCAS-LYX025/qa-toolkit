@@ -78,6 +78,29 @@ def _sb_random_str(length=8):
     return "".join(_sb_random.choice(alphabet) for _ in range(size))
 
 
+def _sb_regex_extract(text, pattern, default=""):
+    """从文本提取第一个捕获组；无捕获组则取整个匹配。pattern 超长直接拒绝。"""
+    source = str(text or "")
+    expression = str(pattern or "")
+    if len(expression) > 500 or len(source) > 200000:
+        return default
+    try:
+        match = _sb_re.search(expression, source)
+    except _sb_re.error:
+        return default
+    if not match:
+        return default
+    try:
+        value = match.group(1)
+    except IndexError:
+        value = match.group(0)
+    return "" if value is None else value
+
+
+def _sb_coalesce(value, default=""):
+    return default if value in (None, "") else value
+
+
 def _sb_funcs(response):
     return {
         "json_path": _sb_json_path,
@@ -89,6 +112,9 @@ def _sb_funcs(response):
         "len": lambda value: len(value) if hasattr(value, "__len__") else 0,
         "str": lambda value: "" if value is None else str(value),
         "int": lambda value: int(value),
+        "bool": lambda value: bool(value),
+        "regex_extract": _sb_regex_extract,
+        "coalesce": _sb_coalesce,
     }
 
 
@@ -210,8 +236,11 @@ def _sb_parse_line(line):
     raise ScriptSandboxError("无法识别的脚本语句: " + text[:80])
 
 
-def run_script(script, response=None):
-    """执行脚本，返回断言失败列表；set 会写入模块级 VARIABLES。"""
+def run_script(script, response=None, response_time=None):
+    """执行脚本，返回断言失败列表；set 会写入模块级 VARIABLES。
+
+    response_time 单位为秒（毫秒断言请在表达式里换算，如 ``response_time <= 3``）。
+    """
     if not script or not str(script).strip():
         return []
     lines = str(script).splitlines()
@@ -221,6 +250,7 @@ def run_script(script, response=None):
         "status": getattr(response, "status_code", None),
         "response_body": _sb_response_json(response),
         "response_text": getattr(response, "text", ""),
+        "response_time": response_time,
         "_functions": _sb_funcs(response),
     }
     failures = []
@@ -365,7 +395,8 @@ _ALLOWED_NODES = (
 def _allowed_functions() -> set:
     return {
         "json_path", "header", "env", "now", "uuid",
-        "random_str", "len", "str", "int",
+        "random_str", "len", "str", "int", "bool",
+        "regex_extract", "coalesce",
     }
 
 

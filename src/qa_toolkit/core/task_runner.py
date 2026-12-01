@@ -45,6 +45,24 @@ def _stable_payload_text(payload: Any) -> str:
         return repr(payload)
 
 
+def compute_signoff_fingerprint(
+    result: Any,
+    verification: Optional[Dict[str, Any]] = None,
+    input_payload: Any = None,
+) -> str:
+    """签字内容指纹：完整结果 + 验收报告 + 输入，稳定序列化后 SHA-256。
+
+    与 result_digest / artifact_digest 不同，这里刻意不截断，避免产物尾部变更
+    被漏检（对标 MeterSphere 的「重新提审」：内容一变，签字即失效）。
+    """
+    payload = {
+        "result": result,
+        "verification": verification or {},
+        "input": input_payload,
+    }
+    return hashlib.sha256(_stable_payload_text(payload).encode("utf-8")).hexdigest()
+
+
 def _summarize_result(result: Any, max_length: int = 320) -> str:
     if result is None:
         return "任务执行完成，无返回数据。"
@@ -88,6 +106,11 @@ class RunRecord:
     signed_off_at: str = ""
     signed_off_by: str = ""
     sign_off_note: str = ""
+    # 签字时固化的产物指纹：用于「内容已变更，需重新验收」检测。
+    signed_content_fingerprint: str = ""
+    signed_verification_fingerprint: str = ""
+    # run 时计算的完整结果指纹（不截断），用于签字后检测产物是否被改动。
+    result_full_fingerprint: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -254,6 +277,7 @@ class TaskRunCenter:
             result_text = _stable_payload_text(result)
             record = self._get_record(run_id)
             record.result_digest = hashlib.sha256(result_text.encode("utf-8")).hexdigest()[:16]
+            record.result_full_fingerprint = hashlib.sha256(result_text.encode("utf-8")).hexdigest()
             record.result_preview = result_text if len(result_text) <= 2000 else f"{result_text[:2000]}..."
             if record.cancel_requested:
                 self.mark_canceled(run_id, "任务在执行过程中收到取消请求。")
@@ -313,6 +337,11 @@ class TaskRunCenter:
         record.signed_off_at = _utc_now_iso()
         record.signed_off_by = str(by or "本机用户").strip() or "本机用户"
         record.sign_off_note = str(note or "")[:500]
+        # 固化签字时的产物与验收报告指纹；内容后续变更即可判定「需重验」。
+        record.signed_content_fingerprint = record.result_full_fingerprint or record.result_digest
+        record.signed_verification_fingerprint = hashlib.sha256(
+            _stable_payload_text(verification).encode("utf-8")
+        ).hexdigest()
         self.append_log(run_id, f"验收签字：{record.signed_off_by} 确认交付")
         self._persist_event("sign_off", record)
         return True
@@ -325,6 +354,8 @@ class TaskRunCenter:
         record.signed_off_at = ""
         record.signed_off_by = ""
         record.sign_off_note = ""
+        record.signed_content_fingerprint = ""
+        record.signed_verification_fingerprint = ""
         self.append_log(run_id, "验收签字已撤销。")
         self._persist_event("sign_off_revoked", record)
         return True
