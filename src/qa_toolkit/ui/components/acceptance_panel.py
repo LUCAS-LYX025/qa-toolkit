@@ -54,6 +54,30 @@ def _render_pass_rate(run_detail: Dict[str, Any], panel_key: str) -> None:
     )
 
 
+def _render_trend(panel_key: str) -> None:
+    """近 N 次通过率趋势 + 回归/Flaky 用例（对标 Allure 趋势与稳定性标记）。"""
+    try:
+        from qa_toolkit.core import run_history
+        trend = run_history.pass_rate_trend(limit=10)
+    except Exception:
+        return
+    if len(trend) >= 2:
+        rates = [item["pass_rate"] for item in trend]
+        spark = " → ".join(f"{rate:.0f}%" for rate in rates[-6:])
+        direction = t("趋势向好") if rates[-1] >= rates[0] else t("趋势走低")
+        st.markdown(f"**{t('近 N 次通过率')}**：{spark}（{direction}）")
+    try:
+        marks = run_history.analyze_case_marks()
+    except Exception:
+        return
+    regressed = [k for k, v in marks.items() if v == "regressed"]
+    flaky = [k for k, v in marks.items() if v == "flaky"]
+    if regressed:
+        st.warning(f"⚠️ {t('回归用例')}（{t('上次通过、本次失败')}）：{', '.join(regressed[:8])}")
+    if flaky:
+        st.info(f"🔁 {t('Flaky 用例')}（{t('近几次状态来回翻转')}）：{', '.join(flaky[:8])}")
+
+
 def _inject_styles() -> None:
     st.markdown(
         """
@@ -237,6 +261,7 @@ def render_run_acceptance(
 
     # 通过率阈值：签字前给出量化门禁，避免「跑完就算过」。
     _render_pass_rate(run_detail, panel_key)
+    _render_trend(panel_key)
 
     can_sign = (
         run_detail.get("status") == "success"
