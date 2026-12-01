@@ -456,6 +456,11 @@ if __name__ == '__main__':
 | 三层变量作用域 | 环境级 < 集合级 < 临时（脚本 `set`）；环境配置可带自己的变量池与前后置脚本，集合级覆盖同名环境级变量 |
 | 接口集合 | 预览页「保存接口集合」导出 JSON，下次从 JSON 导入入口重新加载，接口清单可复用 |
 | JUnit XML 导出 | 执行结果导出标准 JUnit 报告，CI 系统可直接消费 |
+| 失败归类与状态语义 | 失败自动归类（超时/连接/4xx/5xx/脚本/断言…），断言失败=产品缺陷、环境脚本异常=测试缺陷，报告按类分组 |
+| 链接模板 | 环境配置 `issue_url_pattern` / `tms_url_pattern`（`{}` 占位符），用例填缺陷/用例单号，报告自动变可点链接 |
+| 执行历史与趋势 | 本地 JSONL 记录最近 50 次执行，报告与验收面板显示通过率趋势、回归/修复/Flaky 标记 |
+| 失败附件 | 失败用例完整请求/响应落盘为 JSON 附件，报告一键打开 |
+| CSV 导出 | 摘要 CSV 与完整明细 CSV（含归类/错误/链接/附件），Excel 可直接深挖 |
 | 测试数据管理 | 支持 Excel、JSON 格式接口文档 |
 | 快速测试数据 | 内置 JSONPlaceholder 和 ReqRes 公共测试接口 |
 
@@ -562,6 +567,40 @@ Step 3 的「断言与提取」折叠区接受两个 JSON 数组，点「填入�
 ```
 
 环境级脚本同样走 ast 白名单校验，非法语法在生成阶段即拒绝。生成产物的 `interface_manifest.json` 里 `variable_scope` 记录每层来源，便于审计。
+
+### 失败归类与状态语义
+
+对标 Allure 的 Categories 与 failed/broken 语义：
+
+- **状态含义**：`failed` = 断言不过（产品缺陷），`error` = 请求/脚本/环境异常（测试缺陷）。报告里分别标成「失败（产品缺陷）」和「环境/脚本异常」。脚本运行时错误（原被误记为断言失败）已改为归入 `error`。
+- **失败自动归类**：按规则 first-match 归入「连接超时 / 连接网络错误 / 目标地址安全校验 / 脚本执行异常 / HTTP 4xx / HTTP 5xx / 断言失败 / 环境异常」等类别，报告的失败详情按类别分组，开头给出「N 类 / M 条」分布摘要。
+
+### 链接模板（缺陷单 / 用例库）
+
+多环境 JSON 顶层（或单个环境内）可配 `issue_url_pattern` / `tms_url_pattern`，`{}` 是单号占位符：
+
+```json
+{
+  "active_env": "dev",
+  "issue_url_pattern": "https://jira.example.org/browse/{}",
+  "tms_url_pattern": "https://tms.example.org/case/{}",
+  "environments": { "dev": { "base_url": "https://dev.example.com" } }
+}
+```
+
+接口数据里填 `issue` / `tms`（或 `issue_id` / `tms_id`）字段，执行结果与报告中会自动渲染成可点链接，失败详情里可直接跳转缺陷单。
+
+### 执行历史、趋势与回归标记
+
+每次执行自动追加一行到 `workspace/reports/case_history.jsonl`（保留最近 50 次，纯文件、零数据库）。基于它：
+
+- **趋势**：HTML 报告与验收面板显示近 10 次通过率走势；
+- **回归 / 修复**：上次通过本次失败标「回归」，上次失败本次通过标「修复」——签字前优先看回归项；
+- **Flaky**：近几次状态来回翻转 ≥2 次标 Flaky（一次失败不算，与 Allure 判定对齐）。
+
+### 失败附件
+
+失败用例会把完整请求头、参数、响应头与响应体落盘为 `workspace/api_cases/attachments/<用例>_attachment.json`（报告里的响应体是截断版，附件是完整版），失败详情里有跳转链接。
 
 ### 验收签字与「需重验」
 

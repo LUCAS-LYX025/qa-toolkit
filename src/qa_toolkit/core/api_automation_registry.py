@@ -1222,6 +1222,35 @@ def _default_csv_exporter(ctx: Dict[str, Any]) -> Any:
     return csv_bytes(rows)
 
 
+def _default_csv_details_exporter(ctx: Dict[str, Any]) -> Any:
+    """完整明细 CSV：含归类/错误信息/链接/附件，供 Excel 深挖（对标 Allure Export to CSV）。"""
+    details = (ctx.get("test_results") or {}).get("test_details") or []
+    if not details:
+        return None
+    rows = []
+    for item in details:
+        if not isinstance(item, dict):
+            continue
+        rows.append({
+            "用例ID": item.get("case_id", ""),
+            "名称": item.get("name", ""),
+            "方法": item.get("method", ""),
+            "路径": item.get("path", ""),
+            "状态": item.get("status", ""),
+            "失败归类": item.get("category", ""),
+            "状态码": item.get("status_code", ""),
+            "响应时间(s)": item.get("response_time", ""),
+            "错误信息": item.get("error", ""),
+            "URL": item.get("url", ""),
+            "缺陷单": item.get("issue", ""),
+            "缺陷链接": item.get("issue_url", ""),
+            "用例库": item.get("tms", ""),
+            "用例库链接": item.get("tms_url", ""),
+            "附件": item.get("attachment_path", ""),
+        })
+    return csv_bytes(rows)
+
+
 def _default_markdown_exporter(ctx: Dict[str, Any]) -> Any:
     text = ctx.get("markdown_text")
     return text if text else None
@@ -1406,6 +1435,9 @@ def _install_defaults() -> None:
     _EXPORT_FORMATS["csv"] = ExportFormatSpec(
         "csv", "CSV 摘要", "api_automation_summary.csv", "text/csv",
         "统一走注册式公式注入清洗。", _default_csv_exporter)
+    _EXPORT_FORMATS["csv_details"] = ExportFormatSpec(
+        "csv_details", "CSV 完整明细", "api_automation_details.csv", "text/csv",
+        "含失败归类、错误信息、链接与附件路径，适合 Excel 深挖。", _default_csv_details_exporter)
     _EXPORT_FORMATS["markdown"] = ExportFormatSpec(
         "markdown", "Markdown 摘要", "api_automation_summary.md", "text/markdown",
         "附配置快照与输入签名。", _default_markdown_exporter)

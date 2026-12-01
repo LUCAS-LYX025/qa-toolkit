@@ -21,6 +21,8 @@ from qa_toolkit.paths import API_CASES_DIR, REPORTS_DIR, UPLOADS_DIR
 from qa_toolkit.core import api_automation_registry as auto_reg
 from qa_toolkit.core import script_sandbox as script_sb
 from qa_toolkit.core import assertion_rules as assertion_rule_sb
+from qa_toolkit.core import failure_categories
+from qa_toolkit.core import run_history
 
 
 SUBPROCESS_TIMEOUT_SECONDS = 300  # 兼容旧引用；实际超时由 auto_reg.AutomationLimits 提供
@@ -656,6 +658,9 @@ class InterfaceAutoTestCore:
             "post_script": "\n".join(post_lines),
             "assertion_rules": assertion_rule_sb.normalize_rules_for_config(assertion_rules),
             "extractors": assertion_rule_sb.normalize_extractors_for_config(extractors),
+            "issue_url_pattern": env_config.get("issue_url_pattern", ""),
+            "tms_url_pattern": env_config.get("tms_url_pattern", ""),
+            "attachment_dir": os.path.join(self.test_dir, "attachments"),
             "warnings": list(self.warnings),
             "truncation": deepcopy(self.last_truncation),
         }
@@ -741,6 +746,26 @@ class InterfaceAutoTestCore:
             results["runner_note"] = runner_note
             output = results.get("output") or ""
             results["output"] = f"{runner_note}\n{output}".strip()
+        self._enrich_results(results)
+        return results
+
+    def _enrich_results(self, results: Dict[str, Any]) -> Dict[str, Any]:
+        """补失败归类、链接渲染、执行历史（对标 Allure 的 Categories/Links/History）。"""
+        details = [d for d in (results.get("test_details") or []) if isinstance(d, dict)]
+        failure_categories.apply_categories(details)
+        manifest = self._load_manifest()
+        config = manifest.get("config") or {}
+        link_config = {
+            "issue_url_pattern": config.get("issue_url_pattern", ""),
+            "tms_url_pattern": config.get("tms_url_pattern", ""),
+        }
+        for detail in details:
+            detail.update(failure_categories.resolve_case_links(detail, link_config))
+        try:
+            run_history.append_run(results)
+        except Exception:
+            # 历史记录失败不影响执行结果本身
+            pass
         return results
 
     @staticmethod
@@ -961,6 +986,8 @@ tests {
         """构建多环境模板"""
         example = {
             "active_env": "dev",
+            "issue_url_pattern": "https://jira.example.org/browse/{}",
+            "tms_url_pattern": "https://tms.example.org/case/{}",
             "environments": {
                 "dev": {
                     "base_url": "https://dev.example.com",
@@ -1388,6 +1415,8 @@ tests {
             "request_format": request_format,
             "tags": tags,
             "source": self._clean_text(raw_interface.get("source")),
+            "issue": self._clean_text(raw_interface.get("issue") or raw_interface.get("issue_id")),
+            "tms": self._clean_text(raw_interface.get("tms") or raw_interface.get("tms_id")),
         }
 
     def _prepare_cases(self, interfaces: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -1831,7 +1860,43 @@ def build_detail(case, status, response, response_time, url, error, assertions, 
         "assertions": assertions or [],
         "url": url,
         "environment": env_name,
+        "issue": case.get("issue") or case.get("issue_id") or "",
+        "tms": case.get("tms") or case.get("tms_id") or "",
+        "attachment_path": "",
     }
+
+
+def write_attachment(detail, case, response, error):
+    # 失败时把完整请求/响应落盘为附件（对标 Allure attachments），返回文件路径。
+    # 注意：本函数位于生成脚本模板字符串内，禁止使用三引号 docstring（会截断模板）。
+    attachment_dir = CONFIG.get("attachment_dir") or ""
+    if not attachment_dir or detail.get("status") == "passed":
+        return ""
+    try:
+        os.makedirs(attachment_dir, exist_ok=True)
+        case_id = str(case.get("case_id") or "case")
+        safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", case_id)[:80]
+        file_path = os.path.join(attachment_dir, f"{safe_id}_attachment.json")
+        payload = {
+            "case_id": case.get("case_id"),
+            "name": case.get("name"),
+            "method": case.get("method"),
+            "url": detail.get("url"),
+            "request_headers": detail.get("headers"),
+            "parameters": case.get("parameters"),
+            "body": case.get("body"),
+            "status": detail.get("status"),
+            "status_code": detail.get("status_code"),
+            "response_headers": dict(getattr(response, "headers", {}) or {}) if response is not None else {},
+            "response_body": (getattr(response, "text", "") or "")[:500000] if response is not None else "",
+            "error": error or "",
+            "assertions": detail.get("assertions"),
+        }
+        with open(file_path, "w", encoding="utf-8") as file:
+            json.dump(payload, file, ensure_ascii=False, allow_nan=False, default=str)
+        return file_path
+    except Exception:
+        return ""
 
 
 
@@ -1908,26 +1973,37 @@ def execute_case(session, case):
     assertions = []
     try:
         pre_failures = run_script(CONFIG.get("pre_script"), response=None)
-        if pre_failures:
-            raise AssertionError("; ".join(pre_failures))
+        pre_script_errors = [f for f in pre_failures if "脚本错误" in f]
+        pre_assert_failures = [f for f in pre_failures if "脚本错误" not in f]
+        if pre_script_errors:
+            raise RuntimeError("前置" + "; ".join(pre_script_errors))
+        if pre_assert_failures:
+            raise AssertionError("; ".join(pre_assert_failures))
         response, url, env_name, headers = send_request(session, case)
         response_time = time.time() - started_at
         assertions, failures = build_assertions(case, response)
         post_failures = run_script(
             CONFIG.get("post_script"), response=response, response_time=response_time
         )
-        failures = list(failures) + post_failures
-        if failures:
-            raise AssertionError("; ".join(failures))
+        post_script_errors = [f for f in post_failures if "脚本错误" in f]
+        script_errors = pre_script_errors + post_script_errors
+        assertion_failures = list(failures) + [f for f in post_failures if "脚本错误" not in f]
+        if script_errors:
+            # 脚本运行时错误属于测试自身问题（Allure 语义的 broken），不记作断言失败
+            raise RuntimeError("; ".join(script_errors))
+        if assertion_failures:
+            raise AssertionError("; ".join(assertion_failures))
         detail = build_detail(case, "passed", response, time.time() - started_at, url, "", assertions, env_name, headers)
         emit_case_result(detail)
         return detail
     except AssertionError as exc:
         detail = build_detail(case, "failed", response, time.time() - started_at, url, str(exc), assertions, env_name, headers)
+        detail["attachment_path"] = write_attachment(detail, case, response, str(exc))
         emit_case_result(detail)
         raise
     except Exception as exc:
         detail = build_detail(case, "error", response, time.time() - started_at, url, str(exc), assertions, env_name, headers)
+        detail["attachment_path"] = write_attachment(detail, case, response, str(exc))
         emit_case_result(detail)
         raise
 """
@@ -2063,6 +2139,9 @@ def execute_case(session, case):
             "assertions": detail.get("assertions", []),
             "url": detail.get("url", ""),
             "environment": detail.get("environment", ""),
+            "issue": detail.get("issue") or case.get("issue") or case.get("issue_id") or "",
+            "tms": detail.get("tms") or case.get("tms") or case.get("tms_id") or "",
+            "attachment_path": detail.get("attachment_path", ""),
         }
         return merged
 
@@ -2092,6 +2171,9 @@ def execute_case(session, case):
             "assertions": [],
             "url": "",
             "environment": "",
+            "issue": case.get("issue") or case.get("issue_id") or "",
+            "tms": case.get("tms") or case.get("tms_id") or "",
+            "attachment_path": "",
         }
 
     def _build_runner_error(self, message: str, output: str = "") -> Dict[str, Any]:
@@ -3065,9 +3147,14 @@ def execute_case(session, case):
 
         environments: Dict[str, Dict[str, Any]] = {}
         active_env = "custom"
+        issue_url_pattern = ""
+        tms_url_pattern = ""
         if isinstance(parsed, dict):
             raw_envs = parsed.get("environments", {})
             active_env = self._clean_text(parsed.get("active_env")) or active_env
+            # 链接模板（对标 Allure 的 allure.link.*.pattern）：顶层为全局默认，环境级可覆盖。
+            issue_url_pattern = self._clean_text(parsed.get("issue_url_pattern"))
+            tms_url_pattern = self._clean_text(parsed.get("tms_url_pattern"))
             if isinstance(raw_envs, dict):
                 for env_name, env_item in raw_envs.items():
                     if not isinstance(env_item, dict):
@@ -3097,6 +3184,10 @@ def execute_case(session, case):
                         "variables": env_variables,
                         "pre_script": str(env_pre)[:4000],
                         "post_script": str(env_post)[:4000],
+                        "issue_url_pattern": self._clean_text(env_item.get("issue_url_pattern"))
+                        or issue_url_pattern,
+                        "tms_url_pattern": self._clean_text(env_item.get("tms_url_pattern"))
+                        or tms_url_pattern,
                     }
 
         fallback_base_url = self._normalize_base_url(base_url)
@@ -3108,15 +3199,20 @@ def execute_case(session, case):
                     "variables": {},
                     "pre_script": "",
                     "post_script": "",
+                    "issue_url_pattern": issue_url_pattern,
+                    "tms_url_pattern": tms_url_pattern,
                 }
             }
             active_env = "custom"
         elif active_env not in environments:
             active_env = next(iter(environments.keys()))
 
+        active_links = environments.get(active_env, {})
         return {
             "active_env": active_env,
             "environments": environments,
+            "issue_url_pattern": active_links.get("issue_url_pattern") or issue_url_pattern,
+            "tms_url_pattern": active_links.get("tms_url_pattern") or tms_url_pattern,
         }
 
     def _normalize_auth_config(self, auth_config: Any) -> Dict[str, Any]:

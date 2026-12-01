@@ -171,7 +171,16 @@ class EnhancedReportGenerator:
                 'parameters': detail.get('parameters', {}),
                 'response_body': detail.get('response_body', ''),
                 'error': detail.get('error', ''),
-                'assertions': detail.get('assertions', [])
+                'assertions': detail.get('assertions', []),
+                'case_id': detail.get('case_id', ''),
+                'url': detail.get('url', ''),
+                'category': detail.get('category', ''),
+                'category_key': detail.get('category_key', ''),
+                'attachment_path': detail.get('attachment_path', ''),
+                'issue': detail.get('issue', ''),
+                'tms': detail.get('tms', ''),
+                'issue_url': detail.get('issue_url', ''),
+                'tms_url': detail.get('tms_url', ''),
             }
 
             # 如果提供了接口信息，尝试匹配和补充数据
@@ -552,6 +561,7 @@ class EnhancedReportGenerator:
             </tbody>
         </table>
 
+        {self._generate_history_section()}
         {self._generate_error_details(test_details)}
 
     </div>
@@ -818,6 +828,19 @@ class EnhancedReportGenerator:
             return '<tr><td colspan="7" style="text-align: center;">暂无测试详情数据</td></tr>'
 
         rows = []
+        # 用例历史标记（回归/修复/Flaky，对标 Allure 稳定性标记）
+        history_marks = {}
+        try:
+            from qa_toolkit.core import run_history
+            history_marks = run_history.analyze_case_marks()
+        except Exception:
+            history_marks = {}
+        mark_labels = {
+            "regressed": ' <span class="badge" style="background:#d9534f;">回归</span>',
+            "fixed": ' <span class="badge" style="background:#5cb85c;">修复</span>',
+            "flaky": ' <span class="badge" style="background:#f0ad4e;">Flaky</span>',
+            "always_fail": ' <span class="badge" style="background:#999;">一直失败</span>',
+        }
         for i, detail in enumerate(test_details):
             status = detail.get('status', 'unknown')
             method = detail.get('method', 'GET')
@@ -826,19 +849,20 @@ class EnhancedReportGenerator:
             response_time = detail.get('response_time', 0)
             status_code = detail.get('status_code', 'N/A')
             error_msg = detail.get('error', '')
+            mark = mark_labels.get(history_marks.get(str(detail.get('case_id') or ''), ''), '')
 
-            # 状态样式
+            # 状态样式：failed=产品缺陷（断言），error=测试/环境缺陷（Allure 的 broken 语义）
             if status == 'passed':
                 status_class = 'passCase'
                 status_text = '✅ 通过'
                 row_class = 'Pt'
             elif status == 'failed':
                 status_class = 'failCase'
-                status_text = '❌ 失败'
+                status_text = '❌ 失败（产品缺陷）'
                 row_class = 'Ft'
             else:
                 status_class = 'errorCase'
-                status_text = '⚠️ 错误'
+                status_text = '⚠️ 环境/脚本异常'
                 row_class = 'Et'
 
             # 方法样式：method 来自不可信文档，类名只保留字母数字，避免属性上下文注入。
@@ -860,7 +884,7 @@ class EnhancedReportGenerator:
                 <td>{safe_name}</td>
                 <td><span class="interface-method {method_class}">{safe_method}</span></td>
                 <td>{safe_path}</td>
-                <td class='{status_class}'>{status_text}</td>
+                <td class='{status_class}'>{status_text}{mark}</td>
                 <td>{safe_response_time:.2f}s</td>
                 <td>{safe_status_code}</td>
                 <td>
@@ -938,7 +962,7 @@ class EnhancedReportGenerator:
         return '\n'.join(lines)
 
     def _generate_error_details(self, test_details):
-        """生成错误详情"""
+        """生成错误详情：按失败归类分组（对标 Allure Categories），附链接与附件入口。"""
         if not test_details:
             return ''
 
@@ -946,35 +970,54 @@ class EnhancedReportGenerator:
         if not error_details:
             return ''
 
-        html = '''
+        from qa_toolkit.core import failure_categories as fail_cats
+        groups = fail_cats.group_failures_by_category(error_details)
+        summary = " · ".join(f"{_html.escape(g['label'])} ×{g['count']}" for g in groups)
+
+        html = f'''
         <div class="panel panel-danger">
             <div class="panel-heading">
-                <h3 class="panel-title">❌ 失败和错误详情</h3>
+                <h3 class="panel-title">❌ 失败与错误归类（{len(groups)} 类 / {len(error_details)} 条）</h3>
+                <p class="text-muted" style="margin:6px 0 0;">{summary}</p>
             </div>
             <div class="panel-body">
         '''
 
-        for i, error in enumerate(error_details):
-            safe_name = _html.escape(str(error.get('name', '未知接口')))
-            safe_method = _html.escape(str(error.get('method', 'GET')))
-            safe_path = _html.escape(str(error.get('path', '')))
-            safe_status = _html.escape(str(error.get('status_code', 'N/A')))
-            safe_error = _html.escape(str(error.get('error', '未知错误')))
-            safe_time = self._coerce_response_time(error.get('response_time', 0))
-            html += f'''
+        index = 0
+        for group in groups:
+            html += f'<h4 style="margin-top:16px;">{_html.escape(group["label"])} <span class="badge">{group["count"]}</span></h4>'
+            for error in group["items"]:
+                index += 1
+                safe_name = _html.escape(str(error.get('name', '未知接口')))
+                safe_method = _html.escape(str(error.get('method', 'GET')))
+                safe_path = _html.escape(str(error.get('path', '')))
+                safe_status = _html.escape(str(error.get('status_code', 'N/A')))
+                safe_error = _html.escape(str(error.get('error', '未知错误')))
+                safe_time = self._coerce_response_time(error.get('response_time', 0))
+                status_text = '❌ 断言失败（产品缺陷）' if error.get('status') == 'failed' else '⚠️ 环境/脚本异常（测试缺陷）'
+                links_html = ''
+                if error.get('issue_url'):
+                    links_html += f' | <a href="{_html.escape(str(error["issue_url"]))}" target="_blank">缺陷单</a>'
+                if error.get('tms_url'):
+                    links_html += f' | <a href="{_html.escape(str(error["tms_url"]))}" target="_blank">用例库</a>'
+                attachment_html = ''
+                if error.get('attachment_path'):
+                    attachment_html = f'''<br><a href="{_html.escape(str(error['attachment_path']))}" target="_blank">📎 完整请求/响应附件</a>'''
+                html += f'''
             <div class="alert alert-warning">
-                <h5>{i + 1}. {safe_name}</h5>
+                <h5>{index}. {safe_name} <small>{status_text}</small></h5>
                 <p><strong>方法:</strong> {safe_method} | <strong>路径:</strong> {safe_path}</p>
-                <p><strong>状态码:</strong> {safe_status} | <strong>响应时间:</strong> {safe_time:.2f}s</p>
+                <p><strong>状态码:</strong> {safe_status} | <strong>响应时间:</strong> {safe_time:.2f}s{links_html}</p>
                 <p><strong>错误信息:</strong> {safe_error}</p>
-                <button class="btn btn-sm btn-default" onclick="document.getElementById('error_detail_{i}').style.display = 'block'">
+                {attachment_html}
+                <button class="btn btn-sm btn-default" onclick="document.getElementById('error_detail_{index}').style.display = 'block'">
                     查看完整错误详情
                 </button>
-                <div id="error_detail_{i}" style="display: none; margin-top: 10px;">
+                <div id="error_detail_{index}" style="display: none; margin-top: 10px;">
                     <pre>{safe_error}</pre>
                 </div>
             </div>
-            '''
+                '''
 
         html += '''
             </div>
@@ -982,3 +1025,35 @@ class EnhancedReportGenerator:
         '''
 
         return html
+
+    def _generate_history_section(self):
+        """生成近 N 次执行趋势（对标 Allure 趋势图的轻量版）。"""
+        try:
+            from qa_toolkit.core import run_history
+            trend = run_history.pass_rate_trend(limit=10)
+        except Exception:
+            return ''
+        if len(trend) < 2:
+            return ''
+        cells = ''.join(
+            f"<tr><td>{_html.escape(str(item['timestamp']))}</td>"
+            f"<td>{item['pass_rate']:.1f}%</td>"
+            f"<td>{item['passed']}/{item['total']}</td>"
+            f"<td>{item['failed']}</td><td>{item['errors']}</td></tr>"
+            for item in trend
+        )
+        rates = [item['pass_rate'] for item in trend]
+        direction = '📈 趋势向好' if rates[-1] >= rates[0] else '📉 趋势走低'
+        return f'''
+        <div class="panel panel-info">
+            <div class="panel-heading">
+                <h3 class="panel-title">📊 近 {len(trend)} 次执行趋势 {direction}</h3>
+            </div>
+            <div class="panel-body">
+                <table class="table table-condensed">
+                    <thead><tr><th>时间</th><th>通过率</th><th>通过/总数</th><th>失败</th><th>错误</th></tr></thead>
+                    <tbody>{cells}</tbody>
+                </table>
+            </div>
+        </div>
+        '''
