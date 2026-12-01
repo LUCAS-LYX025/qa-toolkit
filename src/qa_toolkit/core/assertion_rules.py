@@ -5,7 +5,7 @@
 运行时与静态校验完全复用同一套 ast 白名单，不扩大安全面。
 
 设计取舍：
-- 断言来源固定为 status / header / body / time / variable 五种，表达式由本模块
+- 断言来源为 status / header / body / time / variable / schema 六种 + script 直写，表达式由本模块
   拼装成白名单函数（``header()`` / ``json_path()``），不接受用户直接写 Python 代码；
   需要更灵活的场景仍可用「脚本」来源（直接写 DSL，走同一套校验）。
 - 提取只支持 json_path / regex 两种，均调用白名单函数，结果写进 ``{{name}}`` 变量池。

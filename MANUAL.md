@@ -452,7 +452,7 @@ if __name__ == '__main__':
 | 测试用例管理 | 基于 pytest/unittest 框架，支持参数化测试 |
 | 断言验证机制 | 状态码断言、响应时间断言、响应内容断言 |
 | 变量池 + 前后置脚本 | 前置 `set` 写变量、后置 `set` / `expect` 取响应值并断言；请求里的 `{{name}}` 自动替换，打通「登录取 token → 带 token 调接口」依赖链 |
-| 结构化断言与提取 | Step 3 用 JSON 配置六类断言（status/header/body/time/variable/script）与两种提取（json_path/regex），编译成受限 DSL 执行，界面友好且安全边界不变 |
+| 结构化断言与提取 | Step 3 用 JSON 配置七类断言（status/header/body/time/variable/script/schema）与两种提取（json_path/regex），编译成受限 DSL 执行，界面友好且安全边界不变 |
 | 三层变量作用域 | 环境级 < 集合级 < 临时（脚本 `set`）；环境配置可带自己的变量池与前后置脚本，集合级覆盖同名环境级变量 |
 | 接口集合 | 预览页「保存接口集合」导出 JSON，下次从 JSON 导入入口重新加载，接口清单可复用 |
 | JUnit XML 导出 | 执行结果导出标准 JUnit 报告，CI 系统可直接消费 |
