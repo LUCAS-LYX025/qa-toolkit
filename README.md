@@ -315,6 +315,8 @@ register_workflow(WorkflowSpec(
 | 验收标准内置、机器检查 | — | ◐ | — | ✓ |
 | 人工签字与审计留痕 | — | — | — | ✓ |
 | 需求截图转用例（OCR） | ◐ | — | ◐ | ✓ |
+| 失败归类与回归/Flaky 标记 | — | ◐ | — | ✓ |
+| 跨运行通过率趋势 | — | ◐ | — | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -331,11 +333,13 @@ register_workflow(WorkflowSpec(
 | [Hoppscotch](https://github.com/hoppscotch/hoppscotch) / Postman | 接口调试客户端 | 低 | 日常调接口、联调 | 集合管理、多语言 snippet、前后置脚本的思路被吸收进接口自动化 |
 | [MeterSphere](https://github.com/metersphere/metersphere) | 团队级持续测试平台（用例库 / 评审 / 测试计划 / 缺陷） | 高（需部署 + 中间件） | 多人团队的平台化管理 | 断言选择器、通过率阈值、「变更后需重验」的状态设计被吸收进验收签字 |
 | [ai_test_agent](https://github.com/ywq2019/ai_test_agent) | AI 测试用例生成 | 中 | 用例初稿生成 | Prompt 配置化、需求-用例追踪矩阵被吸收进 AI 测试设计 |
+| [Allure Report](https://github.com/allure-framework/allure2) | 多语言测试报告引擎 | 中（要接适配器） | 测试结果洞察与汇报 | 失败归类、failed/broken 归因、历史趋势与回归/Flaky 标记、链接模板被吸收进报告与验收 |
 | **QA Toolkit** | 测试工程师的本地工具箱 | 低（pip / Docker） | 个人或小团队产出完整交付物 | — |
 
 **怎么选**：
 
 - 只是日常调试接口 → Hoppscotch / Postman 这类客户端更顺手
+- 已有测试框架、只要一份漂亮可分享的报告 → Allure Report 接上适配器就是
 - 团队多人协作、要平台化的用例库 / 评审 / 缺陷流 → MeterSphere 是成熟选择
 - 只想要 AI 生成用例初稿 → ai_test_agent 直接可用
 - 需要「需求 → 用例 → 执行 → 报告 → 签字」一条龙、数据不出本机 → 这种场景才轮到 QA Toolkit
@@ -459,6 +463,10 @@ flowchart TB
 | ✅ 已完成 | 验收工作流、人工签字与审计留痕 |
 | ✅ 已完成 | 首屏性能优化与云端定时保活 |
 | ✅ 已完成 | 浏览器端端到端回归框架 |
+| ✅ 已完成 | 对标 ai_test_agent：Prompt 配置化、追踪矩阵、AI Diff、6 种测试方法 |
+| ✅ 已完成 | 对标 hoppscotch：受限 DSL 变量池、接口集合、JUnit XML、多语言 snippet |
+| ✅ 已完成 | 对标 MeterSphere：结构化断言、三层变量作用域、签字需重验与通过率阈值 |
+| ✅ 已完成 | 对标 Allure：失败归类、历史趋势与回归/Flaky 标记、链接模板、失败附件 |
 | 进行中 | 更多工具页的浏览器回归覆盖 |
 | 计划中 | 更多语言与工具（欢迎在 Issues 提需求） |
 
