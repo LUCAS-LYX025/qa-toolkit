@@ -173,23 +173,40 @@ def _sb_eval(source, context):
     return _sb_eval_node(tree, context)
 
 
+# 运算符按「长的在前」排列；用字符串扫描而非正则，避免 \\s* 与 .+? 组合造成回溯爆炸。
+_SB_EXPECT_OPS = (
+    ("==", "=="), ("!=", "!="), (">=", ">="), ("<=", "<="),
+    (" not in ", "not in"), (" in ", "in"), (">", ">"), ("<", "<"),
+)
+
+
 def _sb_parse_line(line):
     text = str(line or "").strip()
     if not text or text.startswith("#"):
         return None
     if len(text) > 1000:
         raise ScriptSandboxError("脚本单行过长（上限 1000 字符）")
-    match = _sb_re.match(r"^set\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$", text)
-    if match:
-        if "__" in match.group(1):
-            raise ScriptSandboxError("变量名不允许含双下划线: " + match.group(1)[:40])
-        return ("set", match.group(1), match.group(2), None)
-    match = _sb_re.match(r"^expect\s+(.+?)\s*(==|!=|>=|<=|>|<|\bin\b|\bnot\s+in\b)\s*(.+)$", text)
-    if match:
-        return ("expect", match.group(1), match.group(3), match.group(2))
-    match = _sb_re.match(r"^expect\s+(.+)$", text)
-    if match:
-        return ("expect", match.group(1), None, None)
+    if text.startswith("set ") or text.startswith("set\t"):
+        rest = text[3:].strip()
+        if "=" not in rest:
+            raise ScriptSandboxError("set 语句缺少 =: " + text[:80])
+        name, expression = rest.split("=", 1)
+        name = name.strip()
+        if not _SB_VAR_RE.match(name):
+            raise ScriptSandboxError("非法变量名: " + name[:40])
+        if "__" in name:
+            raise ScriptSandboxError("变量名不允许含双下划线: " + name[:40])
+        return ("set", name, expression.strip(), None)
+    if text.startswith("expect ") or text.startswith("expect\t"):
+        body = text[6:].strip()
+        for marker, operator in _SB_EXPECT_OPS:
+            index = body.rfind(marker)
+            if index > 0:
+                left = body[:index].strip()
+                right = body[index + len(marker):].strip()
+                if left and right:
+                    return ("expect", left, right, operator)
+        return ("expect", body, None, None)
     raise ScriptSandboxError("无法识别的脚本语句: " + text[:80])
 
 
@@ -220,8 +237,8 @@ def run_script(script, response=None):
                 ok = bool(_sb_eval(first, context))
                 label = first.strip()
             else:
-                normalized = operator.replace("not in", "not_in")
-                ok = bool(_sb_eval("(" + first + ") " + normalized + " (" + second + ")", context))
+                # operator 可能是 "not in"（带空格），直接拼接才是合法 Python 表达式。
+                ok = bool(_sb_eval("(" + first + ") " + operator + " (" + second + ")", context))
                 label = first.strip() + " " + operator + " " + second.strip()
             if not ok:
                 failures.append("第 %d 行断言失败: %s" % (index, label[:160]))
@@ -251,10 +268,44 @@ def reset_variables():
 # ---------------------------------------------------------------------------
 _MAX_SCRIPT_CHARS = 4000
 _MAX_SCRIPT_LINES = 50
-_VAR_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-_SET_PATTERN = re.compile(r"^set\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.+)$")
-_EXPECT_PATTERN = re.compile(r"^expect\s+(.+?)\s*(==|!=|>=|<=|>|<|\bin\b|\bnot\s+in\b)\s*(.+)$")
-_BARE_EXPECT_PATTERN = re.compile(r"^expect\s+(.+)$")
+_VAR_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,199}$")
+# 指令解析用字符串扫描，不用带 \\s* / .+? 的正则：那类表达式在连续空格下会
+# 出现多项式回溯（CodeQL py/polynomial-redos 报的就是这里）。长的运算符排前面。
+_EXPECT_OPERATORS = (
+    ("==", "=="), ("!=", "!="), (">=", ">="), ("<=", "<="),
+    (" not in ", "not in"), (" in ", "in"), (">", ">"), ("<", "<"),
+)
+
+
+def _parse_script_line(raw: str):
+    """把一行 DSL 拆成 (kind, first, second, operator)，不做正则回溯。"""
+    text = str(raw or "").strip()
+    if not text or text.startswith("#"):
+        return None
+    if len(text) > 1000:
+        raise ScriptValidationError("脚本单行过长（上限 1000 字符）")
+    if text.startswith("set ") or text.startswith("set\t"):
+        rest = text[3:].strip()
+        if "=" not in rest:
+            raise ScriptValidationError("set 语句缺少 =")
+        name, expression = rest.split("=", 1)
+        name = name.strip()
+        if not _VAR_PATTERN.match(name):
+            raise ScriptValidationError(f"非法变量名 {name[:40]}")
+        if "__" in name:
+            raise ScriptValidationError(f"变量名不允许含双下划线 {name[:40]}")
+        return ("set", name, expression.strip(), None)
+    if text.startswith("expect ") or text.startswith("expect\t"):
+        body = text[6:].strip()
+        for marker, operator in _EXPECT_OPERATORS:
+            index = body.rfind(marker)
+            if index > 0:
+                left = body[:index].strip()
+                right = body[index + len(marker):].strip()
+                if left and right:
+                    return ("expect", left, right, operator)
+        return ("expect", body, None, None)
+    return ("invalid", text, None, None)
 
 
 class ScriptValidationError(ValueError):
@@ -336,25 +387,23 @@ def validate_script(script: Optional[str], *, field: str = "脚本") -> List[str
             continue
         if len(raw) > 1000:
             raise ScriptValidationError(f"{field}第 {index} 行过长（上限 1000 字符）")
-        match = _SET_PATTERN.match(raw)
-        if match:
-            if "__" in match.group(1):
-                raise ScriptValidationError(f"{field}第 {index} 行：变量名不允许含双下划线")
-            _check_expression(match.group(2), f"{field}第 {index} 行")
-            normalized.append(f"set {match.group(1)} = {str(match.group(2)).strip()}")
+        parsed = _parse_script_line(raw)
+        if parsed is None:
             continue
-        match = _EXPECT_PATTERN.match(raw)
-        if match:
-            _check_expression(match.group(1), f"{field}第 {index} 行")
-            _check_expression(match.group(3), f"{field}第 {index} 行")
-            normalized.append(raw)
+        kind, first, second, operator = parsed
+        if kind == "invalid":
+            raise ScriptValidationError(f"{field}第 {index} 行无法识别: {first[:80]}")
+        if kind == "set":
+            _check_expression(second, f"{field}第 {index} 行")
+            normalized.append(f"set {first} = {second}")
             continue
-        match = _BARE_EXPECT_PATTERN.match(raw)
-        if match:
-            _check_expression(match.group(1), f"{field}第 {index} 行")
-            normalized.append(raw)
-            continue
-        raise ScriptValidationError(f"{field}第 {index} 行无法识别: {raw[:80]}")
+        # expect：有运算符时两边分别校验；裸 expect 校验整个表达式。
+        if second is None:
+            _check_expression(first, f"{field}第 {index} 行")
+        else:
+            _check_expression(first, f"{field}第 {index} 行")
+            _check_expression(second, f"{field}第 {index} 行")
+        normalized.append(raw)
     return normalized
 
 

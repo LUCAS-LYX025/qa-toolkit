@@ -74,6 +74,14 @@ def test_validate_script_rejects_dangerous_syntax(script: str) -> None:
         sb.validate_script(script)
 
 
+def test_expect_in_and_not_in_work(tmp_path: Path) -> None:
+    module = _load_module(sb.RUNTIME_SOURCE, tmp_path / "runtime_in.py", "runtime_in_under_test")
+    assert module.run_script(
+        'expect "a" in "abc"\nexpect "z" not in "abc"', response=_Response()
+    ) == []
+    assert len(module.run_script('expect "z" in "abc"', response=_Response())) == 1
+
+
 def test_normalize_variables_filters_invalid_names() -> None:
     cleaned, warnings = sb.normalize_variables(
         {"tenant": "demo", "bad-name": "x", "__dunder__": "y", "n": 42}
