@@ -168,6 +168,101 @@ def encode_json_literal(value: Any) -> str:
     )
 
 
+def merge_environment_results(results: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """环境矩阵汇总：把多个环境的执行结果合并成一个总结果，并保留按环境的明细。
+
+    总数/通过/失败/错误逐项相加；``environments`` 字段保留每个环境的独立统计与用例明细，
+    报告层可据此按环境分组呈现（对标 Playwright projects 矩阵结果）。
+    """
+    merged: Dict[str, Any] = {
+        "total": 0, "passed": 0, "failed": 0, "errors": 0,
+        "environments": {}, "test_details": [],
+    }
+    for item in results or []:
+        name = str((item or {}).get("environment") or "custom")
+        stats = {key: max(0, to_int(item.get(key), 0)) for key in ("total", "passed", "failed", "errors")}
+        for key, value in stats.items():
+            merged[key] += value
+        details = item.get("test_details") or []
+        merged["test_details"].extend(details)
+        merged["environments"][name] = {
+            **stats,
+            "pass_rate": round(stats["passed"] / stats["total"] * 100, 1) if stats["total"] else 0.0,
+            "cases": [
+                {
+                    "case_id": d.get("case_id"), "name": d.get("name") or d.get("test_name"),
+                    "status": d.get("status"), "error": d.get("error"),
+                }
+                for d in details if isinstance(d, dict)
+            ],
+        }
+    return merged
+
+
+def filter_cases_by_grep(
+    cases: List[Dict[str, Any]],
+    grep: str = "",
+    grep_invert: str = "",
+) -> Tuple[List[Dict[str, Any]], List[str]]:
+    """按用例名/路径/标签筛选（对标 Playwright --grep / --grep-invert）。
+
+    grep 支持 `@tag` 标签命中与普通正则（re.search），二者取并集；
+    grep_invert 命中则排除。正则非法时返回告警并忽略该条件，不让整批用例作废。
+    """
+    import re
+
+    selected = list(cases or [])
+    warnings: List[str] = []
+
+    def _compile(pattern: str):
+        text = str(pattern or "").strip()
+        if not text:
+            return None
+        try:
+            return re.compile(text)
+        except re.error as exc:
+            warnings.append("grep 正则非法已忽略: " + str(exc)[:80])
+            return None
+
+    # @tag 是字面标签匹配（不是正则的 @ 字符）；`@smoke` = 标签数组里含 smoke。
+    def _tag_pattern(pattern: str):
+        text = str(pattern or "").strip()
+        if text.startswith("@") and len(text) > 1:
+            tag = text[1:].strip().lower()
+            return lambda case: tag in [
+                str(t).lstrip("@").strip().lower()
+                for t in (case.get("tags") or [])
+            ]
+        return None
+
+    include_tag = _tag_pattern(grep)
+    exclude_tag = _tag_pattern(grep_invert)
+    include = None if include_tag else _compile(grep)
+    exclude = None if exclude_tag else _compile(grep_invert)
+    if include is None and exclude is None and include_tag is None and exclude_tag is None:
+        return selected, warnings
+
+    def _haystack(case: Dict[str, Any]) -> str:
+        tags = case.get("tags") or []
+        if isinstance(tags, (list, tuple)):
+            tags = " ".join(str(t) for t in tags)
+        return " ".join(str(case.get(k) or "") for k in ("name", "test_name", "path", "method")) + " " + str(tags)
+
+    result: List[Dict[str, Any]] = []
+    for case in selected:
+        haystack = _haystack(case)
+        if include_tag is not None and not include_tag(case):
+            continue
+        if include is not None and not include.search(haystack):
+            continue
+        if exclude_tag is not None and exclude_tag(case):
+            continue
+        if exclude is not None and exclude.search(haystack):
+            continue
+        result.append(case)
+    return result, warnings
+
+
 def normalize_test_stats(test_results: Dict[str, Any]) -> Tuple[Dict[str, int], List[str]]:
     """统计归一化：分项钳制到 total，杜绝 500% 这类不可能的结论。
 

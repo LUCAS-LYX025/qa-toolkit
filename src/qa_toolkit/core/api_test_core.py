@@ -1476,6 +1476,51 @@ tests {
             raise ValueError(f"skip_if 表达式非法: {exc}") from exc
         return text
 
+    @staticmethod
+    def _normalize_poll(value: Any) -> Dict[str, Any]:
+        """轮询断言配置（接口版 expect.poll，对标 Playwright web-first assertions）。
+
+        显式声明才启用；默认关闭，保证「一次请求一次断言」的确定性不被破坏。
+        expression 走受限 DSL 静态校验，间隔/次数/超时都有硬上限，防止把单机跑挂。
+        """
+        if value in (None, "", {}, False):
+            return {}
+        if not isinstance(value, dict):
+            raise ValueError("poll 必须是对象")
+        expression = str(value.get("expression") or "").strip()[:500]
+        if not expression:
+            raise ValueError("poll.expression 不能为空")
+        try:
+            script_sb.validate_script("expect " + expression, field="poll.expression")
+        except script_sb.ScriptValidationError as exc:
+            raise ValueError(f"poll.expression 非法: {exc}") from exc
+        interval = auto_reg.clamp_int(value.get("interval_ms", 500), 500, 100, 5000)
+        max_attempts = auto_reg.clamp_int(value.get("max_attempts", 10), 10, 1, 30)
+        timeout = auto_reg.clamp_int(value.get("timeout_ms", 10000), 10000, 1000, 60000)
+        return {
+            "expression": expression,
+            "interval_ms": interval,
+            "max_attempts": max_attempts,
+            "timeout_ms": timeout,
+        }
+
+    @staticmethod
+    def _normalize_tags(value: Any) -> List[str]:
+        """用例标签（对标 Playwright @tag）：支持数组或逗号串，统一小写去 @ 前缀。"""
+        raw: List[str] = []
+        if isinstance(value, str):
+            raw = [item.strip() for item in value.split(",")]
+        elif isinstance(value, (list, tuple)):
+            raw = [str(item).strip() for item in value]
+        result: List[str] = []
+        for item in raw:
+            tag = item.lstrip("@").strip().lower()
+            if tag and len(tag) <= 40 and tag not in result:
+                result.append(tag)
+            if len(result) >= 20:
+                break
+        return result
+
     def _normalize_interface(self, raw_interface: Dict[str, Any]) -> Dict[str, Any]:
         """归一化接口定义"""
         if not isinstance(raw_interface, dict):
@@ -1546,11 +1591,8 @@ tests {
             parsed_expected = self.parse_json_field(expected_response)
             expected_response = parsed_expected if parsed_expected != "" else expected_response
 
-        tags = raw_interface.get("tags") or []
-        if isinstance(tags, str):
-            tags = [item.strip() for item in tags.split(",") if item.strip()]
-        elif not isinstance(tags, list):
-            tags = []
+        tags = self._normalize_tags(raw_interface.get("tags"))
+        poll = self._normalize_poll(raw_interface.get("poll"))
 
         return {
             "name": self._clean_text(raw_interface.get("name")) or f"{method} {path}",
@@ -1578,6 +1620,8 @@ tests {
             "continue_on_failure": bool(raw_interface.get("continue_on_failure", False)),
             "timeout": self._normalize_case_timeout(raw_interface.get("timeout")),
             "skip_if": self._normalize_skip_if(raw_interface.get("skip_if")),
+            "poll": poll,
+            "xfail": bool(raw_interface.get("xfail", False)),
         }
 
     def _expand_script_snippets(
@@ -2066,6 +2110,25 @@ def compare_strict(expected, actual, prefix):
     return compare_response(expected, actual, "strict", prefix)
 
 
+def evaluate_poll(case, response):
+    # 对用例的 poll.expression 求值，复用沙箱白名单（模板内禁用三引号 docstring）。
+    config = case.get("poll") or {}
+    expression = str(config.get("expression") or "")
+    if not expression:
+        return True
+    context = {
+        "status": getattr(response, "status_code", None),
+        "response_body": _sb_response_json(response),
+        "response_text": getattr(response, "text", ""),
+        "response_time": 0,
+        "_functions": _sb_funcs(response),
+    }
+    try:
+        return bool(_sb_eval(expression, context))
+    except Exception:
+        return False
+
+
 def build_assertions(case, response):
     assertions = []
     failures = []
@@ -2126,6 +2189,29 @@ def mask_secrets(value):
     return value
 
 
+def write_trace_attachment(case, phases, status):
+    # 执行过程留痕（接口版 Trace）：分阶段记录耗时/摘要/断言结果，敏感值遮盖。
+    attachment_dir = CONFIG.get("attachment_dir") or ""
+    if not attachment_dir:
+        return "", []
+    try:
+        os.makedirs(attachment_dir, exist_ok=True)
+        safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", str(case.get("case_id") or "case"))[:80]
+        file_path = os.path.join(attachment_dir, f"{safe_id}_trace.json")
+        safe_phases = mask_secrets(phases)
+        payload = {
+            "case_id": case.get("case_id"),
+            "test_name": case.get("test_name"),
+            "status": status,
+            "phases": safe_phases,
+        }
+        with open(file_path, "w", encoding="utf-8") as file:
+            json.dump(payload, file, ensure_ascii=False, allow_nan=False, default=str)
+        return file_path, safe_phases
+    except Exception:
+        return "", []
+
+
 def build_detail(case, status, response, response_time, url, error, assertions, env_name, headers):
     return {
         "case_id": case.get("case_id"),
@@ -2145,6 +2231,11 @@ def build_detail(case, status, response, response_time, url, error, assertions, 
         "environment": env_name,
         "issue": case.get("issue") or case.get("issue_id") or "",
         "tms": case.get("tms") or case.get("tms_id") or "",
+        "tags": case.get("tags") or [],
+        "xfail": bool(case.get("xfail", False)),
+        "poll_attempts": 0,
+        "trace_path": "",
+        "trace_phases": [],
         "attachment_path": "",
     }
 
@@ -2271,15 +2362,51 @@ def execute_case(session, case):
     env_name = ""
     headers = clone_value(case.get("headers") or {})
     assertions = []
+    phases = []
+    poll_attempts = 0
+    final_status = "error"
+    final_error = ""
     try:
+        phase_start = time.time()
         pre_failures = run_script(CONFIG.get("pre_script"), response=None)
         pre_script_errors = [f for f in pre_failures if "脚本错误" in f]
         pre_assert_failures = [f for f in pre_failures if "脚本错误" not in f]
+        phases.append({
+            "phase": "setup",
+            "duration_ms": round((time.time() - phase_start) * 1000, 2),
+            "summary": "前置脚本执行完成" if not pre_failures else "; ".join(pre_failures)[:500],
+            "variables": {k: v for k, v in VARIABLES.items() if not str(k).startswith("secret_")},
+        })
         if pre_script_errors:
             raise RuntimeError("前置" + "; ".join(pre_script_errors))
         if pre_assert_failures:
             raise AssertionError("; ".join(pre_assert_failures))
+
+        phase_start = time.time()
         response, url, env_name, headers = send_request(session, case)
+        # 轮询断言（接口版 expect.poll）：条件不满足时按间隔重发请求，直到满足/超时/次数用尽。
+        # 默认关闭（poll 为空），一次请求一次断言的确定性不变。
+        poll_config = case.get("poll") or {}
+        if poll_config and not evaluate_poll(case, response):
+            interval = max(0.1, min(float(poll_config.get("interval_ms", 500)) / 1000.0, 5.0))
+            max_attempts = max(1, min(int(poll_config.get("max_attempts", 10)), 30))
+            timeout = max(1.0, min(float(poll_config.get("timeout_ms", 10000)) / 1000.0, 60.0))
+            poll_started = time.time()
+            while poll_attempts < max_attempts - 1 and (time.time() - poll_started) + interval <= timeout:
+                time.sleep(interval)
+                poll_attempts += 1
+                response, url, env_name, headers = send_request(session, case)
+                if evaluate_poll(case, response):
+                    break
+        phases.append({
+            "phase": "request",
+            "duration_ms": round((time.time() - phase_start) * 1000, 2),
+            "summary": "%s %s -> %s" % (case.get("method", "GET"), url[:200], getattr(response, "status_code", 0)),
+            "request": {"method": case.get("method"), "path": case.get("path"), "headers": headers},
+            "poll_attempts": poll_attempts,
+        })
+
+        phase_start = time.time()
         response_time = time.time() - started_at
         assertions, failures = build_assertions(case, response)
         post_failures = run_script(
@@ -2288,24 +2415,49 @@ def execute_case(session, case):
         post_script_errors = [f for f in post_failures if "脚本错误" in f]
         script_errors = pre_script_errors + post_script_errors
         assertion_failures = list(failures) + [f for f in post_failures if "脚本错误" not in f]
+        phases.append({
+            "phase": "assertion",
+            "duration_ms": round((time.time() - phase_start) * 1000, 2),
+            "assertions": assertions,
+            "failures": assertion_failures,
+        })
         if script_errors:
             # 脚本运行时错误属于测试自身问题（Allure 语义的 broken），不记作断言失败
             raise RuntimeError("; ".join(script_errors))
         if assertion_failures:
             raise AssertionError("; ".join(assertion_failures))
-        detail = build_detail(case, "passed", response, time.time() - started_at, url, "", assertions, env_name, headers)
-        emit_case_result(detail)
-        return detail
+        final_status = "passed"
     except AssertionError as exc:
-        detail = build_detail(case, "failed", response, time.time() - started_at, url, str(exc), assertions, env_name, headers)
-        detail["attachment_path"] = write_attachment(detail, case, response, str(exc))
-        emit_case_result(detail)
-        raise
+        final_status = "failed"
+        final_error = str(exc)
     except Exception as exc:
-        detail = build_detail(case, "error", response, time.time() - started_at, url, str(exc), assertions, env_name, headers)
-        detail["attachment_path"] = write_attachment(detail, case, response, str(exc))
-        emit_case_result(detail)
-        raise
+        final_status = "error"
+        final_error = str(exc)
+
+    phases.append({
+        "phase": "teardown",
+        "duration_ms": round((time.time() - started_at) * 1000, 2),
+        "summary": final_status + ((" - " + final_error[:300]) if final_error else ""),
+    })
+    # xfail：标记为预期失败的用例，失败时不算真实失败（对标 Playwright test.fail）。
+    if case.get("xfail") and final_status in ("failed", "error"):
+        final_status = "skipped"
+        final_error = "xfail 预期失败: " + final_error[:200]
+
+    detail = build_detail(
+        case, final_status, response, time.time() - started_at, url, final_error,
+        assertions, env_name, headers,
+    )
+    detail["poll_attempts"] = poll_attempts
+    trace_path, safe_phases = write_trace_attachment(case, phases, final_status)
+    detail["trace_path"] = trace_path
+    detail["trace_phases"] = safe_phases
+    if final_status in ("failed", "error"):
+        detail["attachment_path"] = write_attachment(detail, case, response, final_error)
+    emit_case_result(detail)
+    if final_status in ("failed", "error"):
+        raise AssertionError(final_error) if final_status == "failed" else RuntimeError(final_error)
+    return detail
 """
         # 用 base64 表达式注入，而不是 str.replace 一个 repr(JSON 字符串)：
         # 后者会在用户配置/接口数据恰好含 "__CASES_JSON_LITERAL__" 等哨兵时
