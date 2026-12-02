@@ -526,6 +526,10 @@ class InterfaceAutoTestCore:
         script_snippets: Optional[Dict[str, Any]] = None,
         stop_on_failure: bool = False,
         notify_webhook: str = "",
+        fixtures: Optional[Dict[str, Any]] = None,
+        auth_validate: Optional[str] = None,
+        auth_retry: int = 1,
+        state_isolation: bool = True,
     ) -> Dict[str, str]:
         """生成测试文件（上限、安全默认值、鉴权与凭据脱敏全部走注册式扩展点）。"""
         self.warnings = []
@@ -625,6 +629,21 @@ class InterfaceAutoTestCore:
         if clean_variables:
             self._warn("变量池的值会写入生成脚本与下载件（interface_manifest.json），请勿填入长期凭据")
 
+        # 响应夹具与认证态自愈（对标 Cypress fixture / cy.session validate）。
+        fixture_payloads = self._normalize_fixtures(fixtures)
+        cases = self._resolve_fixture_references(cases, fixture_payloads)
+        for case in cases:
+            stub = case.get("stub") or {}
+            if stub and stub.get("fixture") not in fixture_payloads:
+                self._warn(f"用例 {case.get('case_id')} 的 stub 夹具 {stub.get('fixture')} 未随本次生成提供")
+        auth_validate_expr = str(auth_validate or "").strip()[:500]
+        if auth_validate_expr:
+            try:
+                script_sb.validate_script("expect " + auth_validate_expr, field="auth_validate")
+            except script_sb.ScriptValidationError as exc:
+                raise ValueError(f"auth_validate 表达式非法: {exc}") from exc
+        safe_auth_retry = auto_reg.clamp_int(auth_retry, 1, 0, 3)
+
         # 结构化断言 / 提取参数：编译成受限 DSL 行，复用同一套 ast 白名单校验。
         # 提取行放在前置脚本之后（可拿到请求前变量），断言行放在后置脚本之前
         # （这样后置脚本能读到提取出的变量）。
@@ -671,6 +690,11 @@ class InterfaceAutoTestCore:
                 "collection": {k: v for k, v in (variables or {}).items()},
                 "priority": "临时(set) > 集合 > 环境",
             },
+            "state_isolation": bool(state_isolation),
+            "fixtures": fixture_payloads,
+            "auth_validate": auth_validate_expr,
+            "auth_retry": safe_auth_retry,
+            "assertion_retry_rules": assertion_rule_sb.normalize_retry_rules_for_config(assertion_rules),
             "pre_script": "\n".join(pre_lines),
             "post_script": "\n".join(post_lines),
             "assertion_rules": assertion_rule_sb.normalize_rules_for_config(assertion_rules),
@@ -703,6 +727,11 @@ class InterfaceAutoTestCore:
         files = {
             "interface_manifest.json": auto_reg.strict_json_dumps(manifest, indent=2),
         }
+        for fixture_name, fixture_payload in fixture_payloads.items():
+            files["fixtures/" + fixture_name] = (
+                fixture_payload if isinstance(fixture_payload, str)
+                else json.dumps(fixture_payload, ensure_ascii=False, indent=2)
+            )
 
         spec = auto_reg.get_execution_modes().get(mode)
         renderer = auto_reg.get_framework_renderer(mode)
@@ -731,6 +760,7 @@ class InterfaceAutoTestCore:
         saved_files: Dict[str, str] = {}
         for filename, content in test_files.items():
             file_path = os.path.join(self.test_dir, filename)
+            os.makedirs(os.path.dirname(file_path), exist_ok=True)
             with open(file_path, "w", encoding="utf-8") as file:
                 file.write(content)
             saved_files[filename] = file_path
@@ -1521,6 +1551,136 @@ tests {
                 break
         return result
 
+    @staticmethod
+    def _normalize_carry_over(value: Any) -> List[str]:
+        """显式跨用例传值白名单：默认隔离，只有点名的变量带到下一个用例。"""
+        if value in (None, "", False) or value == [] or value == ():
+            return []
+        if isinstance(value, str):
+            raw = [value]
+        elif isinstance(value, (list, tuple)):
+            raw = list(value)
+        else:
+            raise ValueError("carry_over 必须是字符串或字符串数组")
+        result: List[str] = []
+        for item in raw:
+            name = str(item or "").strip()
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,199}", name) or "__" in name:
+                raise ValueError(f"carry_over 变量名非法: {name[:40]}")
+            if name not in result:
+                result.append(name)
+            if len(result) >= 20:
+                break
+        return result
+
+    @staticmethod
+    def _normalize_fixtures(value: Any) -> Dict[str, Any]:
+        """响应夹具：固定名字 + 体积上限，写进生成目录的 fixtures/ 子目录。"""
+        if value in (None, "", {}, False):
+            return {}
+        if not isinstance(value, dict):
+            raise ValueError("fixtures 必须是对象（文件名 -> 内容）")
+        cleaned: Dict[str, Any] = {}
+        for name, payload in value.items():
+            filename = str(name or "").strip()
+            if not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", filename) or ".." in filename:
+                raise ValueError(f"夹具文件名非法: {filename[:40]}")
+            if not filename.lower().endswith((".json", ".txt", ".csv")):
+                raise ValueError(f"夹具仅支持 .json/.txt/.csv: {filename[:40]}")
+            serialized = json.dumps(payload, ensure_ascii=False, allow_nan=False)
+            if len(serialized) > 200000:
+                raise ValueError(f"夹具 {filename} 超过 200000 字符上限")
+            cleaned[filename] = payload
+            if len(cleaned) >= 50:
+                break
+        return cleaned
+
+    @staticmethod
+    def _resolve_fixture_references(cases: List[Dict[str, Any]], fixtures: Dict[str, Any]) -> List[Dict[str, Any]]:
+        """把 expected_response / body 中的 {\"fixture\": \"x.json\"} 替换为夹具内容。"""
+        def resolve(value: Any) -> Any:
+            if isinstance(value, dict):
+                if len(value) == 1 and isinstance(value.get("fixture"), str):
+                    name = value["fixture"]
+                    return deepcopy(fixtures[name]) if name in fixtures else deepcopy(value)
+                return {key: resolve(item) for key, item in value.items()}
+            if isinstance(value, list):
+                return [resolve(item) for item in value]
+            return value
+
+        for case in cases:
+            for field in ("expected_response", "body"):
+                if field in case and case[field] is not None:
+                    case[field] = resolve(case[field])
+        return cases
+
+    @staticmethod
+    def _normalize_assert_requests(value: Any) -> List[Dict[str, Any]]:
+        """请求级断言：断言本次执行实际发出的请求（次数 / query / body）。"""
+        if value in (None, "", False):
+            return []
+        if not isinstance(value, list) or len(value) > 20:
+            raise ValueError("assert_requests 必须是数组且不超过 20 条")
+        result: List[Dict[str, Any]] = []
+        for item in value:
+            if not isinstance(item, dict):
+                raise ValueError("assert_requests 每条必须是对象")
+            method = str(item.get("method") or "GET").strip().upper()
+            if method not in ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"):
+                raise ValueError(f"assert_requests.method 非法: {method[:20]}")
+            path_glob = str(item.get("path_glob") or item.get("path") or "").strip()[:300]
+            if not path_glob:
+                raise ValueError("assert_requests.path_glob 不能为空")
+            count_min = auto_reg.clamp_int(item.get("count_min", 1), 1, 0, 1000)
+            count_max = auto_reg.clamp_int(item.get("count_max", 0), 0, 0, 1000)
+            if count_max and count_max < count_min:
+                raise ValueError("assert_requests.count_max 不能小于 count_min")
+            query = item.get("query") if isinstance(item.get("query"), dict) else {}
+            body_jq = str(item.get("body_jq") or "").strip()[:500]
+            if body_jq:
+                try:
+                    assertion_rule_sb.compile_assertion_rules(
+                        [{"source": "jq", "expression": body_jq, "operator": "exists"}], None
+                    )
+                except script_sb.ScriptValidationError as exc:
+                    raise ValueError(f"assert_requests.body_jq 非法: {exc}") from exc
+            result.append({
+                "method": method,
+                "path_glob": path_glob,
+                "count_min": count_min,
+                "count_max": count_max,
+                "query": query,
+                "body_jq": body_jq,
+                "description": str(item.get("description") or "").strip()[:200],
+            })
+        return result
+
+    @staticmethod
+    def _normalize_stub(value: Any) -> Dict[str, Any]:
+        """执行期路由 stub：默认关闭，必须给出夹具名与路由白名单。"""
+        if value in (None, "", {}, False):
+            return {}
+        if not isinstance(value, dict):
+            raise ValueError("stub 必须是对象")
+        fixture = str(value.get("fixture") or "").strip()
+        if not fixture or not re.fullmatch(r"[A-Za-z0-9_.-]{1,80}", fixture):
+            raise ValueError("stub.fixture 必须是合法夹具文件名")
+        routes = value.get("routes")
+        if not isinstance(routes, list) or not routes or len(routes) > 20:
+            raise ValueError("stub.routes 必须是 1-20 条路由白名单")
+        clean_routes = []
+        for route in routes:
+            text = str(route or "").strip()[:300]
+            if text and text not in clean_routes:
+                clean_routes.append(text)
+        if not clean_routes:
+            raise ValueError("stub.routes 不能为空")
+        return {
+            "fixture": fixture,
+            "routes": clean_routes,
+            "status_code": auto_reg.clamp_int(value.get("status_code", 200), 200, 100, 599),
+        }
+
     def _normalize_interface(self, raw_interface: Dict[str, Any]) -> Dict[str, Any]:
         """归一化接口定义"""
         if not isinstance(raw_interface, dict):
@@ -1622,6 +1782,10 @@ tests {
             "skip_if": self._normalize_skip_if(raw_interface.get("skip_if")),
             "poll": poll,
             "xfail": bool(raw_interface.get("xfail", False)),
+            "carry_over": self._normalize_carry_over(raw_interface.get("carry_over")),
+            "reuse_session": bool(raw_interface.get("reuse_session", False)),
+            "assert_requests": self._normalize_assert_requests(raw_interface.get("assert_requests")),
+            "stub": self._normalize_stub(raw_interface.get("stub")),
         }
 
     def _expand_script_snippets(
@@ -1830,9 +1994,12 @@ import requests
 __SCRIPT_RUNTIME_SOURCE__
 
 CONFIG = __CONFIG_JSON_LITERAL__
-# 变量池初始值来自生成配置；清空避免同一进程内多次加载脚本时残留。
+# 变量池初始值来自生成配置；默认按用例重置，避免跨用例状态泄漏（对标 Cypress testIsolation）。
 VARIABLES.clear()
-VARIABLES.update(CONFIG.get("variables") or {})
+VARIABLES.update(deepcopy(CONFIG.get("variables") or {}))
+INITIAL_VARIABLES = deepcopy(VARIABLES)
+CARRY_OVER_BAG = {}
+REQUEST_LOG = []
 _sb_schema_store.update(CONFIG.get("assertion_schemas") or {})
 _sb_snapshot_store.update(CONFIG.get("snapshot_store") or {})
 CASES = __CASES_JSON_LITERAL__
@@ -1847,6 +2014,160 @@ TOKEN_CHARS = set("!#$%&'*+.^_`|~0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJK
 
 def clone_value(value):
     return deepcopy(value)
+
+
+def reset_case_state(case):
+    # 默认每个用例从干净的初始变量池开始；iteration_vars 只作用于本用例。
+    if CONFIG.get("state_isolation", True):
+        VARIABLES.clear()
+        VARIABLES.update(deepcopy(INITIAL_VARIABLES))
+    VARIABLES.update(deepcopy(case.get("iteration_vars") or {}))
+    for name in case.get("carry_over") or []:
+        if name in CARRY_OVER_BAG:
+            VARIABLES[name] = deepcopy(CARRY_OVER_BAG[name])
+    REQUEST_LOG.clear()
+
+
+def split_retry_script(script):
+    # 把带 # @retry:次数,间隔 标记的断言拆成独立重试单元，其余脚本顺序不变。
+    lines = str(script or "").splitlines()
+    normal = []
+    specs = []
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if not line.startswith("# @retry:"):
+            normal.append(line)
+            index += 1
+            continue
+        parts = line.split(":", 1)[1].strip().split(",")
+        try:
+            attempts = max(2, min(int(parts[0]), 10))
+            interval = max(50, min(int(parts[1]), 2000))
+        except (IndexError, ValueError):
+            normal.append(line)
+            index += 1
+            continue
+        index += 1
+        while index < len(lines) and not lines[index].strip():
+            index += 1
+        comments = []
+        while index < len(lines) and lines[index].strip().startswith("#"):
+            comments.append(lines[index].strip()[1:].strip())
+            index += 1
+        if index < len(lines):
+            specs.append({
+                "script": lines[index],
+                "label": " ".join(comments)[:120],
+                "max_attempts": attempts,
+                "interval_ms": interval,
+            })
+            index += 1
+        else:
+            normal.extend(comments)
+    return "\\n".join(normal), specs
+
+
+NORMAL_POST_SCRIPT, RETRY_SPECS = split_retry_script(CONFIG.get("post_script"))
+
+
+def run_retry_assertions(specs, response, response_time, session, case, url="", headers=None):
+    # 可重试断言失败时按间隔重发请求再断言；写操作不重试，避免重复副作用。
+    failures = []
+    attempts = 0
+    current = response
+    current_url = url
+    current_headers = headers or {}
+    method = str(case.get("method") or "GET").upper()
+    allowed = method in ("GET", "HEAD", "OPTIONS") or bool(case.get("retry_safe"))
+    for spec in specs or []:
+        last = []
+        budget = int(spec.get("max_attempts", 3))
+        for attempt in range(budget):
+            last = run_script(spec["script"], response=current, response_time=response_time)
+            if not last or not allowed or attempt >= budget - 1:
+                break
+            attempts += 1
+            time.sleep(max(0.05, min(float(spec.get("interval_ms", 200)) / 1000.0, 2.0)))
+            current, current_url, _, current_headers = send_request(session, case)
+        if last:
+            failures.extend(last)
+    return failures, attempts, current, current_url, current_headers
+
+
+def assert_request_log(specs):
+    # 断言本次用例实际发出的请求，补齐「只验结果、不验因果」的缺口。
+    from fnmatch import fnmatch
+
+    failures = []
+    for index, spec in enumerate(specs or [], start=1):
+        label = spec.get("description") or str(spec.get("path_glob") or "")
+        matched = []
+        for entry in REQUEST_LOG:
+            if str(spec.get("method") or "GET").upper() != str(entry.get("method") or "").upper():
+                continue
+            if fnmatch(str(entry.get("path") or ""), spec["path_glob"]) or fnmatch(str(entry.get("url") or ""), spec["path_glob"]):
+                matched.append(entry)
+        count = len(matched)
+        minimum = int(spec.get("count_min", 1))
+        maximum = int(spec.get("count_max", 0))
+        if count < minimum:
+            failures.append("请求断言 %d 失败: %s 调用 %d 次，期望至少 %d 次" % (index, label, count, minimum))
+        elif maximum and count > maximum:
+            failures.append("请求断言 %d 失败: %s 调用 %d 次，期望至多 %d 次" % (index, label, count, maximum))
+        if not matched:
+            continue
+        for key, expected in (spec.get("query") or {}).items():
+            actual = (matched[0].get("query") or {}).get(key)
+            if str(actual) != str(expected):
+                failures.append("请求断言 %d 失败: %s query.%s 期望 %s，实际 %s" % (
+                    index, label, key, str(expected)[:80], str(actual)[:80]))
+        if spec.get("body_jq"):
+            payload = matched[0].get("body")
+            if isinstance(payload, str):
+                try:
+                    payload = json.loads(payload)
+                except ValueError:
+                    payload = None
+            try:
+                value = _sb_jq_query(payload, spec["body_jq"])
+            except Exception as exc:
+                value = None
+                failures.append("请求断言 %d 脚本错误: %s" % (index, str(exc)[:120]))
+            if value is None:
+                failures.append("请求断言 %d 失败: %s body_jq 未取到值" % (index, label))
+    return failures
+
+
+def load_fixture(name):
+    payload = (CONFIG.get("fixtures") or {}).get(name)
+    if payload is None:
+        raise ValueError("夹具 " + str(name) + " 不存在，请在生成时通过 fixtures 提供")
+    return deepcopy(payload)
+
+
+class StubResponse:
+    # 夹具响应的最小接口，满足脚本内的 status_code / text / json() 用法。
+    def __init__(self, status_code, payload, headers=None):
+        self.status_code = int(status_code)
+        self.headers = headers or {}
+        self._payload = payload
+        self.text = payload if isinstance(payload, str) else json.dumps(payload, ensure_ascii=False)
+
+    def json(self):
+        return json.loads(self._payload) if isinstance(self._payload, str) else self._payload
+
+
+def match_stub(case, url):
+    from fnmatch import fnmatch
+
+    stub = case.get("stub") or {}
+    if not stub:
+        return None
+    for route in stub.get("routes") or []:
+        if fnmatch(url, route) or fnmatch(str(case.get("path") or ""), route):
+            return stub
+    return None
 
 
 def _valid_header_name(name):
@@ -2306,6 +2627,17 @@ def send_request(session, case):
     ok, reason = validate_target_url(url)
     if not ok:
         raise ValueError("目标地址校验失败：" + reason)
+    stub = match_stub(case, url)
+    if stub:
+        from urllib.parse import parse_qsl, urlsplit
+        payload = load_fixture(stub.get("fixture"))
+        REQUEST_LOG.append({
+            "method": method, "url": url, "path": request_path,
+            "query": dict(parse_qsl(urlsplit(url).query, keep_blank_values=True)),
+            "body": json_safe(body), "headers": mask_secrets(headers),
+            "status": int(stub.get("status_code", 200)), "stubbed": True,
+        })
+        return StubResponse(stub.get("status_code", 200), payload), url, env_name, headers
     request_kwargs = {
         "method": method,
         "url": url,
@@ -2329,7 +2661,15 @@ def send_request(session, case):
     last_error = None
     for attempt in range(retry_times + 1):
         try:
-            return session.request(**request_kwargs), url, env_name, headers
+            result = session.request(**request_kwargs)
+            from urllib.parse import parse_qsl, urlsplit
+            REQUEST_LOG.append({
+                "method": method, "url": url, "path": request_path,
+                "query": dict(parse_qsl(urlsplit(url).query, keep_blank_values=True)),
+                "body": json_safe(body), "headers": mask_secrets(headers),
+                "status": getattr(result, "status_code", 0), "stubbed": False,
+            })
+            return result, url, env_name, headers
         except requests.exceptions.RequestException as exc:
             last_error = exc
             if attempt >= retry_times:
@@ -2339,8 +2679,18 @@ def send_request(session, case):
 
 
 def execute_case(session, case):
-    # 数据驱动：行变量覆盖同名变量池变量（集合级变量优先级低于 CSV 行）。
-    VARIABLES.update(clone_value(case.get("iteration_vars") or {}))
+    # 默认按用例新建会话，只有显式 reuse_session（或关闭隔离）才共享传入的会话。
+    isolated = bool(CONFIG.get("state_isolation", True)) and not case.get("reuse_session")
+    active_session = requests.Session() if isolated else session
+    try:
+        return _execute_case_with_session(active_session, case)
+    finally:
+        if isolated:
+            active_session.close()
+
+
+def _execute_case_with_session(session, case):
+    reset_case_state(case)
     # 声明式跳过（对标 Cometa 的条件步骤）：表达式走同一套 ast 白名单。
     skip_expression = str(case.get("skip_if") or "")
     if skip_expression:
@@ -2364,6 +2714,9 @@ def execute_case(session, case):
     assertions = []
     phases = []
     poll_attempts = 0
+    retry_attempts = 0
+    request_failures = []
+    auth_checks = 0
     final_status = "error"
     final_error = ""
     try:
@@ -2371,11 +2724,36 @@ def execute_case(session, case):
         pre_failures = run_script(CONFIG.get("pre_script"), response=None)
         pre_script_errors = [f for f in pre_failures if "脚本错误" in f]
         pre_assert_failures = [f for f in pre_failures if "脚本错误" not in f]
+        auth_expr = str(CONFIG.get("auth_validate") or "").strip()
+        if auth_expr and not pre_failures:
+            auth_budget = int(CONFIG.get("auth_retry", 0))
+            auth_ok = False
+            for attempt in range(auth_budget + 1):
+                auth_context = {
+                    "status": VARIABLES.get("auth_status", VARIABLES.get("status")),
+                    "response_body": None, "response_text": "", "response_time": 0,
+                    "_functions": _sb_funcs(None),
+                }
+                auth_context.update(VARIABLES)
+                try:
+                    auth_ok = bool(_sb_eval(auth_expr, auth_context))
+                except Exception:
+                    auth_ok = False
+                if auth_ok:
+                    break
+                if attempt < auth_budget:
+                    auth_checks += 1
+                    pre_failures = run_script(CONFIG.get("pre_script"), response=None)
+                    pre_script_errors = [f for f in pre_failures if "脚本错误" in f]
+                    pre_assert_failures = [f for f in pre_failures if "脚本错误" not in f]
+            if not auth_ok:
+                pre_assert_failures.append("认证态校验失败：" + auth_expr[:120])
         phases.append({
             "phase": "setup",
             "duration_ms": round((time.time() - phase_start) * 1000, 2),
             "summary": "前置脚本执行完成" if not pre_failures else "; ".join(pre_failures)[:500],
             "variables": {k: v for k, v in VARIABLES.items() if not str(k).startswith("secret_")},
+            "auth_checks": auth_checks,
         })
         if pre_script_errors:
             raise RuntimeError("前置" + "; ".join(pre_script_errors))
@@ -2408,18 +2786,42 @@ def execute_case(session, case):
 
         phase_start = time.time()
         response_time = time.time() - started_at
+        # poll 已接管整条用例的节奏时，断言级 retry 降级为「只评估一次」，不叠加重试预算。
+        effective_retry_specs = [
+            dict(spec, max_attempts=1) if case.get("poll") else spec
+            for spec in RETRY_SPECS
+        ]
+        retry_failures, retry_attempts, response, url, headers = run_retry_assertions(
+            effective_retry_specs, response, response_time, session, case, url, headers
+        )
         assertions, failures = build_assertions(case, response)
         post_failures = run_script(
-            CONFIG.get("post_script"), response=response, response_time=response_time
+            NORMAL_POST_SCRIPT, response=response, response_time=response_time
         )
-        post_script_errors = [f for f in post_failures if "脚本错误" in f]
+        request_failures = assert_request_log(case.get("assert_requests") or [])
+        post_script_errors = [f for f in post_failures if "脚本错误" in f] + [
+            f for f in retry_failures if "脚本错误" in f
+        ]
         script_errors = pre_script_errors + post_script_errors
-        assertion_failures = list(failures) + [f for f in post_failures if "脚本错误" not in f]
+        assertion_failures = (
+            list(failures)
+            + [f for f in post_failures if "脚本错误" not in f]
+            + [f for f in retry_failures if "脚本错误" not in f]
+            + request_failures
+        )
         phases.append({
             "phase": "assertion",
             "duration_ms": round((time.time() - phase_start) * 1000, 2),
             "assertions": assertions,
             "failures": assertion_failures,
+            "retry_attempts": retry_attempts,
+            "retry_suppressed_by_poll": bool(case.get("poll") and RETRY_SPECS),
+            "request_assertions": request_failures,
+            "request_log": [
+                {"method": item.get("method"), "path": str(item.get("path") or "")[:200],
+                 "status": item.get("status"), "stubbed": bool(item.get("stubbed"))}
+                for item in REQUEST_LOG[:50]
+            ],
         })
         if script_errors:
             # 脚本运行时错误属于测试自身问题（Allure 语义的 broken），不记作断言失败
@@ -2449,6 +2851,12 @@ def execute_case(session, case):
         assertions, env_name, headers,
     )
     detail["poll_attempts"] = poll_attempts
+    detail["retry_attempts"] = retry_attempts
+    detail["request_assertions"] = request_failures
+    detail["auth_checks"] = auth_checks
+    for name in case.get("carry_over") or []:
+        if name in VARIABLES:
+            CARRY_OVER_BAG[name] = deepcopy(VARIABLES[name])
     trace_path, safe_phases = write_trace_attachment(case, phases, final_status)
     detail["trace_path"] = trace_path
     detail["trace_phases"] = safe_phases

@@ -31,6 +31,9 @@ _SOURCE_TEMPLATES = {
 
 # 与 script_sandbox._EXPECT_OPERATORS 保持一致；contains / exists 是语法糖。
 _OPERATORS = ("==", "!=", ">=", "<=", ">", "<", "in", "not in", "contains", "exists")
+# 可对同一响应重复读取的断言来源（对标 Cypress retry-ability 的 query/断言整链）。
+# script / variable 会读写变量池，重跑会放大副作用，因此不允许声明 retry。
+_RETRYABLE_SOURCES = frozenset({"status", "header", "body", "jq", "time", "schema", "snapshot"})
 _MAX_RULES = 50
 _MAX_EXTRACTORS = 50
 _MAX_EXPRESSION = 500
@@ -83,6 +86,28 @@ def _safe_arg(value: Any) -> str:
     return json.dumps(text[:_MAX_EXPRESSION], ensure_ascii=False)
 
 
+def _clamp_int(value: Any, default: int, minimum: int, maximum: int) -> int:
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return default
+    return max(minimum, min(maximum, number))
+
+
+def _normalize_retry(raw: Any, source: str, label: str) -> Dict[str, int]:
+    """声明式断言重试：仅幂等读取型断言可用，间隔/次数硬钳制。"""
+    if raw in (None, "", False):
+        return {}
+    if source not in _RETRYABLE_SOURCES:
+        raise script_sandbox.ScriptValidationError(f"{label}：{source} 来源不可声明 retry（仅幂等读取型断言支持）")
+    if not isinstance(raw, dict):
+        raise script_sandbox.ScriptValidationError(f"{label}：retry 必须是对象")
+    return {
+        "max_attempts": _clamp_int(raw.get("max_attempts", 3), 3, 2, 10),
+        "interval_ms": _clamp_int(raw.get("interval_ms", 200), 200, 50, 2000),
+    }
+
+
 def _normalize_rules(raw: Any) -> List[Dict[str, Any]]:
     if raw is None:
         return []
@@ -96,6 +121,7 @@ def _normalize_rules(raw: Any) -> List[Dict[str, Any]]:
             raise script_sandbox.ScriptValidationError(f"第 {index} 条断言规则必须是对象")
         rule = dict(item)
         source = str(rule.get("source") or "").strip()
+        retry_config = _normalize_retry(rule.get("retry"), source, f"第 {index} 条断言")
         if source not in set(_SOURCE_TEMPLATES) | {"script", "schema", "snapshot"}:
             raise script_sandbox.ScriptValidationError(
                 f"第 {index} 条断言来源非法: {source[:40]}"
@@ -131,6 +157,7 @@ def _normalize_rules(raw: Any) -> List[Dict[str, Any]]:
                 "operator": "==",
                 "expected": "",
                 "schema": raw_schema,
+                "retry": retry_config,
                 "description": str(rule.get("description") or "").strip()[:200],
             })
             continue
@@ -166,6 +193,7 @@ def _normalize_rules(raw: Any) -> List[Dict[str, Any]]:
                 "expected": "",
                 "snapshot": raw_snapshot,
                 "ignore": ignore,
+                "retry": retry_config,
                 "description": str(rule.get("description") or "").strip()[:200],
             })
             continue
@@ -190,6 +218,7 @@ def _normalize_rules(raw: Any) -> List[Dict[str, Any]]:
             "expression": expression[:_MAX_EXPRESSION],
             "operator": operator,
             "expected": rule.get("expected"),
+            "retry": retry_config,
             "description": str(rule.get("description") or "").strip()[:200],
         })
     return rules
@@ -364,6 +393,12 @@ def compile_assertion_rules(
         description = item.get("description")
         if description:
             line = f"# {description}\n" + line
+        retry_config = item.get("retry") or {}
+        if retry_config:
+            # 运行时把这条标记连同下一行断言拆成独立重试单元；注释不影响 DSL 校验。
+            line = "# @retry:%d,%d\n" % (
+                retry_config["max_attempts"], retry_config["interval_ms"],
+            ) + line
         expect_lines.append(line)
 
     combined = "\n".join(set_lines + expect_lines)
@@ -376,6 +411,11 @@ def compile_assertion_rules(
 def normalize_rules_for_config(raw: Optional[List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
     """规范化断言规则，写进 config / manifest 便于审计与回填 UI。"""
     return _normalize_rules(raw)
+
+
+def normalize_retry_rules_for_config(raw: Optional[List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
+    """只保留声明了 retry 的规则，供生成的运行时脚本核对重试预算。"""
+    return [rule for rule in _normalize_rules(raw) if rule.get("retry")]
 
 
 def collect_schema_store(raw: Optional[List[Dict[str, Any]]]) -> Dict[str, Any]:

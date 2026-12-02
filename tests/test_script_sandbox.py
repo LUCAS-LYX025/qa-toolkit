@@ -110,6 +110,9 @@ def test_generated_script_injects_variables_and_applies_them(tmp_path: Path) -> 
             "path": "/api/{{tenant}}/token",
             "expected_status": 200,
             "expected_response": {},
+            # 状态隔离默认开启：跨用例传值必须显式声明，注入的测试会话也要显式复用。
+            "carry_over": ["token"],
+            "reuse_session": True,
         },
         {
             "name": "带 token 访问",
@@ -118,6 +121,8 @@ def test_generated_script_injects_variables_and_applies_them(tmp_path: Path) -> 
             "headers": {"Authorization": "Bearer {{token}}"},
             "expected_status": 200,
             "expected_response": {},
+            "carry_over": ["token"],
+            "reuse_session": True,
         },
     ]
     files = core.generate_test_cases(
@@ -145,7 +150,7 @@ def test_generated_script_injects_variables_and_applies_them(tmp_path: Path) -> 
     assert len(session.calls) == 2
     # 前置脚本注入的变量、变量池初始值都要替换进 URL。
     assert session.calls[0]["url"] == "https://example.com/api/demo/token"
-    # 后置脚本 set 的 token 跨用例生效，headers 也完成替换。
+    # 显式 carry_over 后，后置脚本 set 的 token 才跨用例生效，headers 也完成替换。
     assert session.calls[1]["url"] == "https://example.com/api/demo/orders"
     assert session.calls[1]["headers"]["Authorization"] == "Bearer abc123"
     assert namespace.VARIABLES["token"] == "abc123"

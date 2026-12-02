@@ -84,6 +84,10 @@ def _build_parser() -> argparse.ArgumentParser:
     bundle.add_argument("results_json", help="run --json-out 产出的结果 JSON 路径")
     bundle.add_argument("--output", default="", help="zip 输出路径（默认与结果 JSON 同目录）")
     bundle.add_argument("--attachments", default="", help="附件目录（默认从结果 JSON 推断）")
+    bundle.add_argument(
+        "--trace-policy", choices=["all", "failed", "none"], default="all",
+        help="附件保留策略：all=全部（默认），failed=仅失败/错误/重试/flaky 用例，none=不打包附件",
+    )
     sub.add_parser("secret-key", help="生成敏感变量加密密钥（Fernet，写入 QA_TOOLKIT_SECRET_KEY）")
     encrypt = sub.add_parser("encrypt", help="加密敏感变量值，输出 enc: 前缀密文")
     encrypt.add_argument("value", nargs="?", default=None, help="明文（省略时从 stdin 读取）")
@@ -298,12 +302,21 @@ def cmd_replay(args: argparse.Namespace) -> int:
 
 
 def cmd_bundle_report(args: argparse.Namespace) -> int:
-    """报告产物化：自包含 zip（HTML + 附件 + JUnit + 结果 JSON）。"""
+    """报告产物化：自包含 zip（HTML + 附件 + JUnit + 结果 JSON）。
+
+    --trace-policy 只影响附件条目：all 全保留（默认），failed 仅保留失败/错误
+    （及重试/flaky）用例的附件，none 不打包附件；HTML/JUnit/JSON 等照常打包。
+    """
     import io
+    import re
     import zipfile
 
     from qa_toolkit.core import api_automation_registry as auto_reg
     from qa_toolkit.paths import REPORTS_DIR
+
+    policy = str(getattr(args, "trace_policy", "all") or "all").lower()
+    if policy not in ("all", "failed", "none"):
+        policy = "all"
 
     results_path = Path(args.results_json)
     if not results_path.exists():
@@ -340,10 +353,79 @@ def cmd_bundle_report(args: argparse.Namespace) -> int:
                     break
         if attach_dir is None:
             attach_dir = REPORTS_DIR / "attachments"
+
+        # 关联附件与用例：优先用 detail 的 trace_path/attachment_path 文件名，
+        # 其次按写附件时的命名规则 {safe_case_id}_{trace|attachment}.json 匹配。
+        details = [d for d in (results.get("test_details") or []) if isinstance(d, dict)]
+
+        def _safe_case_id(value) -> str:
+            # 与 api_test_core.write_trace_attachment/write_attachment 的命名规则一致。
+            return re.sub(r"[^A-Za-z0-9_-]", "_", str(value or ""))[:80]
+
+        def _needs_diagnostics(detail: dict) -> bool:
+            if str(detail.get("status") or "").lower() in ("failed", "error"):
+                return True
+            if detail.get("flaky") or detail.get("is_flaky"):
+                return True
+            if str(detail.get("mark") or "").lower() == "flaky":
+                return True
+            for key in ("retry", "retries", "retry_count", "poll_attempts", "attempts"):
+                try:
+                    if int(detail.get(key) or 0) > 0:
+                        return True
+                except (TypeError, ValueError):
+                    continue
+            return False
+
+        all_case_ids, diagnostic_case_ids = set(), set()
+        all_names, diagnostic_names = set(), set()
+        for detail in details:
+            diagnostic = _needs_diagnostics(detail)
+            case_id = _safe_case_id(detail.get("case_id") or detail.get("test_name") or "")
+            if case_id:
+                all_case_ids.add(case_id)
+                if diagnostic:
+                    diagnostic_case_ids.add(case_id)
+            for key in ("trace_path", "attachment_path"):
+                name = Path(str(detail.get(key) or "")).name
+                if not name:
+                    continue
+                all_names.add(name)
+                if diagnostic:
+                    diagnostic_names.add(name)
+
+        kept = skipped = 0
         if attach_dir.is_dir():
             for file_path in sorted(attach_dir.rglob("*")):
-                if file_path.is_file():
-                    archive.write(file_path, "attachments/" + str(file_path.relative_to(attach_dir)))
+                if not file_path.is_file():
+                    continue
+                if policy == "none":
+                    skipped += 1
+                    continue
+                if policy == "failed":
+                    name = file_path.name
+                    if name in diagnostic_names:
+                        keep = True
+                    elif name in all_names:
+                        keep = False
+                    else:
+                        match = re.match(r"^(.+?)_(trace|attachment)\.json$", name)
+                        if match:
+                            case_id = match.group(1)
+                            if case_id in diagnostic_case_ids:
+                                keep = True
+                            elif case_id in all_case_ids:
+                                keep = False
+                            else:
+                                keep = True  # 无法关联 → 保守保留，避免丢诊断材料
+                        else:
+                            keep = True  # 非标准命名 → 无法关联 → 保守保留
+                    if not keep:
+                        skipped += 1
+                        continue
+                archive.write(file_path, "attachments/" + str(file_path.relative_to(attach_dir)))
+                kept += 1
+        print(f"📎 附件保留策略: {policy}（保留 {kept} 个，跳过 {skipped} 个）")
 
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_bytes(buffer.getvalue())
