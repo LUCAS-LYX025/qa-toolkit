@@ -307,7 +307,7 @@
 
 **决策**：把架构审视报告第二节第 5 项与第五节「剩余工程项」一次性收口，四件事一起做。
 
-1. **依赖漏洞系统化处理**。GitHub 上 26 条 Dependabot 告警全部是 2026-11-30 的旧快照，`manifest` 都指向合并前的单文件 `requirements.txt`；其中 `mysql-connector-python` / `tqdm` 对应的包已在第 37 节删除，GitHub 重新扫描后自动关闭。其余 8 个包升到各自告警的最高 patched 版本：`requests==2.33.0`、`urllib3==2.8.0`、`cryptography==48.0.1`、`pycryptodome==3.19.1`、`streamlit==1.54.0`、`pyarrow==23.0.1`、`pymysql==1.1.1`、`pytest==9.0.3`。四处声明（`requirements-core.txt` / `requirements-ui.txt` / `requirements.txt` / `pyproject.toml` 的 dependencies + ui + dev）保持一致，并由 `SECURITY_VERSION_FLOORS` 回归锁防止降级。新增 `.github/dependabot.yml`（pip + github-actions，每周一组 PR），把「靠人工翻 alerts」变成持续机制。
+1. **依赖漏洞系统化处理**。GitHub 上 26 条 Dependabot 告警全部是 2026-11-30 的旧快照，`manifest` 都指向合并前的单文件 `requirements.txt`；其中 `mysql-connector-python` / `tqdm` 对应的包已在第 37 节删除，GitHub 重新扫描后自动关闭。其余 8 个包升到各自告警的最高 patched 版本：`requests==2.33.0`、`urllib3==2.8.0`、`pycryptodome==3.19.1`、`streamlit==1.54.0`、`pyarrow==23.0.1`、`pymysql==1.1.1`、`pytest==9.0.3`（`cryptography` 后由 dependabot 升到 50.0.0，见第 39 节）。四处声明（`requirements-core.txt` / `requirements-ui.txt` / `requirements.txt` / `pyproject.toml` 的 dependencies + ui + dev）保持一致，并由 `SECURITY_VERSION_FLOORS` 回归锁防止降级。新增 `.github/dependabot.yml`（pip + github-actions，每周一组 PR），把「靠人工翻 alerts」变成持续机制。
 2. **CodeQL 对 TS `innerHTML` 的 triage**。核查结论是**该告警从未真实存在**：`javascript-typescript` 分析确实运行过（合并提交上 `results_count=0`），全量 17 条 code-scanning 告警全是 `py/*` 且已 fixed / dismissed。`viewer.ts` 的 `innerHTML` 拼装的是经 `escapeHtml()` 转义的片段，链接经 `safeUrl()` 只放行 http(s)，内联 JSON 另由 `_json_for_html()` 防 `</script>` 提前闭合。因此不补 `security-extended` 抑制例外（无告警可抑制），改为把防护变成**构建期可验证约束**：`build.mjs` 新增 `assertNoUnsafeMarkup()`，用最小 DOM stub 真实执行渲染函数喂恶意 payload，破坏转义即构建失败（已做负向验证：把 `escapeHtml` 改成直通后构建确实报错）。另加 `.github/codeql/codeql-config.yml` 排除生成的查看器 HTML，并用回归测试锁住产物里的防护函数。
 3. **Dockerfile 本地构建验证 + 真 bug 修复**。启动本机 Docker daemon 后第一次真正构建 #516 的 Dockerfile，发现非 root 运行时 `import qa_toolkit.paths` 抛 `PermissionError`：`pip install .` 后 `PROJECT_ROOT` 指向只读的 `/usr/local/lib/python3.12`，而 `paths.py` 在 import 阶段就 `mkdir`。后果是 `api_test_core` 无法导入，镜像里 `run` / `replay` / `bundle-report` 实际全跑不了（`--help` 因延迟导入才侥幸正常）。修复：`QA_TOOLKIT_ROOT` 环境变量让运行时数据落到可写的 `/app`，`ensure_directories()` 对只读文件系统容错、不再阻断导入；保留 `monkeypatch.setattr` 兼容性（目录列表改为按名字动态取 `globals()`）。
 4. **容器多阶段与 GHCR 缓存隔离**。`Dockerfile` 拆成 `base` → `deps-core` → `deps-ui` → `cli` / `ui`：`cli` 不装 apt、不带 assets，实测 321 MB；`ui` 是最后一个 stage（默认 target），保留 OCR、字体与作者头像所需图片，1.45 GB（旧单target 基线 1.64 GB）。所有 `COPY --chown=app:app` 替代旧版 `chown -R app:app /app` 产生的 107 MB 独立层；`.dockerignore` 排除 12 MB 演示截图与 macOS 版 tesseract 二进制。`publish-ghcr.yml` 用 matrix 分别构建两个 target，`cli` 镜像加 `-cli` 后缀不抢占 `latest`，并按 `scope=${{ matrix.target }}` 隔离 GHA 缓存——两个 target 依赖层差异大，共用 scope 会互相覆盖。修正审视报告初版「`mode=max` 缓存分层仍未做」的不准确表述：workflow 早在 PR #504 就带 `cache-from/to: type=gha,mode=max`，真正缺的是按 target 分 scope。
@@ -315,3 +315,27 @@
 **为什么**：这四项里只有「本地构建验证」挖出的权限 bug 影响真实功能，其余三项的前提都需要先核查再动手——CodeQL 告警不存在，26 条告警是旧快照，GHCR 缓存早已存在。若照单全收地「消除告警 / 加缓存 / 删 assets」，会做出三处无收益改动并漏掉真正让容器 CLI 不可用的缺陷。**先验证前提，再决定改什么**，比按清单打勾更重要。
 
 **取舍**：`assets/fonts/PingFang.ttc`（74 MB）保留在 `ui` target——审视报告初版称「报告生成要用中文字体」并不准确（PDF 报告用的是 reportlab 内置 `UnicodeCIDFont("STSong-Light")`），真正读它的是图片水印工具，且有系统字体回退链；但删掉会让水印在干净容器里退化，收益不抵风险，因此只把截图与 macOS 二进制排除。`cli` target 完全不带 assets 是安全的，因为接口自动化执行链不引用 `FONTS_DIR` / `IMAGES_DIR`。不引入 BuildKit 多平台交叉编译（QEMU 会显著拖慢 CI）、不改 `pyproject.toml` 的 `version`（发版另行决定）。本地构建验证：两个 target 均构建成功，CLI 六子命令全部 OK、非 root 可写 `/app/workspace`，UI 健康检查返回 200。回归锁在 `tests/test_engineering_baseline.py` 与 `tests/test_viewer_xss_hardening.py`。
+
+## 39. 回归锁不能挡住正常升级：cryptography 50 那次误报
+
+**决策**：把 `test_pyproject_extras_match_security_floors` 从「pyproject 必须恰好等于 `SECURITY_VERSION_FLOORS` 里的版本」改成「pyproject 与 requirements 同版本，且都不低于下限」。
+
+**背景**：dependabot 按配置提了 `cryptography 48.0.1 → 50.0.0` 的 PR，`requirements-core.txt` 和 `pyproject.toml` 都改了，两边一致，逻辑上完全正确。但 `Tests` workflow 红了：
+
+```
+AssertionError: pyproject.toml 里 cryptography 未同步到 48.0.1
+FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_floors
+```
+
+**为什么**：那条测试断言的是「pyproject 里必须出现 `"cryptography==48.0.1"` 这个字符串」，而 48.0.1 正是 `SECURITY_VERSION_FLOORS` 的值。设计意图是「四处声明保持一致」，实现却成了「必须等于安全下限」——于是**升到更高版本反而失败**，把下限当成了上限。这是测试语义写错，不是 50.0.0 的兼容性问题：本地装 50.0.0 跑全量，935 passed。
+
+**改法**：
+
+- 新增 `_pyproject_versions()`，解析 `pyproject.toml` 里所有 `pkg==x.y.z` 声明。
+- 断言拆成两条：`pyproject[name] >= SECURITY_VERSION_FLOORS[name]`（不低于下限）与 `pyproject[name] == declared[name]`（与 requirements 同版本）。
+- 下限常量不动——`cryptography` 的安全下限仍是 48.0.1，50.0.0 只是当前选用版本，两者语义分开。
+
+**取舍**：`SECURITY_VERSION_FLOORS` 表达「最低安全要求」，requirements / pyproject 表达「当前使用版本」。混成同一个数会导致「一升级就失败」，也削弱了 compatibility 检查本身的意义。改完做了负向验证：把 `pyproject.toml` 单独改回 48.0.1，两条测试都按预期报错（另一条是既有的四处声明一致性检查），说明锁没有退化成「永远通过」。
+
+**验证**：`cryptography==50.0.0` 下全量 935 passed；负向验证 2 failed / 16 passed。
+

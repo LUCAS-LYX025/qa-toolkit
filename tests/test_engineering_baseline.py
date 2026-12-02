@@ -227,12 +227,39 @@ def test_dependencies_meet_security_version_floors():
         )
 
 
-def test_pyproject_extras_match_security_floors():
-    """pyproject 的 dependencies / ui / dev 也必须与三层清单同一个版本。"""
-    text = _read("pyproject.toml")
+def _pyproject_versions():
+    """从 pyproject.toml 的 dependencies / optional-dependencies 收集所有 `pkg==x.y.z`。"""
+    versions = {}
+    for match in re.finditer(r'"([A-Za-z0-9][A-Za-z0-9_.-]*)==([0-9][^"]*)"', _read("pyproject.toml")):
+        name = match.group(1).strip().lower().replace("_", "-")
+        versions[name] = tuple(int(part) for part in match.group(2).split(".") if part.isdigit())
+    return versions
+
+
+def test_pyproject_matches_requirements_and_security_floors():
+    """pyproject 与三层 requirements 必须同版本，且都不低于安全下限。
+
+    这里**不要求「恰好等于下限」**：dependabot 把包升到更高版本是好事，
+    只要 requirements 和 pyproject 一起升就行。真正要抓的是两种失误——
+    只更新了一边导致两处版本打架，以及降回带漏洞的旧版本。
+    """
+    declared = _declared_versions()
+    pyproject = _pyproject_versions()
+
     for name, floor in SECURITY_VERSION_FLOORS.items():
-        assert f'"{name}=={".".join(map(str, floor))}"' in text, (
-            f"pyproject.toml 里 {name} 未同步到 {'.'.join(map(str, floor))}"
+        floor_text = ".".join(map(str, floor))
+        assert name in pyproject, f"pyproject.toml 缺少 {name} 的版本声明"
+        py_text = ".".join(map(str, pyproject[name]))
+        assert pyproject[name] >= floor, (
+            f"pyproject.toml 里 {name}=={py_text} 低于安全下限 {floor_text}，"
+            f"会重新引入已修复的漏洞"
+        )
+
+        assert name in declared, f"{name} 未在任何 requirements 中锁定版本"
+        declared_text = ".".join(map(str, declared[name]))
+        assert pyproject[name] == declared[name], (
+            f"{name} 版本不一致：pyproject={py_text} vs requirements={declared_text}"
+            f"——dependabot 的 PR 或手改只更新了一边"
         )
 
 
