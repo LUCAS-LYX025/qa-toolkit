@@ -42,7 +42,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.50.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-866%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-882%20passed-blue)](#tests)
 [![license](https://img.shields.io/badge/license-contact%20author-lightgrey)](#license-and-acknowledgements)
 
 </div>
@@ -227,7 +227,7 @@ Switch tools from the sidebar. Every tool page has its own docs and run history.
 | 📑 Test case generator | Turn requirement text or screenshots into a case draft, OCR + multiple models; requirement-case traceability matrix, coverage gaps, change diff, six test design methods | Excel, CSV, Markdown, JSON |
 | 📊 Defect performance analysis | Defect turnaround and SLA stats, with ZenTao / JIRA / TAPD / Yunxiao | CSV |
 | 🔧 API dev tools | Spec standardization, version diff, Mock and debug code (7 languages), assertion templates | JSON, Markdown, scripts |
-| 🤖 API automation | Generate and run scripts from specs or pasted curl, three-scope variables + pre/post scripts for dependent requests, structured assertion/extraction selectors, reusable collections, JUnit XML export, failure categories + regression/flaky + history trends, JSON Schema contract assertions, jq-style queries, Git-friendly YAML collections, CSV data-driven runs, per-case controls, response snapshots, CLI/webhook notifications | Scripts + HTML / JUnit / CSV report |
+| 🤖 API automation | Generate and run scripts from specs or pasted curl, three-scope variables + pre/post scripts for dependent requests, structured assertion/extraction selectors, reusable collections, JUnit XML export, failure categories + regression/flaky + history trends, JSON Schema contract assertions, jq-style queries, Git-friendly YAML collections, CSV data-driven runs, per-case controls, response snapshots, polling assertions + execution traces, tag filtering and environment matrix, HAR replay, CLI/webhook notifications | Scripts + HTML / JUnit / CSV report |
 | 🚀 API performance | Lightweight load testing, sequential APIs, CSV params, transaction aggregation, P50/P90/P95/P99 percentiles | HTML, JSON, CSV |
 | 🛡️ API security | API baseline, APK/IPA/APPX static scan, web scan, Nuclei templates | Markdown, JSON, CSV, PDF |
 | 📜 Log analysis | Level stats, status code / IP / endpoint distribution, anomaly insights | Stats tables, CSV |
@@ -324,6 +324,9 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Response snapshot regression (example as baseline) | — | ◐ | — | ✓ |
 | Random data / OTP and encrypted secret variables | — | ◐ | — | ✓ |
 | Post-run webhook notifications (WeCom/DingTalk/Feishu) | — | ◐ | — | ✓ |
+| Polling assertions and per-phase execution traces | — | ◐ | — | ✓ |
+| Tag filtering / environment matrix / HAR replay | — | ◐ | — | ✓ |
+| Self-contained report zip (HTML + attachments + JUnit) | — | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -343,6 +346,7 @@ If you use or have heard of these projects, this table shows how QA Toolkit rela
 | [Allure Report](https://github.com/allure-framework/allure2) | Multi-language test report engine | Mid (adapters required) | Test result insight and reporting | Failure categories, failed/broken attribution, history trends and regression/flaky marks, link templates were adopted in reports and sign-off |
 | [Bruno](https://github.com/usebruno/bruno) | Open-source API client (Postman alternative) | Low-Mid | Everyday API calls, Git-based collection collaboration | "Collections as plain-text folders", JSON Schema contract assertions, CSV data-driven runs and the CLI approach were adopted in API automation |
 | [Cometa](https://github.com/cometa-rocks/cometa) | Enterprise test platform (BDD + multi-engine + AI) | High (Docker/K8s) | Team-scale Web/API/mobile automation | jq-style unified queries, step-level controls, random data into variables, and response snapshot regression were adopted (platform shell excluded) |
+| [Playwright](https://github.com/microsoft/playwright) | Cross-browser E2E test framework | Mid (Node + browser binaries) | Web UI automation and E2E suites | Polling assertions, execution traces, tag filtering, environment matrix, HAR replay and self-contained reports were adopted (no browser engine) |
 | **QA Toolkit** | Local toolbox for test engineers | Low (pip / Docker) | Producing complete deliverables for individuals or small teams | — |
 
 **How to choose:**
@@ -353,6 +357,7 @@ If you use or have heard of these projects, this table shows how QA Toolkit rela
 - Only need AI-drafted test cases → ai_test_agent works directly
 - Want a local open-source alternative to Postman (mostly API calls) → Bruno is the better fit
 - Need a team-level Web/mobile BDD platform with visual AI steps → Cometa is the better fit (if you can handle Docker/K8s)
+- Writing Web UI end-to-end tests → Playwright is the right tool (we don't ship a browser engine)
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
 
 We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.
@@ -480,6 +485,7 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 | ✅ Shipped | Allure inspired: failure categories, history trends, regression/flaky marks, link templates |
 | ✅ Shipped | Bruno inspired: JSON Schema contract assertions, YAML collection export, CSV data-driven runs, CLI |
 | ✅ Shipped | Cometa inspired: jq-style queries, per-case controls, random data into variables, response snapshots, webhook notifications, encrypted variables |
+| ✅ Shipped | Playwright inspired: polling assertions, execution traces, tag filtering, environment matrix, HAR replay, report zip, xfail |
 | In progress | Browser regression coverage for more tool pages |
 | Planned | More languages and tools (requests welcome in Issues) |
 
@@ -502,7 +508,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (866 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (882 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |

@@ -1,0 +1,29 @@
+# AI 测试规划 agent（对标 Playwright 官方 planner agent）
+# 目标：先产出可审查的覆盖计划（Markdown），再据此生成用例，避免一次性生成黑盒。
+# 占位符：{requirement} 需求文本 / {context} 补充上下文（接口文档/字段说明）
+version: 1
+templates:
+  zh: |-
+    你是一名资深测试规划师。请基于下面的需求，产出一份**可审查的测试覆盖计划**，不要直接写测试用例。
+    需求：
+    {requirement}
+    补充上下文：
+    {context}
+
+    输出要求：
+    1. 用 Markdown 分节：## 范围 / ## 风险点 / ## 覆盖清单 / ## 不测项。
+    2. 覆盖清单用有序列表，每条格式：`1.1 场景名 — 关键校验点 — 优先级(高/中/低)`。
+    3. 覆盖正常流、异常流、边界值、权限/状态场景；明确写出「不测项」及理由。
+    4. 只输出计划本身，不要解释你的思路，不要包裹代码块。
+  en: |-
+    You are a senior test planner. Based on the requirement below, produce a **reviewable test coverage plan**. Do not write test cases yet.
+    Requirement:
+    {requirement}
+    Additional context:
+    {context}
+
+    Output requirements:
+    1. Markdown sections: ## Scope / ## Risks / ## Coverage checklist / ## Out of scope.
+    2. Checklist items use the form `1.1 Scenario name - key assertion - priority (High/Medium/Low)`.
+    3. Cover happy path, error paths, boundaries, permissions/state transitions; state what is out of scope and why.
+    4. Output the plan only, no reasoning, no code fences.

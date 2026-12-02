@@ -473,6 +473,10 @@ if __name__ == '__main__':
 | 随机数据与敏感变量 | DSL 白名单新增 `fake()` / `fake_regex()` / `totp()`；`secret_` + `enc:` 密文注入前解密、报告里遮盖 |
 | 执行流控制 | `stop_on_failure`：失败后跳过剩余用例（requests_script 模式） |
 | 完成后通知 | 填 webhook 即可把结果摘要 POST 到企微/钉钉/飞书或自定义接收端，发送失败静默 |
+| 轮询断言 | 用例级 `poll` 显式开启：条件未满足时按间隔重发请求直到成立/超时；间隔、次数、超时均有上限 |
+| 执行过程留痕 | 每例落 `*_trace.json`，按 setup/request/assertion/teardown 分阶段记录耗时、摘要与断言结果，报告内展开 |
+| 标签与环境矩阵 | `tags` 支持 `@tag`；CLI `-g/-G` 按标签或正则筛选，`--envs` 逐环境执行并按环境汇总 |
+| HAR 回放 / 报告 zip | `replay` 按录制顺序重放并以响应做基线；`bundle-report` 把 HTML+附件+JUnit+JSON 打成自包含 zip |
 | 测试数据管理 | 支持 Excel、JSON 格式接口文档 |
 | 快速测试数据 | 内置 JSONPlaceholder 和 ReqRes 公共测试接口 |
 
@@ -667,7 +671,7 @@ Schema 本体走 `config.assertion_schemas` 随生成配置下发（不塞进脚
 
 ### 用例级控制与条件跳过
 
-接口清单每条用例可选填四个字段（从 JSON/YAML 集合导入或生成前编辑）：
+接口清单每条用例可选填以下字段（从 JSON/YAML 集合导入或生成前编辑）：
 
 | 字段 | 作用 |
 | --- | --- |
@@ -675,8 +679,28 @@ Schema 本体走 `config.assertion_schemas` 随生成配置下发（不塞进脚
 | `continue_on_failure: true` | 该用例失败后不阻断后续用例（与全局 `stop_on_failure` 配合：只有非例外失败才阻断） |
 | `timeout: 7` | 单用例超时秒数（1-300），覆盖全局 timeout |
 | `skip_if: "flag == 'yes'"` | 运行期条件跳过，表达式走同一套受限 DSL 校验；命中后记为 `skipped` |
+| `tags: ["@smoke"]` | 用例标签，CLI 用 `-g @smoke` 筛选（也支持正则） |
+| `xfail: true` | 预期失败：该用例失败/错误时归为 `skipped` 并在报告标注，不当作回归 |
+| `poll: {...}` | 轮询断言（见下），显式配置才启用 |
 
 `skip_if` 能读到变量池里的变量和白名单函数（比如 `jq_query(response_body, ".code") == 0`），写错表达式在生成阶段就会失败。
+
+**轮询断言**（对标 Playwright web-first assertions）用于「提交后等结果」的异步接口：
+
+```json
+{
+  "path": "/api/jobs",
+  "method": "POST",
+  "poll": {
+    "expression": "jq_query(response_body, '.status') == 'done'",
+    "interval_ms": 500,
+    "max_attempts": 10,
+    "timeout_ms": 10000
+  }
+}
+```
+
+条件未满足时按间隔重发请求，直到成立、超时或次数用尽；最终断言仍由原有断言链执行，所以轮询成功但断言失败依然会被正确报告。表达式走受限 DSL 校验，间隔 100-5000ms、次数 1-30、超时 1-60s 均会钳制。默认不开启，保持「一次请求一次断言」的确定性。
 
 ### 随机数据与敏感变量
 
@@ -718,6 +742,33 @@ python -m qa_toolkit.cli run collection.yaml --base-url https://dev.example.com 
 ```
 
 退出码：全过 0 / 有失败 1 / 参数或环境问题 2。集合支持 JSON、YAML 与集合目录 ZIP。
+
+**按标签筛选**（对标 Playwright `--grep`）：接口清单里填 `tags`（数组或逗号串，支持 `@tag`），命令行按标签或正则挑选用例：
+
+```bash
+python -m qa_toolkit.cli run collection.yaml -g @smoke        # 只跑冒烟用例
+python -m qa_toolkit.cli run collection.yaml -g "登录"         # 名称/路径正则匹配
+python -m qa_toolkit.cli run collection.yaml -G @slow          # 排除慢用例
+```
+
+**环境矩阵**（对标 Playwright projects）：同一集合逐环境执行，结果按环境分组汇总：
+
+```bash
+python -m qa_toolkit.cli run collection.yaml --env-config env.json --envs dev,staging --junit matrix.xml
+```
+
+**HAR 回放**：浏览器导出的 HAR 按录制顺序重放，录制响应作为断言基线（接口清单里的 `expected_response`）：
+
+```bash
+python -m qa_toolkit.cli replay captured.har --base-url https://dev.example.com --strict-body
+```
+
+**自包含报告**：把 run 的结果 JSON、HTML 报告、附件与 JUnit 打成一个 zip 供 CI 归档：
+
+```bash
+python -m qa_toolkit.cli run collection.yaml --json-out results.json --junit out.xml
+python -m qa_toolkit.cli bundle-report results.json --output report.zip
+```
 
 **定时执行**：不自建调度器，把 CLI 挂到系统 cron 即可（Cometa 的「调度即 HTTP 调用」在本地工具场景的等价做法）：
 

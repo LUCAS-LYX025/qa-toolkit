@@ -923,6 +923,14 @@ class EnhancedReportGenerator:
         lines.append(f"测试状态: {detail.get('status', 'unknown')}")
         lines.append(f"响应时间: {self._coerce_response_time(detail.get('response_time', 0)):.2f}秒")
         lines.append(f"状态码: {detail.get('status_code', 'N/A')}")
+        if detail.get("environment"):
+            lines.append(f"执行环境: {detail.get('environment')}")
+        if detail.get("tags"):
+            lines.append("标签: " + ", ".join("@" + str(t) for t in detail.get("tags", [])))
+        if detail.get("xfail"):
+            lines.append("预期失败（xfail）")
+        if detail.get("poll_attempts"):
+            lines.append(f"轮询次数: {detail.get('poll_attempts')}")
         if detail.get("docs"):
             lines.append("")
             lines.append("=== 接口文档 ===")
@@ -972,6 +980,24 @@ class EnhancedReportGenerator:
                 lines.append(f"{status_icon} {assertion.get('description', '未知断言')}")
                 if not assertion.get('passed') and assertion.get('message'):
                     lines.append(f"   错误: {assertion['message']}")
+
+        # 执行过程留痕（接口版 Trace）：按 setup/request/assertion/teardown 展开。
+        phases = detail.get('trace_phases') or []
+        if phases:
+            lines.append("")
+            lines.append("=== 执行过程（Trace） ===")
+            for phase in phases:
+                if not isinstance(phase, dict):
+                    continue
+                lines.append(
+                    f"[{phase.get('phase', '?')}] {phase.get('duration_ms', 0)}ms — "
+                    f"{str(phase.get('summary', ''))[:200]}"
+                )
+                for assertion in phase.get('assertions') or []:
+                    icon = "✅" if assertion.get('passed') else "❌"
+                    lines.append(f"   {icon} {assertion.get('description', '断言')}")
+            if detail.get('trace_path'):
+                lines.append(f"完整 Trace: {detail['trace_path']}")
 
         return '\n'.join(lines)
 
