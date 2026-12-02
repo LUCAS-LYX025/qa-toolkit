@@ -88,6 +88,13 @@ def _build_parser() -> argparse.ArgumentParser:
         "--trace-policy", choices=["all", "failed", "none"], default="all",
         help="附件保留策略：all=全部（默认），failed=仅失败/错误/重试/flaky 用例，none=不打包附件",
     )
+    viewer = sub.add_parser(
+        "report-viewer",
+        help="生成单文件交互式报告查看器（TypeScript 前端，数据与 trace 内联，离线可用）",
+    )
+    viewer.add_argument("results_json", help="run --json-out 产出的结果 JSON 路径")
+    viewer.add_argument("--output", default="", help="HTML 输出路径（默认与结果 JSON 同目录）")
+    viewer.add_argument("--attachments", default="", help="trace 附件目录（可选，内联进 HTML）")
     sub.add_parser("secret-key", help="生成敏感变量加密密钥（Fernet，写入 QA_TOOLKIT_SECRET_KEY）")
     encrypt = sub.add_parser("encrypt", help="加密敏感变量值，输出 enc: 前缀密文")
     encrypt.add_argument("value", nargs="?", default=None, help="明文（省略时从 stdin 读取）")
@@ -301,6 +308,30 @@ def cmd_replay(args: argparse.Namespace) -> int:
     return 0 if failed == 0 and errors == 0 and total > 0 else 1
 
 
+def cmd_report_viewer(args: argparse.Namespace) -> int:
+    """把结果 JSON 装配成单文件交互式 HTML（渲染逻辑在 TypeScript 前端）。"""
+    from qa_toolkit.reporting import report_viewer
+
+    results_path = Path(args.results_json)
+    if not results_path.exists():
+        print(f"❌ 结果 JSON 不存在: {results_path}", file=sys.stderr)
+        return 2
+    try:
+        results = json.loads(results_path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, OSError) as exc:
+        print(f"❌ 结果 JSON 无效: {exc}", file=sys.stderr)
+        return 2
+
+    output = Path(args.output) if args.output else results_path.with_name("report_viewer.html")
+    attach_dir = args.attachments or None
+    written = report_viewer.write_viewer_html(output, results, attachment_dir=attach_dir)
+    if not written:
+        print("❌ 查看器模板缺失，无法生成（请检查 reporting/viewer/report_viewer.html）", file=sys.stderr)
+        return 2
+    print(f"🖥 交互式报告查看器: {written} ({Path(written).stat().st_size} bytes，离线可用)")
+    return 0
+
+
 def cmd_bundle_report(args: argparse.Namespace) -> int:
     """报告产物化：自包含 zip（HTML + 附件 + JUnit + 结果 JSON）。
 
@@ -425,6 +456,23 @@ def cmd_bundle_report(args: argparse.Namespace) -> int:
                         continue
                 archive.write(file_path, "attachments/" + str(file_path.relative_to(attach_dir)))
                 kept += 1
+        # 交互式查看器：单文件 HTML，结果与 trace 全部内联，双击即开、无需服务端。
+        # 顺带补上「zip 里没有 HTML 报告」的实现偏差：旧 html exporter 依赖 html_bytes，
+        # 这里只传 test_results 时会被跳过（见 DESIGN 第 31 节）。
+        from qa_toolkit.reporting import report_viewer as _viewer
+        traces = _viewer.load_trace_files(attach_dir)
+        if policy == "none":
+            traces = []
+        elif policy == "failed":
+            traces = [
+                t for t in traces
+                if not t.get("case_id")
+                or _safe_case_id(t.get("case_id")) in diagnostic_case_ids
+            ]
+        viewer_html = _viewer.render_viewer_html(results, traces=traces)
+        if viewer_html:
+            archive.writestr("report_viewer.html", viewer_html)
+            print(f"🖥 交互式查看器: report_viewer.html（内联 {len(traces)} 份 trace）")
         print(f"📎 附件保留策略: {policy}（保留 {kept} 个，跳过 {skipped} 个）")
 
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -467,6 +515,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_replay(args)
     if args.command == "bundle-report":
         return cmd_bundle_report(args)
+    if args.command == "report-viewer":
+        return cmd_report_viewer(args)
     if args.command == "secret-key":
         return cmd_secret_key(args)
     if args.command == "encrypt":

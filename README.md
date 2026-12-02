@@ -42,7 +42,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-899%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-906%20passed-blue)](#测试)
 [![license](https://img.shields.io/badge/license-联系作者-lightgrey)](#许可与致谢)
 
 </div>
@@ -331,6 +331,7 @@ register_workflow(WorkflowSpec(
 | 断言级可重试（只重发幂等读取） | — | ◐ | — | ✓ |
 | 请求级断言 / 响应夹具 stub | — | ◐ | — | ✓ |
 | 失败修复建议链接与附件保留策略 | — | ◐ | — | ✓ |
+| 交互式报告查看器（单文件 HTML，离线可用） | — | ◐ | — | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -492,6 +493,7 @@ flowchart TB
 | ✅ 已完成 | 对标 Cometa：jq 统一查询、用例级控制、随机数据入变量、响应快照、webhook 通知、敏感变量加密 |
 | ✅ 已完成 | 对标 Playwright：轮询断言、执行过程留痕、标签筛选、环境矩阵、HAR 回放、报告 zip、xfail |
 | ✅ 已完成 | 对标 Cypress：用例级状态隔离、断言级可重试、请求级断言、响应夹具/stub、认证态自愈、修复建议链接、附件保留策略 |
+| ✅ 已完成 | TypeScript 交互式报告查看器（单文件离线）、`report-viewer` 子命令、架构审视与语言选型判断 |
 | 进行中 | 更多工具页的浏览器回归覆盖 |
 | 计划中 | 更多语言与工具（欢迎在 Issues 提需求） |
 
@@ -514,7 +516,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（899 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（906 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
