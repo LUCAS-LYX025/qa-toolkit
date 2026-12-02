@@ -151,7 +151,7 @@
 
 ## 19. 调度 / 执行 / 报告三层边界
 
-**决策**：`TaskRunCenter` 只负责调度与审计（提交、状态、日志、验收、签字），`api_test_core` 生成并执行测试脚本，`report_generator` / `api_automation_registry` 负责报告与导出。三层之间只通过数据字典传递，不互相调用内部函数。`failure_categories.py` / `run_history.py` 是横切工具模块（纯函数与纯文件 IO），被执行层（结果归类、历史落盘）和报告层（分组渲染、趋势）共同消费，不算跨层调用。
+**决策**：`TaskRunCenter` 只负责调度与审计（提交、状态、日志、验收、签字），`api_test_core` 生成并执行测试脚本，`report_generator` / `api_automation_registry` 负责报告与导出。三层之间只通过数据字典传递，不互相调用内部函数。`failure_categories.py` / `run_history.py` / `notification.py` 是横切工具模块（前两者为纯函数与纯文件 IO，notification 只做单次出站 POST 且失败静默），被执行层（结果归类、历史落盘、完成通知）和报告层（分组渲染、趋势）共同消费，不算跨层调用。
 
 **为什么**：MeterSphere 把 Task Runner 和 Result Hub 拆成独立组件，用 Kafka 承接结果——这是分布式平台的做法。我们不需要拆进程，但在代码层面保持同样的边界：调度层不该知道 pytest 怎么跑，执行层不该知道报告长什么样。
 

@@ -322,6 +322,8 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | jq-style unified queries (assert/extract) | — | ◐ | — | ✓ |
 | Per-case toggle / continue-on-failure / skip_if | — | ◐ | — | ✓ |
 | Response snapshot regression (example as baseline) | — | ◐ | — | ✓ |
+| Random data / OTP and encrypted secret variables | — | ◐ | — | ✓ |
+| Post-run webhook notifications (WeCom/DingTalk/Feishu) | — | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -349,6 +351,8 @@ If you use or have heard of these projects, this table shows how QA Toolkit rela
 - Already have a test framework and just want a polished shareable report → Allure Report with its adapters
 - Team collaboration with platform-grade case libraries / reviews / defect flows → MeterSphere is a mature choice
 - Only need AI-drafted test cases → ai_test_agent works directly
+- Want a local open-source alternative to Postman (mostly API calls) → Bruno is the better fit
+- Need a team-level Web/mobile BDD platform with visual AI steps → Cometa is the better fit (if you can handle Docker/K8s)
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
 
 We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.

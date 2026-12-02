@@ -452,7 +452,7 @@ if __name__ == '__main__':
 | 测试用例管理 | 基于 pytest/unittest 框架，支持参数化测试 |
 | 断言验证机制 | 状态码断言、响应时间断言、响应内容断言 |
 | 变量池 + 前后置脚本 | 前置 `set` 写变量、后置 `set` / `expect` 取响应值并断言；请求里的 `{{name}}` 自动替换，打通「登录取 token → 带 token 调接口」依赖链 |
-| 结构化断言与提取 | Step 3 用 JSON 配置七类断言（status/header/body/time/variable/script/schema）与两种提取（json_path/regex），编译成受限 DSL 执行，界面友好且安全边界不变 |
+| 结构化断言与提取 | Step 3 用 JSON 配置八种断言来源（status/header/body/time/variable/jq/schema/snapshot）加 script 直写、三种提取（json_path/jq/regex），编译成受限 DSL 执行，界面友好且安全边界不变 |
 | 三层变量作用域 | 环境级 < 集合级 < 临时（脚本 `set`）；环境配置可带自己的变量池与前后置脚本，集合级覆盖同名环境级变量 |
 | 接口集合 | 预览页「保存接口集合」导出 JSON，下次从 JSON 导入入口重新加载，接口清单可复用 |
 | JUnit XML 导出 | 执行结果导出标准 JUnit 报告，CI 系统可直接消费 |
@@ -467,7 +467,12 @@ if __name__ == '__main__':
 | 命令行 CLI | `python -m qa_toolkit.cli run 集合文件 --junit out.xml`，CI 一条命令接入 |
 | 共享脚本片段 | 前后置脚本 `include 片段名` 展开共享片段库，跨集合复用 |
 | 示例响应与文档 | 接口清单支持 `docs` / `response_example` 字段，报告详情展示「定义+文档+示例」三件套 |
+| jq 统一查询 | 断言/提取支持受限 jq 子集（点路径、数组下标、`length`/`keys`/`first` 等管道），编译期与运行期同规则校验 |
+| 响应快照回归 | `snapshot` 来源对响应做结构化 diff，`ignore` 按字段名忽略 token/时间戳等动态值 |
+| 用例级控制 | 每条用例可选 `enabled` / `continue_on_failure` / `timeout` / `skip_if`，临时禁用与条件跳过不用改集合结构 |
+| 随机数据与敏感变量 | DSL 白名单新增 `fake()` / `fake_regex()` / `totp()`；`secret_` + `enc:` 密文注入前解密、报告里遮盖 |
 | 执行流控制 | `stop_on_failure`：失败后跳过剩余用例（requests_script 模式） |
+| 完成后通知 | 填 webhook 即可把结果摘要 POST 到企微/钉钉/飞书或自定义接收端，发送失败静默 |
 | 测试数据管理 | 支持 Excel、JSON 格式接口文档 |
 | 快速测试数据 | 内置 JSONPlaceholder 和 ReqRes 公共测试接口 |
 
