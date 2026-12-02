@@ -5,10 +5,10 @@
 运行时与静态校验完全复用同一套 ast 白名单，不扩大安全面。
 
 设计取舍：
-- 断言来源为 status / header / body / time / variable / schema 六种 + script 直写，表达式由本模块
-  拼装成白名单函数（``header()`` / ``json_path()``），不接受用户直接写 Python 代码；
+- 断言来源为 status / header / body / time / variable / jq / schema / snapshot 八种 + script 直写，
+  表达式拼装成白名单函数（``header()`` / ``json_path()`` / ``jq_query()``），不接受用户直接写 Python 代码；
   需要更灵活的场景仍可用「脚本」来源（直接写 DSL，走同一套校验）。
-- 提取只支持 json_path / regex 两种，均调用白名单函数，结果写进 ``{{name}}`` 变量池。
+- 提取支持 json_path / jq / regex 三种，均调用白名单函数，结果写进 ``{{name}}`` 变量池。
 - 所有编译产物都过 ``validate_script`` 才交给生成器，非法配置在生成阶段即失败。
 """
 from __future__ import annotations
@@ -24,6 +24,7 @@ _SOURCE_TEMPLATES = {
     "status": ("status", ""),
     "header": ("header({expr})", "响应头名，如 Content-Type"),
     "body": ("json_path(response_body, {expr})", "JSONPath，如 data.code"),
+    "jq": ("jq_query(response_body, {expr})", "jq 子集，如 .data.items | length"),
     "time": ("response_time", ""),
     "variable": ("{var}", "变量名"),
 }
@@ -35,6 +36,39 @@ _MAX_EXTRACTORS = 50
 _MAX_EXPRESSION = 500
 _MAX_SCHEMA_CHARS = 20000
 _VAR_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,199}$")
+
+# jq 子集：编译期做与运行时同规则的静态校验，杜绝 __import__ 之类的管道函数。
+_JQ_PATH_TOKEN = re.compile(r'\.[A-Za-z_][A-Za-z0-9_]*|\["[^"]{1,80}"\]|\[\d+\]')
+_JQ_FUNCTIONS = frozenset({
+    "length", "keys", "values", "type", "first", "last",
+    "tostring", "tonumber", "sum", "min", "max",
+})
+
+
+def _validate_jq_expression(text: str, label: str) -> None:
+    expression = str(text or "").strip()
+    if not expression or len(expression) > _MAX_EXPRESSION:
+        raise script_sandbox.ScriptValidationError(f"{label}：jq 表达式为空或过长")
+    parts = expression.split("|")
+    if len(parts) > 6:
+        raise script_sandbox.ScriptValidationError(f"{label}：jq 管道段过多")
+    for name in parts[1:]:
+        if name.strip() not in _JQ_FUNCTIONS:
+            raise script_sandbox.ScriptValidationError(f"{label}：未授权的 jq 函数 {name.strip()[:40]}")
+    path = parts[0].strip()
+    pos = 0
+    steps = 0
+    while pos < len(path):
+        if path[pos].isspace():
+            pos += 1
+            continue
+        match = _JQ_PATH_TOKEN.match(path, pos)
+        if not match:
+            raise script_sandbox.ScriptValidationError(f"{label}：jq 路径非法")
+        steps += 1
+        if steps > 30:
+            raise script_sandbox.ScriptValidationError(f"{label}：jq 路径段过多")
+        pos = match.end()
 
 
 def _literal(value: Any) -> str:
@@ -62,7 +96,7 @@ def _normalize_rules(raw: Any) -> List[Dict[str, Any]]:
             raise script_sandbox.ScriptValidationError(f"第 {index} 条断言规则必须是对象")
         rule = dict(item)
         source = str(rule.get("source") or "").strip()
-        if source not in set(_SOURCE_TEMPLATES) | {"script", "schema"}:
+        if source not in set(_SOURCE_TEMPLATES) | {"script", "schema", "snapshot"}:
             raise script_sandbox.ScriptValidationError(
                 f"第 {index} 条断言来源非法: {source[:40]}"
             )
@@ -100,6 +134,41 @@ def _normalize_rules(raw: Any) -> List[Dict[str, Any]]:
                 "description": str(rule.get("description") or "").strip()[:200],
             })
             continue
+        if source == "snapshot":
+            # 响应快照断言（对标 Cometa 视觉回归）：基线放独立字段，运行期做结构化 diff。
+            operator = "=="
+            raw_snapshot = rule.get("snapshot")
+            if raw_snapshot is None:
+                raw_snapshot = expression
+            if isinstance(raw_snapshot, str):
+                try:
+                    raw_snapshot = json.loads(raw_snapshot)
+                except json.JSONDecodeError as exc:
+                    raise script_sandbox.ScriptValidationError(
+                        f"第 {index} 条快照断言不是合法 JSON: {str(exc)[:80]}"
+                    )
+            if not isinstance(raw_snapshot, (dict, list)) or not raw_snapshot:
+                raise script_sandbox.ScriptValidationError(
+                    f"第 {index} 条快照断言必须是非空 JSON 对象或数组"
+                )
+            serialized = json.dumps(raw_snapshot, ensure_ascii=False)
+            if len(serialized) > _MAX_SCHEMA_CHARS:
+                raise script_sandbox.ScriptValidationError(
+                    f"第 {index} 条快照超过 {_MAX_SCHEMA_CHARS} 字符上限"
+                )
+            ignore = str(rule.get("ignore") or "")
+            if len(ignore) > 500:
+                raise script_sandbox.ScriptValidationError(f"第 {index} 条快照忽略字段过长")
+            rules.append({
+                "source": "snapshot",
+                "expression": "",
+                "operator": "==",
+                "expected": "",
+                "snapshot": raw_snapshot,
+                "ignore": ignore,
+                "description": str(rule.get("description") or "").strip()[:200],
+            })
+            continue
         if operator not in _OPERATORS:
             raise script_sandbox.ScriptValidationError(
                 f"第 {index} 条断言运算符非法: {operator[:40]}"
@@ -112,6 +181,8 @@ def _normalize_rules(raw: Any) -> List[Dict[str, Any]]:
         elif source == "script":
             if not expression:
                 raise script_sandbox.ScriptValidationError(f"第 {index} 条脚本断言表达式为空")
+        elif source == "jq":
+            _validate_jq_expression(expression, f"第 {index} 条断言")
         elif source not in ("status", "time") and not expression:
             raise script_sandbox.ScriptValidationError(f"第 {index} 条断言表达式为空")
         rules.append({
@@ -141,13 +212,15 @@ def _normalize_extractors(raw: Any) -> List[Dict[str, Any]]:
                 f"第 {index} 条提取变量名非法: {name[:40]}"
             )
         source = str(item.get("source") or "json_path").strip()
-        if source not in ("json_path", "regex"):
+        if source not in ("json_path", "jq", "regex"):
             raise script_sandbox.ScriptValidationError(
                 f"第 {index} 条提取方式非法: {source[:40]}"
             )
         expression = str(item.get("expression") or "").strip()
         if not expression:
             raise script_sandbox.ScriptValidationError(f"第 {index} 条提取表达式为空")
+        if source == "jq":
+            _validate_jq_expression(expression, f"第 {index} 条提取")
         result.append({
             "name": name,
             "source": source,
@@ -161,13 +234,14 @@ def compile_assertion_rules(
     rules: Optional[List[Dict[str, Any]]],
     extractors: Optional[List[Dict[str, Any]]],
     schema_store: Optional[Dict[str, Any]] = None,
+    snapshot_store: Optional[Dict[str, Any]] = None,
 ) -> Tuple[List[str], List[str]]:
     """把结构化规则与提取参数编译为 DSL 行。
 
     返回 ``(提取行, 断言行)``；调用方把提取行拼到用户前置脚本之后、
     断言行拼到用户后置脚本之前（这样后置脚本也能读到提取出的变量）。
-    schema_store 非空时，Schema 断言的映射 ``schema_{序号}`` → Schema 会写进去，
-    由调用方放进 config.assertion_schemas 供运行时按 key 取用。
+    schema_store / snapshot_store 非空时，按 ``schema_{序号}`` / ``snapshot_{序号}``
+    写入基线数据，由调用方放进 config 供运行时按 key 取用。
     """
     normalized_rules = _normalize_rules(rules)
     normalized_extractors = _normalize_extractors(extractors)
@@ -178,6 +252,8 @@ def compile_assertion_rules(
         expression = _safe_arg(item["expression"])
         if item["source"] == "json_path":
             call = f"json_path(response_body, {expression})"
+        elif item["source"] == "jq":
+            call = f"jq_query(response_body, {expression})"
         else:
             call = f"regex_extract(response_text, {expression})"
         default = item.get("default")
@@ -208,6 +284,21 @@ def compile_assertion_rules(
             expect_lines.append(line)
             continue
 
+        if source == "snapshot":
+            key = f"snapshot_{rule_index}"
+            if snapshot_store is not None:
+                snapshot_store[key] = item.get("snapshot") or {}
+            line = (
+                'expect snapshot_errors(response_body, '
+                + _safe_arg(key) + ', ' + _safe_arg(item.get("ignore") or "")
+                + ') == ""'
+            )
+            description = item.get("description")
+            if description:
+                line = f"# {description}\n" + line
+            expect_lines.append(line)
+            continue
+
         elif source == "variable":
             left = expression
         elif source == "status":
@@ -216,6 +307,8 @@ def compile_assertion_rules(
             left = "response_time"
         elif source == "header":
             left = f"header({_safe_arg(expression)})"
+        elif source == "jq":
+            left = f"jq_query(response_body, {_safe_arg(expression)})"
         else:
             left = f"json_path(response_body, {_safe_arg(expression)})"
 
@@ -291,6 +384,15 @@ def collect_schema_store(raw: Optional[List[Dict[str, Any]]]) -> Dict[str, Any]:
     for rule_index, item in enumerate(_normalize_rules(raw), start=1):
         if item.get("source") == "schema":
             store[f"schema_{rule_index}"] = item.get("schema") or {}
+    return store
+
+
+def collect_snapshot_store(raw: Optional[List[Dict[str, Any]]]) -> Dict[str, Any]:
+    """收集快照断言的 ``snapshot_{序号}`` → 基线映射（与 compile 的 key 约定一致）。"""
+    store: Dict[str, Any] = {}
+    for rule_index, item in enumerate(_normalize_rules(raw), start=1):
+        if item.get("source") == "snapshot":
+            store[f"snapshot_{rule_index}"] = item.get("snapshot") or {}
     return store
 
 

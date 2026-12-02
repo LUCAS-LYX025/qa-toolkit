@@ -452,7 +452,7 @@ if __name__ == '__main__':
 | 测试用例管理 | 基于 pytest/unittest 框架，支持参数化测试 |
 | 断言验证机制 | 状态码断言、响应时间断言、响应内容断言 |
 | 变量池 + 前后置脚本 | 前置 `set` 写变量、后置 `set` / `expect` 取响应值并断言；请求里的 `{{name}}` 自动替换，打通「登录取 token → 带 token 调接口」依赖链 |
-| 结构化断言与提取 | Step 3 用 JSON 配置七类断言（status/header/body/time/variable/script/schema）与两种提取（json_path/regex），编译成受限 DSL 执行，界面友好且安全边界不变 |
+| 结构化断言与提取 | Step 3 用 JSON 配置八种断言来源（status/header/body/time/variable/jq/schema/snapshot）加 script 直写、三种提取（json_path/jq/regex），编译成受限 DSL 执行，界面友好且安全边界不变 |
 | 三层变量作用域 | 环境级 < 集合级 < 临时（脚本 `set`）；环境配置可带自己的变量池与前后置脚本，集合级覆盖同名环境级变量 |
 | 接口集合 | 预览页「保存接口集合」导出 JSON，下次从 JSON 导入入口重新加载，接口清单可复用 |
 | JUnit XML 导出 | 执行结果导出标准 JUnit 报告，CI 系统可直接消费 |
@@ -467,7 +467,12 @@ if __name__ == '__main__':
 | 命令行 CLI | `python -m qa_toolkit.cli run 集合文件 --junit out.xml`，CI 一条命令接入 |
 | 共享脚本片段 | 前后置脚本 `include 片段名` 展开共享片段库，跨集合复用 |
 | 示例响应与文档 | 接口清单支持 `docs` / `response_example` 字段，报告详情展示「定义+文档+示例」三件套 |
+| jq 统一查询 | 断言/提取支持受限 jq 子集（点路径、数组下标、`length`/`keys`/`first` 等管道），编译期与运行期同规则校验 |
+| 响应快照回归 | `snapshot` 来源对响应做结构化 diff，`ignore` 按字段名忽略 token/时间戳等动态值 |
+| 用例级控制 | 每条用例可选 `enabled` / `continue_on_failure` / `timeout` / `skip_if`，临时禁用与条件跳过不用改集合结构 |
+| 随机数据与敏感变量 | DSL 白名单新增 `fake()` / `fake_regex()` / `totp()`；`secret_` + `enc:` 密文注入前解密、报告里遮盖 |
 | 执行流控制 | `stop_on_failure`：失败后跳过剩余用例（requests_script 模式） |
+| 完成后通知 | 填 webhook 即可把结果摘要 POST 到企微/钉钉/飞书或自定义接收端，发送失败静默 |
 | 测试数据管理 | 支持 Excel、JSON 格式接口文档 |
 | 快速测试数据 | 内置 JSONPlaceholder 和 ReqRes 公共测试接口 |
 
@@ -633,10 +638,74 @@ Schema 本体走 `config.assertion_schemas` 随生成配置下发（不塞进脚
 
 接口预览页除「保存接口集合（JSON）」外还有「导出集合目录（YAML，Git 友好）」：ZIP 内含 `README.md` 索引、`collection.yaml` 元数据和 `interfaces/NNN-名称.yaml`（每接口一个可读 YAML）。把 ZIP 解压进仓库即可 diff、评审接口变更；改完的 YAML 或整包 ZIP 都能从「导入接口」重新加载。
 
+### jq 统一查询（断言与提取）
+
+结构化断言和提取参数新增 `jq` 来源，支持点路径、数组下标、`["key"]` 与管道函数（`length` / `keys` / `values` / `type` / `first` / `last` / `tostring` / `tonumber` / `sum` / `min` / `max`）——对标 Cometa 用 jq 统一查询响应、变量与数据库结果的做法。
+
+```json
+[
+  {"name": "count", "source": "jq", "expression": ".data.items | length"},
+  {"source": "jq", "expression": ".data.items[0].name", "operator": "contains", "expected": "alice"}
+]
+```
+
+第一条是提取（写进 `{{count}}` 变量池），第二条是断言。jq 表达式是**受限子集**：编译期和运行期同规则校验路径段与管道函数，不接受 `__import__` 之类未授权函数，也不执行用户代码。
+
+### 响应快照回归（示例响应做基线）
+
+`response_example` 不只是展示用的示例了——结构化断言新增第八类来源 `snapshot`：把基线填进 `snapshot` 字段（或 `expression` 里的 JSON 文本），运行期做结构化 diff，差异写进断言失败信息。
+
+```json
+[
+  {"source": "snapshot", "description": "用户详情快照",
+   "snapshot": {"code": 0, "data": {"name": "张三"}},
+   "ignore": "token,timestamp"}
+]
+```
+
+`ignore` 是按字段名忽略的动态字段（逗号分隔），比如 token、时间戳、自增 id。基线走 `config.snapshot_store` 下发，不进 DSL 行——和 JSON Schema 一样的处理方式。这是 Cometa 视觉回归三件套在接口场景的等价物。
+
+### 用例级控制与条件跳过
+
+接口清单每条用例可选填四个字段（从 JSON/YAML 集合导入或生成前编辑）：
+
+| 字段 | 作用 |
+| --- | --- |
+| `enabled: false` | 生成期直接跳过该用例（临时禁用不用删数据） |
+| `continue_on_failure: true` | 该用例失败后不阻断后续用例（与全局 `stop_on_failure` 配合：只有非例外失败才阻断） |
+| `timeout: 7` | 单用例超时秒数（1-300），覆盖全局 timeout |
+| `skip_if: "flag == 'yes'"` | 运行期条件跳过，表达式走同一套受限 DSL 校验；命中后记为 `skipped` |
+
+`skip_if` 能读到变量池里的变量和白名单函数（比如 `jq_query(response_body, ".code") == 0`），写错表达式在生成阶段就会失败。
+
+### 随机数据与敏感变量
+
+前后置脚本里可以直接造测试数据，复用已有的数据生成器能力：
+
+```
+set mail = fake("email")
+set name = fake("name", "zh_CN")
+set code = fake_regex("[A-Z]{3}[0-9]{4}")
+set otp = totp("JBSWY3DPEHPK3PXP")
+```
+
+`fake()` 用 Faker（缺失时给最小回退），`fake_regex()` 按正则语法随机生成字符串（不执行正则，分组/断言直接拒绝），`totp()` 是 RFC 6238 一次性口令——对标 Cometa 的随机数据与 MFA 步骤。
+
+**敏感变量**：变量名以 `secret_` 开头且值是 `enc:` 前缀密文时，注入请求前自动解密，报告与失败附件里强制遮盖成 `***`。密钥管理：
+
+```bash
+python -m qa_toolkit.cli secret-key                     # 生成 Fernet 密钥
+export QA_TOOLKIT_SECRET_KEY="<上一步输出的密钥>"
+python -m qa_toolkit.cli encrypt "真实token"             # 输出 enc:... 密文，填进变量池
+```
+
+没配置密钥时密文原样注入（不会中断执行，但也解不开），报告里不泄露明文。
+
 ### 数据驱动与执行流
 
 - **CSV 迭代**：Step 3 上传数据驱动 CSV（表头即变量名），每行一组变量、整套用例按行展开执行，用例名带「第 N 行」标记，行变量覆盖同名变量池变量（上限 50 行）。
 - **stop_on_failure**：勾选后出现失败/错误即跳过剩余用例（仅 requests_script 模式），跳过的用例在报告里标「⏭️ 跳过」。
+- **完成后通知**：Step 3 可填 webhook 地址，执行结束 POST 结果摘要（用例数/通过率/前 5 条失败），payload 同时兼容企微、钉钉、飞书机器人与自定义接收端；发送失败静默，不影响结果。CLI 用 `--notify-webhook` 传同一个地址。
 
 ### 命令行（CI）
 
@@ -649,6 +718,15 @@ python -m qa_toolkit.cli run collection.yaml --base-url https://dev.example.com 
 ```
 
 退出码：全过 0 / 有失败 1 / 参数或环境问题 2。集合支持 JSON、YAML 与集合目录 ZIP。
+
+**定时执行**：不自建调度器，把 CLI 挂到系统 cron 即可（Cometa 的「调度即 HTTP 调用」在本地工具场景的等价做法）：
+
+```cron
+# 每天 09:00 跑一遍回归，JUnit 留给 CI 看板
+0 9 * * * cd /path/to/workspace && python -m qa_toolkit.cli run collection.yaml --junit out.junit.xml >> run.log 2>&1
+```
+
+也可以直接用 WorkBuddy 的定时任务能力调同一条命令，不需要额外装调度组件。
 
 ### 共享脚本片段
 

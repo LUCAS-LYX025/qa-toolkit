@@ -42,7 +42,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-851%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-866%20passed-blue)](#测试)
 [![license](https://img.shields.io/badge/license-联系作者-lightgrey)](#许可与致谢)
 
 </div>
@@ -227,7 +227,7 @@ flowchart LR
 | 📑 测试用例生成器 | 需求文本或截图转用例初稿，OCR + 多模型；需求-用例追踪矩阵、覆盖缺口与变更 Diff、6 种测试方法 | Excel、CSV、Markdown、JSON |
 | 📊 缺陷绩效分析 | 统计缺陷处理时效与 SLA，接禅道 / JIRA / TAPD / 云效 | CSV |
 | 🔧 接口研发辅助 | 文档标准化、版本对比、Mock 和调试代码（7 种语言）、断言模板 | JSON、Markdown、脚本 |
-| 🤖 接口自动化测试 | 按文档或粘贴 Curl 生成脚本并执行，三层变量作用域 + 前后置脚本打通依赖链，结构化断言/提取选择器，集合可保存复用，JUnit XML 导出，失败归类 + 回归/Flaky + 历史趋势，JSON Schema 契约断言，集合目录 YAML 导出，CSV 数据驱动，CLI 供 CI 调用 | 脚本 + HTML / JUnit / CSV 报告 |
+| 🤖 接口自动化测试 | 按文档或粘贴 Curl 生成脚本并执行，三层变量作用域 + 前后置脚本打通依赖链，结构化断言/提取选择器，集合可保存复用，JUnit XML 导出，失败归类 + 回归/Flaky + 历史趋势，JSON Schema 契约断言，jq 统一查询，集合目录 YAML 导出，CSV 数据驱动，用例级控制与随机数据，响应快照回归，CLI/webhook 通知 | 脚本 + HTML / JUnit / CSV 报告 |
 | 🚀 接口性能测试 | 轻量压测，多接口顺序执行、CSV 参数化、事务聚合、P50/P90/P95/P99 分位数 | HTML、JSON、CSV |
 | 🛡️ 接口安全测试 | API 基线、APK/IPA/APPX 静态扫描、Web 扫描、Nuclei 模板 | Markdown、JSON、CSV、PDF |
 | 📜 日志分析工具 | 级别统计、状态码/IP/接口分布、异常洞察 | 统计表、CSV |
@@ -319,6 +319,11 @@ register_workflow(WorkflowSpec(
 | 跨运行通过率趋势 | — | ◐ | — | ✓ |
 | JSON Schema 契约断言 | — | ◐ | — | ✓ |
 | 接口资产进 Git 评审（集合目录） | — | ◐ | — | ✓ |
+| jq 统一查询（断言/提取） | — | ◐ | — | ✓ |
+| 用例级开关/失败继续/条件跳过 | — | ◐ | — | ✓ |
+| 响应快照回归（示例响应做基线） | — | ◐ | — | ✓ |
+| 随机数据 / 一次性口令与敏感变量加密 | — | ◐ | — | ✓ |
+| 执行完成 webhook 通知（企微/钉钉/飞书） | — | ◐ | — | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -337,6 +342,7 @@ register_workflow(WorkflowSpec(
 | [ai_test_agent](https://github.com/ywq2019/ai_test_agent) | AI 测试用例生成 | 中 | 用例初稿生成 | Prompt 配置化、需求-用例追踪矩阵被吸收进 AI 测试设计 |
 | [Allure Report](https://github.com/allure-framework/allure2) | 多语言测试报告引擎 | 中（要接适配器） | 测试结果洞察与汇报 | 失败归类、failed/broken 归因、历史趋势与回归/Flaky 标记、链接模板被吸收进报告与验收 |
 | [Bruno](https://github.com/usebruno/bruno) | 开源 API 客户端（Postman 替代品） | 低-中 | 日常调接口、集合 Git 协作 | 「集合即目录」纯文本、JSON Schema 契约断言、CSV 数据驱动、CLI 的思路被吸收进接口自动化 |
+| [Cometa](https://github.com/cometa-rocks/cometa) | 企业级测试平台（BDD + 多引擎 + AI） | 高（Docker/K8s） | 团队级 Web/API/移动自动化 | jq 统一查询、步骤级控制、随机数据入变量、响应快照回归的思路被吸收进接口自动化（不做平台壳子） |
 | **QA Toolkit** | 测试工程师的本地工具箱 | 低（pip / Docker） | 个人或小团队产出完整交付物 | — |
 
 **怎么选**：
@@ -346,6 +352,7 @@ register_workflow(WorkflowSpec(
 - 团队多人协作、要平台化的用例库 / 评审 / 缺陷流 → MeterSphere 是成熟选择
 - 只想要 AI 生成用例初稿 → ai_test_agent 直接可用
 - 想要 Postman 的本地开源替代（调接口为主） → Bruno 更对口
+- 需要团队级 Web/移动 BDD 平台、可视化 AI 步骤 → Cometa 更对口（前提是能扛 Docker/K8s 部署）
 - 需要「需求 → 用例 → 执行 → 报告 → 签字」一条龙、数据不出本机 → 这种场景才轮到 QA Toolkit
 
 这些项目里好的设计我们尽量吸收（取舍记录在 `DESIGN.md`），但边界也清楚：QA Toolkit 不做多租户、不做托管 Mock、不做重型脚本引擎——单机工具的确定性和低门槛优先。
@@ -472,6 +479,7 @@ flowchart TB
 | ✅ 已完成 | 对标 MeterSphere：结构化断言、三层变量作用域、签字需重验与通过率阈值 |
 | ✅ 已完成 | 对标 Allure：失败归类、历史趋势与回归/Flaky 标记、链接模板、失败附件 |
 | ✅ 已完成 | 对标 Bruno：JSON Schema 契约断言、集合目录 YAML 导出、CSV 数据驱动、CLI |
+| ✅ 已完成 | 对标 Cometa：jq 统一查询、用例级控制、随机数据入变量、响应快照、webhook 通知、敏感变量加密 |
 | 进行中 | 更多工具页的浏览器回归覆盖 |
 | 计划中 | 更多语言与工具（欢迎在 Issues 提需求） |
 
@@ -494,7 +502,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（851 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（866 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |

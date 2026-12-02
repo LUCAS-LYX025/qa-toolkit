@@ -22,6 +22,7 @@ from qa_toolkit.core import api_automation_registry as auto_reg
 from qa_toolkit.core import script_sandbox as script_sb
 from qa_toolkit.core import assertion_rules as assertion_rule_sb
 from qa_toolkit.core import failure_categories
+from qa_toolkit.core import notification
 from qa_toolkit.core import run_history
 
 
@@ -524,6 +525,7 @@ class InterfaceAutoTestCore:
         csv_rows: Optional[List[Dict[str, Any]]] = None,
         script_snippets: Optional[Dict[str, Any]] = None,
         stop_on_failure: bool = False,
+        notify_webhook: str = "",
     ) -> Dict[str, str]:
         """生成测试文件（上限、安全默认值、鉴权与凭据脱敏全部走注册式扩展点）。"""
         self.warnings = []
@@ -673,11 +675,13 @@ class InterfaceAutoTestCore:
             "post_script": "\n".join(post_lines),
             "assertion_rules": assertion_rule_sb.normalize_rules_for_config(assertion_rules),
             "assertion_schemas": assertion_rule_sb.collect_schema_store(assertion_rules),
+            "snapshot_store": assertion_rule_sb.collect_snapshot_store(assertion_rules),
             "extractors": assertion_rule_sb.normalize_extractors_for_config(extractors),
             "issue_url_pattern": env_config.get("issue_url_pattern", ""),
             "tms_url_pattern": env_config.get("tms_url_pattern", ""),
             "attachment_dir": os.path.join(self.test_dir, "attachments"),
             "stop_on_failure": bool(stop_on_failure),
+            "notify_webhook": notification.validate_webhook(notify_webhook),
             "warnings": list(self.warnings),
             "truncation": deepcopy(self.last_truncation),
         }
@@ -782,6 +786,13 @@ class InterfaceAutoTestCore:
             run_history.append_run(results)
         except Exception:
             # 历史记录失败不影响执行结果本身
+            pass
+        try:
+            webhook = str(config.get("notify_webhook") or "")
+            if webhook:
+                notification.send_webhook(webhook, notification.build_summary(results))
+        except Exception:
+            # 通知失败同样不影响执行结果
             pass
         return results
 
@@ -1440,6 +1451,31 @@ tests {
             ],
         }
 
+    @staticmethod
+    def _normalize_case_timeout(value: Any) -> Optional[int]:
+        """用例级超时（秒），None 表示沿用全局配置。"""
+        if value in (None, "", 0):
+            return None
+        try:
+            number = int(value)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("用例 timeout 必须是整数秒") from exc
+        if number < 1 or number > 300:
+            raise ValueError("用例 timeout 必须在 1-300 秒之间")
+        return number
+
+    @staticmethod
+    def _normalize_skip_if(value: Any) -> str:
+        """声明式跳过条件：复用受限 DSL 做静态校验，运行期由沙箱求值。"""
+        text = str(value or "").strip()[:500]
+        if not text:
+            return ""
+        try:
+            script_sb.validate_script("expect " + text, field="skip_if")
+        except script_sb.ScriptValidationError as exc:
+            raise ValueError(f"skip_if 表达式非法: {exc}") from exc
+        return text
+
     def _normalize_interface(self, raw_interface: Dict[str, Any]) -> Dict[str, Any]:
         """归一化接口定义"""
         if not isinstance(raw_interface, dict):
@@ -1538,6 +1574,10 @@ tests {
             "tms": self._clean_text(raw_interface.get("tms") or raw_interface.get("tms_id")),
             "docs": self._clean_text(raw_interface.get("docs") or raw_interface.get("documentation"))[:2000],
             "response_example": self._clip_json_example(raw_interface.get("response_example")),
+            "enabled": raw_interface.get("enabled") is not False,
+            "continue_on_failure": bool(raw_interface.get("continue_on_failure", False)),
+            "timeout": self._normalize_case_timeout(raw_interface.get("timeout")),
+            "skip_if": self._normalize_skip_if(raw_interface.get("skip_if")),
         }
 
     def _expand_script_snippets(
@@ -1583,6 +1623,9 @@ tests {
         cases: List[Dict[str, Any]] = []
         for index, interface in enumerate(interfaces, start=1):
             case = self._normalize_interface(interface)
+            if not case["enabled"]:
+                self._warn(f"用例 {case['name']} 已禁用（enabled=false），生成时跳过")
+                continue
             case_id = f"case_{index:03d}"
             case["case_id"] = case_id
             case["test_name"] = self._build_test_name(case_id, case["name"])
@@ -1707,9 +1750,10 @@ def {case["test_name"]}(api_session):
                 "def main():",
                 "    session = requests.Session()",
                 "    failed = 0",
+                "    blocked = False",
                 "    try:",
                 "        for case in CASES:",
-                "            if CONFIG.get('stop_on_failure') and failed:",
+                "            if CONFIG.get('stop_on_failure') and blocked:",
                 "                detail = build_detail(case, 'skipped', None, 0.0, '', '前置用例失败，已跳过', [], '', {})",
                 "                emit_case_result(detail)",
                 "                continue",
@@ -1717,6 +1761,8 @@ def {case["test_name"]}(api_session):
                 "                execute_case(session, case)",
                 "            except Exception:",
                 "                failed += 1",
+                "                if not case.get('continue_on_failure'):",
+                "                    blocked = True",
                 "    finally:",
                 "        session.close()",
                 "    return 1 if failed else 0",
@@ -1744,6 +1790,7 @@ CONFIG = __CONFIG_JSON_LITERAL__
 VARIABLES.clear()
 VARIABLES.update(CONFIG.get("variables") or {})
 _sb_schema_store.update(CONFIG.get("assertion_schemas") or {})
+_sb_snapshot_store.update(CONFIG.get("snapshot_store") or {})
 CASES = __CASES_JSON_LITERAL__
 CASE_INDEX = {case["case_id"]: case for case in CASES}
 MAX_RESPONSE_BODY_CHARS = int(CONFIG.get("max_response_body_chars", 200000))
@@ -2052,6 +2099,33 @@ def build_assertions(case, response):
     return assertions, failures
 
 
+def secret_values():
+    # secret_ 前缀变量在注入请求时解密；这里收集解密后的明文，供报告/附件遮盖。
+    result = []
+    for name, raw in VARIABLES.items():
+        if str(name).startswith("secret_"):
+            decrypted = _sb_decrypt_secret(raw)
+            if decrypted != raw and len(decrypted) >= 4:
+                result.append(decrypted)
+    return result
+
+
+def mask_secrets(value):
+    secrets = secret_values()
+    if not secrets:
+        return value
+    if isinstance(value, str):
+        text = value
+        for secret in secrets:
+            text = text.replace(secret, "***")
+        return text
+    if isinstance(value, dict):
+        return {key: mask_secrets(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [mask_secrets(item) for item in value]
+    return value
+
+
 def build_detail(case, status, response, response_time, url, error, assertions, env_name, headers):
     return {
         "case_id": case.get("case_id"),
@@ -2062,12 +2136,12 @@ def build_detail(case, status, response, response_time, url, error, assertions, 
         "status": status,
         "status_code": response.status_code if response is not None else 0,
         "response_time": round(response_time, 4),
-        "headers": headers or case.get("headers") or {},
-        "parameters": case.get("parameters"),
-        "response_body": (response.text[:MAX_RESPONSE_BODY_CHARS] if response is not None else ""),
-        "error": error or "",
-        "assertions": assertions or [],
-        "url": url,
+        "headers": mask_secrets(headers or case.get("headers") or {}),
+        "parameters": mask_secrets(case.get("parameters")),
+        "response_body": mask_secrets(response.text[:MAX_RESPONSE_BODY_CHARS] if response is not None else ""),
+        "error": mask_secrets(error or ""),
+        "assertions": mask_secrets(assertions or []),
+        "url": mask_secrets(url),
         "environment": env_name,
         "issue": case.get("issue") or case.get("issue_id") or "",
         "tms": case.get("tms") or case.get("tms_id") or "",
@@ -2090,15 +2164,15 @@ def write_attachment(detail, case, response, error):
             "case_id": case.get("case_id"),
             "name": case.get("name"),
             "method": case.get("method"),
-            "url": detail.get("url"),
-            "request_headers": detail.get("headers"),
-            "parameters": case.get("parameters"),
-            "body": case.get("body"),
+            "url": mask_secrets(detail.get("url")),
+            "request_headers": mask_secrets(detail.get("headers")),
+            "parameters": mask_secrets(case.get("parameters")),
+            "body": mask_secrets(case.get("body")),
             "status": detail.get("status"),
             "status_code": detail.get("status_code"),
-            "response_headers": dict(getattr(response, "headers", {}) or {}) if response is not None else {},
-            "response_body": (getattr(response, "text", "") or "")[:500000] if response is not None else "",
-            "error": error or "",
+            "response_headers": mask_secrets(dict(getattr(response, "headers", {}) or {})) if response is not None else {},
+            "response_body": mask_secrets((getattr(response, "text", "") or "")[:500000]) if response is not None else "",
+            "error": mask_secrets(error or ""),
             "assertions": detail.get("assertions"),
         }
         with open(file_path, "w", encoding="utf-8") as file:
@@ -2145,7 +2219,7 @@ def send_request(session, case):
         "method": method,
         "url": url,
         "headers": headers,
-        "timeout": int(CONFIG.get("timeout", 30)),
+        "timeout": int(case.get("timeout") or CONFIG.get("timeout", 30)),
         "verify": bool(CONFIG.get("verify_ssl", True)),
     }
 
@@ -2176,6 +2250,21 @@ def send_request(session, case):
 def execute_case(session, case):
     # 数据驱动：行变量覆盖同名变量池变量（集合级变量优先级低于 CSV 行）。
     VARIABLES.update(clone_value(case.get("iteration_vars") or {}))
+    # 声明式跳过（对标 Cometa 的条件步骤）：表达式走同一套 ast 白名单。
+    skip_expression = str(case.get("skip_if") or "")
+    if skip_expression:
+        try:
+            skip_context = {
+                "status": None, "response_body": None, "response_text": "",
+                "response_time": 0, "_functions": _sb_funcs(None),
+            }
+            should_skip = bool(_sb_eval(skip_expression, skip_context))
+        except Exception:
+            should_skip = False
+        if should_skip:
+            detail = build_detail(case, "skipped", None, 0.0, "", "skip_if 条件命中，已跳过", [], "", {})
+            emit_case_result(detail)
+            return detail
     started_at = time.time()
     response = None
     url = ""
