@@ -33,7 +33,7 @@ streamlit run streamlit_app.py
 
 Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（PowerShell 用 `.venv\Scripts\Activate.ps1`）。
 
-源码启动推荐 Python 3.10+，Streamlit 固定 1.50.0、pandas 2.1.4、numpy 1.26.3（版本锁定是为了避开表格组件的兼容问题）。克隆需要 [Git](https://git-scm.com/downloads)。
+源码启动推荐 Python 3.10+，Streamlit 固定 1.50.0、pandas 2.1.4、numpy 1.26.3（版本锁定是为了避开表格组件的兼容问题）。克隆需要 [Git](https://git-scm.com/downloads)。依赖已分层：`requirements-core.txt` 只装 CLI、`requirements-ui.txt` 是界面与工具页、`requirements.txt` 是全量；也可以 `pip install .` / `pip install ".[ui]"` 装成包，用 `qa-toolkit` 命令代替 `python -m qa_toolkit.cli`。详见 [安装与依赖分层](#安装与依赖分层)。
 
 </div>
 
@@ -42,7 +42,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-906%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-917%20passed-blue)](#测试)
 [![license](https://img.shields.io/badge/license-联系作者-lightgrey)](#许可与致谢)
 
 </div>
@@ -114,6 +114,26 @@ streamlit run streamlit_app.py
 ```
 
 浏览器打开 `http://localhost:8501`，左侧是工具切换区，默认停在首页。
+
+### 安装与依赖分层
+
+全量清单已去掉 13 个源码零引用包（约 583 MB），按用途拆成三份：
+
+```bash
+# 界面 + 17 个工具页 + CLI + 测试（原有方式，行为不变）
+python3 -m pip install -r requirements.txt
+
+# 只跑接口自动化 CLI / 放进 CI 容器：不装 Streamlit 与数据栈，实测约 74 MB
+python3 -m pip install -r requirements-core.txt
+python3 -m pip install -e . --no-deps      # 生成 qa-toolkit 命令
+qa-toolkit --help
+
+# 等价的打包安装方式
+python3 -m pip install .            # 默认只装 CLI 核心
+python3 -m pip install ".[ui]"      # 加上界面
+```
+
+`pyproject.toml` 提供 `console_scripts` 入口 `qa-toolkit` 与包内数据（查看器 HTML、i18n 词库、prompt YAML），Dockerfile 也改为 `pip install --no-deps .`，镜像里终于能直接跑 `python -m qa_toolkit.cli`。Excel 导入/模板是可选功能，pandas 改为按需懒加载，不进 CLI 核心依赖。CI 新增 `tests.yml` 在 PR 上跑全量 pytest，`codeql.yml` 增加 `javascript-typescript` 扫描。
 
 **想用 AI 生成用例？** 在 `.streamlit/secrets.toml` 里配上任意一家模型的 Key（通义千问 / 文心一言 / 讯飞星火 / 智谱 ChatGLM），页面里就能选模型生成。配置模板见 `.streamlit/secrets.toml.example`，真实 Key 不会进仓库。
 
@@ -332,6 +352,7 @@ register_workflow(WorkflowSpec(
 | 请求级断言 / 响应夹具 stub | — | ◐ | — | ✓ |
 | 失败修复建议链接与附件保留策略 | — | ◐ | — | ✓ |
 | 交互式报告查看器（单文件 HTML，离线可用） | — | ◐ | — | ✓ |
+| 依赖分层 / 可分发 wheel / CI 全量测试 | — | ◐ | — | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -494,6 +515,7 @@ flowchart TB
 | ✅ 已完成 | 对标 Playwright：轮询断言、执行过程留痕、标签筛选、环境矩阵、HAR 回放、报告 zip、xfail |
 | ✅ 已完成 | 对标 Cypress：用例级状态隔离、断言级可重试、请求级断言、响应夹具/stub、认证态自愈、修复建议链接、附件保留策略 |
 | ✅ 已完成 | TypeScript 交互式报告查看器（单文件离线）、`report-viewer` 子命令、架构审视与语言选型判断 |
+| ✅ 已完成 | 依赖分层（删 13 个零引用包）、`pyproject.toml` + `qa-toolkit` 命令、CI 全量 pytest、CodeQL 双语言矩阵 |
 | 进行中 | 更多工具页的浏览器回归覆盖 |
 | 计划中 | 更多语言与工具（欢迎在 Issues 提需求） |
 
@@ -516,7 +538,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（906 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（917 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |

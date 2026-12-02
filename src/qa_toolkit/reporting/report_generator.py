@@ -7,8 +7,10 @@ import html as _html
 import re
 import uuid
 from typing import Dict, List, Any
-import streamlit as st
 
+# 这里曾经有一行 `import streamlit as st`，但全文件从未使用过 st。
+# 它让 CLI 的 HTML 报告导出路径（api_automation_registry 惰性 import 本模块）
+# 间接强依赖 Streamlit，是「只跑 CLI 也得装 1 GB UI 依赖」的根源之一，已移除。
 from qa_toolkit.paths import REPORTS_DIR
 from qa_toolkit.core import api_automation_registry as auto_reg
 

@@ -1,0 +1,76 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qa-toolkit"
+version = "1.4.0"
+description = "本地 pip 安装的接口测试工具箱：17 个工具 + 接口自动化 CLI（含单文件离线报告查看器）"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "LUCAS-LYX025" }]
+keywords = ["api-testing", "streamlit", "test-automation", "cli"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Testing",
+]
+
+# 默认只装 CLI 执行链；与 requirements-core.txt 保持同步。
+# 界面与 17 个工具页是可选 extras，容器 / CI 里的 CLI 场景不必背负 1 GB 数据栈。
+dependencies = [
+    "requests==2.31.0",
+    "PyYAML==6.0.2",
+    "jsonschema==4.26.0",
+    "regex>=2023.12.25",
+    "cryptography==41.0.7",
+    "faker==19.6.2",
+    "python-dateutil==2.8.2",
+    "pytz==2024.1",
+    "beautifulsoup4==4.12.2",
+    "pycryptodome==3.19.0",
+    "urllib3==2.0.7",
+]
+
+[project.optional-dependencies]
+# 与 requirements-ui.txt 保持同步（core 部分由上面的 dependencies 提供）。
+ui = [
+    "streamlit==1.50.0",
+    "streamlit-cropper==0.2.2",
+    "pyarrow==17.0.0",
+    "pandas==2.1.4",
+    "numpy==1.26.3",
+    "Pillow>=9.0.0",
+    "plotly==5.17.0",
+    "openpyxl==3.1.2",
+    "pytesseract==0.3.10",
+    "reportlab==4.2.5",
+    "croniter==1.4.1",
+    "holidays==0.58",
+    "openai==1.100.2",
+    "pymysql==1.1.0",
+]
+dev = ["pytest==8.3.5"]
+
+[project.scripts]
+qa-toolkit = "qa_toolkit.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/LUCAS-LYX025/qa-toolkit"
+Repository = "https://github.com/LUCAS-LYX025/qa-toolkit"
+Issues = "https://github.com/LUCAS-LYX025/qa-toolkit/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["qa_toolkit*"]
+
+[tool.setuptools.package-data]
+qa_toolkit = [
+    "config/locales/*.json",
+    "config/prompts/*.yaml",
+    "reporting/viewer/*.html",
+]

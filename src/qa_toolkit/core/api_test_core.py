@@ -14,7 +14,8 @@ from copy import deepcopy
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qsl, urlencode, urljoin, urlparse
 
-import pandas as pd
+# 不在这里 import pandas：数据栈约 130 MB，而 CLI 执行链只是发请求 + 判断言。
+# Excel 导入 / 模板下载是可选功能，pandas 在对应函数里按需懒加载。
 import requests
 
 from qa_toolkit.paths import API_CASES_DIR, REPORTS_DIR, UPLOADS_DIR
@@ -169,9 +170,10 @@ class InterfaceAutoTestCore:
         raise ValueError(f"不支持的导入方式: {source_type}")
 
     def parse_excel(self, file_path: str) -> List[Dict[str, Any]]:
-        """解析 Excel 文件"""
+        """解析 Excel 文件（pandas / openpyxl 按需加载，不进 CLI 核心依赖）"""
         interfaces: List[Dict[str, Any]] = []
         try:
+            import pandas as pd
             dataframe = pd.read_excel(file_path)
         except Exception as exc:
             raise ValueError(f"解析 Excel 文件失败: {exc}") from exc
@@ -903,7 +905,9 @@ class InterfaceAutoTestCore:
         return report_path
 
     def build_excel_template_bytes(self) -> bytes:
-        """构建 Excel 模板"""
+        """构建 Excel 模板（pandas 按需加载，仅界面侧调用）"""
+        import pandas as pd
+
         example_data = pd.DataFrame(
             [
                 {
@@ -4261,11 +4265,16 @@ def _execute_case_with_session(session, case):
         return str(value).strip()
 
     def _is_empty_value(self, value: Any) -> bool:
-        """判断空值"""
+        """判断空值，不依赖 pandas（这是解析主路径，不能每次都拉起数据栈）。
+
+        覆盖 None、float NaN / NaT 这类「自比较不等」的缺失值；list/dict/
+        ndarray 等容器比较会抛错或非布尔，走 except 返回 False——与原先
+        ``pd.isna`` 抛错被吞掉的行为一致。
+        """
         if value is None:
             return True
         try:
-            if pd.isna(value):
+            if value != value:
                 return True
         except Exception:
             pass

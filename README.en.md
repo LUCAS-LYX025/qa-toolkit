@@ -33,7 +33,7 @@ streamlit run streamlit_app.py
 
 On Windows, replace `source .venv/bin/activate` with `.venv\Scripts\activate` (PowerShell: `.venv\Scripts\Activate.ps1`).
 
-Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.50.0, pandas to 2.1.4 and numpy to 1.26.3 to avoid component compatibility issues. Cloning requires [Git](https://git-scm.com/downloads).
+Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.50.0, pandas to 2.1.4 and numpy to 1.26.3 to avoid component compatibility issues. Cloning requires [Git](https://git-scm.com/downloads). Dependencies are layered: `requirements-core.txt` for CLI only, `requirements-ui.txt` for the UI and tool pages, `requirements.txt` for everything; `pip install .` / `pip install ".[ui]"` also works and exposes the `qa-toolkit` command. See [Installation and dependency layers](#installation-and-dependency-layers).
 
 </div>
 
@@ -42,7 +42,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.50.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-906%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-917%20passed-blue)](#tests)
 [![license](https://img.shields.io/badge/license-contact%20author-lightgrey)](#license-and-acknowledgements)
 
 </div>
@@ -114,6 +114,26 @@ streamlit run streamlit_app.py
 ```
 
 Open `http://localhost:8501`. The tool switcher is on the left, starting at the home page.
+
+### Installation and dependency layers
+
+The full list drops 13 packages with zero source references (~583 MB) and is split by purpose:
+
+```bash
+# UI + 17 tools + CLI + tests (the original flow, unchanged)
+python3 -m pip install -r requirements.txt
+
+# CLI-only / CI container: no Streamlit or data stack, ~74 MB measured
+python3 -m pip install -r requirements-core.txt
+python3 -m pip install -e . --no-deps      # exposes the qa-toolkit command
+qa-toolkit --help
+
+# Equivalent packaged installs
+python3 -m pip install .            # CLI core only
+python3 -m pip install ".[ui]"      # plus the UI
+```
+
+`pyproject.toml` provides the `qa-toolkit` console script and package data (viewer HTML, i18n locales, prompt YAML); the Dockerfile now runs `pip install --no-deps .` so `python -m qa_toolkit.cli` finally works inside the image. Excel import/template are optional and load pandas lazily, keeping it out of the CLI core. A new `tests.yml` runs the full pytest suite on PRs, and `codeql.yml` now includes `javascript-typescript`.
 
 **Want AI-generated cases?** Add a key for any supported model in `.streamlit/secrets.toml` (Qwen / Ernie Bot / Spark / ChatGLM) and pick the model in the UI. See `.streamlit/secrets.toml.example` for the template; real keys never enter the repo.
 
@@ -332,6 +352,7 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Request-level assertions / response fixture stubs | — | ◐ | — | ✓ |
 | Failure fix-hint links and attachment retention policy | — | ◐ | — | ✓ |
 | Interactive report viewer (single-file HTML, offline) | — | ◐ | — | ✓ |
+| Layered dependencies / distributable wheel / CI test suite | — | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -494,6 +515,7 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 | ✅ Shipped | Playwright inspired: polling assertions, execution traces, tag filtering, environment matrix, HAR replay, report zip, xfail |
 | ✅ Shipped | Cypress inspired: per-case state isolation, assertion-level retry, request-level assertions, response fixtures/stubs, auth revalidation, fix-hint links, attachment retention policy |
 | ✅ Shipped | TypeScript interactive report viewer (offline single file), `report-viewer` command, architecture review and language trade-offs |
+| ✅ Shipped | Layered dependencies (13 unused packages removed), `pyproject.toml` + `qa-toolkit` command, CI pytest suite, CodeQL dual-language matrix |
 | In progress | Browser regression coverage for more tool pages |
 | Planned | More languages and tools (requests welcome in Issues) |
 
@@ -516,7 +538,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (906 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (917 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |

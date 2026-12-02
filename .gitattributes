@@ -1,0 +1,16 @@
+# GitHub linguist 语言统计口径：把手写源码与构建产物分开。
+#
+# report_viewer.html 由 web/report-viewer/build.mjs 生成，内联了 JS/CSS/数据，
+# 单文件 20 KB 反而比 TS 源码（14 KB）还大；若计入会让 HTML 占比虚高、
+# 误导成「这个项目主要写 HTML」。它是产物，不该代表手写语言构成。
+src/qa_toolkit/reporting/viewer/report_viewer.html linguist-generated=true
+web/report-viewer/shell.html linguist-detectable=true
+
+# 仓库里唯一的 TypeScript / JavaScript 源码体量很小，显式确保计入统计，
+# 避免被低占比阈值或 vendored 启发式规则吞掉。
+web/report-viewer/*.ts linguist-detectable=true
+web/report-viewer/*.mjs linguist-detectable=true
+
+# 字体与截图是二进制资产，本来就不计入语言统计；显式声明便于后续审阅。
+assets/fonts/* linguist-vendored=true
+assets/images/* linguist-vendored=true

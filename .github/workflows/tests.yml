@@ -1,0 +1,53 @@
+name: Tests
+
+# 仓库里有 81 个测试文件却一直没有 workflow 跑 pytest（CodeQL / keep-awake /
+# publish-ghcr 三个 workflow 都不执行测试）。这里补上：PR 与 master push 全量跑。
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    name: pytest (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-ui.txt
+            requirements-core.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          # 只装实际被引用的包；13 个源码零引用包已从清单移除（约省 583 MB）
+          python -m pip install -r requirements.txt
+          # 安装项目本身（editable），让 console_scripts 与 package-data 生效
+          python -m pip install -e . --no-deps
+
+      - name: Run full pytest suite
+        run: python -m pytest -q
+
+      - name: Verify CLI entry point
+        run: |
+          qa-toolkit --help
+          qa-toolkit report-viewer --help

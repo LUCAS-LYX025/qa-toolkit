@@ -11,12 +11,18 @@ on:
 
 jobs:
   analyze:
-    name: Analyze Python
+    name: Analyze (${{ matrix.language }})
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
       security-events: write
+
+    strategy:
+      fail-fast: false
+      matrix:
+        # 报告渲染层引入 TypeScript 后，JS/TS 也必须进扫描范围
+        language: [python, javascript-typescript]
 
     steps:
       - name: Checkout
@@ -25,10 +31,10 @@ jobs:
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3
         with:
-          languages: python
+          languages: ${{ matrix.language }}
           queries: security-extended
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v3
         with:
-          category: '/language:python'
+          category: '/language:${{ matrix.language }}'
