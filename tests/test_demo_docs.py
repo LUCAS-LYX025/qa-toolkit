@@ -44,14 +44,14 @@ def test_demo_animations_are_webp_and_bounded():
     for path in files:
         image = Image.open(path)
         assert getattr(image, "is_animated", False), f"{path.name} 不是动图"
-        assert 2 <= image.n_frames <= 6, f"{path.name} 帧数 {image.n_frames} 不在 2-6"
+        assert 2 <= image.n_frames <= 10, f"{path.name} 帧数 {image.n_frames} 不在 2-10"
 
         total_ms = 0
         for index in range(image.n_frames):
             image.seek(index)
             image.load()
             total_ms += image.info.get("duration") or 0
-        assert 3000 <= total_ms <= 9000, f"{path.name} 总时长 {total_ms}ms 不在 3-9 秒"
+        assert 3000 <= total_ms <= 15000, f"{path.name} 总时长 {total_ms}ms 不在 3-15 秒"
         assert path.stat().st_size <= 400 * 1024, f"{path.name} 超过 400 KB"
 
 

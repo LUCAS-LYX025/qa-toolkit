@@ -14,7 +14,7 @@
 
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
 
-<img src="assets/images/screenshots/demo_en.webp" alt="QA Toolkit demo: collapse the sidebar and scroll through all 17 tools" width="100%" />
+<img src="docs/images/demo-navigate-en.webp" alt="QA Toolkit demo: browse all 17 tools and switch into one" width="100%" />
 
 Built in: data generation · test cases · API automation · performance testing · security baseline · log analysis · text diff · encryption · image processing and more
 
