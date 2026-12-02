@@ -284,3 +284,13 @@
 **为什么**：Cypress `cy.wait('@alias')` 的价值是「断言因而非果」；`cy.fixture()` 的价值是一个字段就能把真实响应换成固定数据；错误面板的 Learn more 是把诊断与修复缝在一起的最低成本做法。这三件事都不需要浏览器，能直接映射到接口自动化。
 
 **取舍**：明确不做 MITM 拦截——执行期代理 + 证书的风险和体积远超收益，轻量请求级断言 + 独立 Mock 服务（已有）已经够用。stub 有三道护栏：默认关闭、必须白名单路由、夹具名必须随本次生成提供，且命中记录写进 `REQUEST_LOG` 并标 `stubbed`，报告里看得见「这条是假响应」。排查口径统一收进 `docs/retry-and-flaky.zh-CN.md`：断言重试 / 用例轮询 / 手工重跑三层语义、Flaky 排查配方与明确不支持清单，避免团队各按各的理解配重试。
+
+## 36. 报告渲染交给 TypeScript：只换边界，不换架构
+
+**决策**：新增 `web/report-viewer/viewer.ts`（类型化渲染）与零 npm 依赖构建 `build.mjs`——用 Node 22 内置的 `module.stripTypeScriptTypes` 剥离类型，把结果内联进 `shell.html`，产出 `src/qa_toolkit/reporting/viewer/report_viewer.html` 随包发布。Python 侧 `reporting/report_viewer.py` 只做一件事：把 `results.json` 与 `*_trace.json` 内联进 HTML，处理 `</script>` 转义与非有限数值，模板缺失时返回空串降级。CLI 新增 `report-viewer` 子命令；`bundle-report` 把查看器写进 zip，顺带补上原先「HTML exporter 依赖 `html_bytes` 被跳过、zip 里其实没有 HTML 报告」的实现偏差。旧 `report_generator.py` 的静态 HTML 通道并行保留，不替换。
+
+**为什么**：这段活本来就该在浏览器里做。`report_generator.py` 用 Python f-string 拼 500+ 行 HTML、交互靠内联原生 JS，数据烘焙死在字符串里；想加搜索、折叠、四阶段时间线、修复建议跳转，都得继续在 Python 里拼字符串。而数据契约现成：`results.json`、四阶段 `*_trace.json`、`help_url` / `help_hint`。产物是单文件、内联 CSS/JS/数据、双击即开、离线可用、用户零安装——不引入 Node 运行时（构建产物已提交，`pip install` 的用户不需要 Node），不改 Streamlit，不碰既有测试套件。查看器提供统计卡、状态/文本/标签筛选、用例详情、四阶段轨迹时间线、失败归类与修复建议链接、环境分组。
+
+**取舍**：明确不做两件事。① 全量换 TS 前端：要重写 `streamlit_app.py`(744 行) + `ui/pages`(17573 行) + `ui/components`(4150 行) ≈ 2.25 万行，还要清理 core 里 4 处反向 Streamlit 依赖、从零新建 HTTP API 层、把 103 处 `st.rerun()` 与约 397 个 `session_state` key 换成类型化状态机；真正痛的是交互模型（整页 rerun、`st.fragment` 0 处、i18n 靠 monkey-patch）而不是渲染性能，全量重写不划算。② Go/Rust 重写执行内核：现有架构本来就是「Python 生成 → 子进程 → stdout 逐行 `CASE_RESULT::<json>` → Python 归并」，全量复刻 DSL 沙箱约 2500 行且必然语义漂移，垂直切片 `--mode native` 留到「CI 免装 Python」成为硬需求时再做。当前最贵的成本其实与语言无关：site-packages 实测 1004.8 MB，其中 583 MB 是源码零引用包；没有 `pyproject.toml`，Dockerfile 只 COPY 源码不安装包，镜像里 CLI 跑不了；CI 没有 workflow 跑 pytest。拆依赖、补打包入口、加 CI 测试，收益都远大于换语言。完整数据与排序见 `docs/architecture-review.zh-CN.md`。
+
+**安全**：查看器对用户数据一律 `escapeHtml`，`help_url` / `issue` / `tms` 只接受 http(s) 开头才渲染成可点击链接；内联 JSON 用 `<\/script` 防止提前闭合，NaN / Inf 清洗为 null，trace 读取带数量与体积上限。

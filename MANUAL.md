@@ -478,6 +478,7 @@ if __name__ == '__main__':
 | 断言级可重试 | 结构化断言规则可配 `retry`，仅幂等读取型来源可用，失败时重发请求再断言，写操作不重试 |
 | 请求级断言与响应夹具 | `assert_requests` 断言实际发出的请求；`fixtures` + `stub` 在路由白名单内用固定夹具响应替代真实请求 |
 | 诊断与产物策略 | 失败详情带「修复建议」链接；`bundle-report --trace-policy` 控制只归档失败用例的 trace 附件 |
+| 交互式报告查看器 | `report-viewer` 生成单文件 HTML，结果与 trace 内联、离线可用；可按状态/文本/标签筛选，展开看四阶段轨迹 |
 | 执行过程留痕 | 每例落 `*_trace.json`，按 setup/request/assertion/teardown 分阶段记录耗时、摘要与断言结果，报告内展开 |
 | 标签与环境矩阵 | `tags` 支持 `@tag`；CLI `-g/-G` 按标签或正则筛选，`--envs` 逐环境执行并按环境汇总 |
 | HAR 回放 / 报告 zip | `replay` 按录制顺序重放并以响应做基线；`bundle-report` 把 HTML+附件+JUnit+JSON 打成自包含 zip |
@@ -779,6 +780,16 @@ python -m qa_toolkit.cli bundle-report results.json --trace-policy failed
 
 `all`（默认）全保留，`failed` 只保留失败/错误/重试/Flaky 用例的 trace 附件，`none` 不打包附件；HTML、JUnit 与结果 JSON 始终打包。
 
+### 交互式报告查看器（单文件、离线）
+
+报告 zip 里除了静态 HTML，还有一个 `report_viewer.html`——用 TypeScript 写的单文件查看器，CSS、脚本、结果 JSON 与 trace 全部内联，双击即开，不需要服务端和网络。可以按状态筛选、按用例名/路径/标签搜索；展开一条用例能看到断言列表、setup/request/assertion/teardown 四阶段轨迹、失败归类与「修复建议」链接。也可以单独生成：
+
+```bash
+python -m qa_toolkit.cli report-viewer results.json --output report_viewer.html --attachments workspace/reports/attachments
+```
+
+`--attachments` 可选，指向 `*_trace.json` 所在目录；不传时只展示结果 JSON 里已有的 trace。查看器源码在 `web/report-viewer/`，构建用 `node web/report-viewer/build.mjs`（需要 Node ≥ 22.6，零 npm 依赖）；构建产物已提交进仓库，日常使用完全不需要 Node。旧版静态 HTML 报告仍并行保留。
+
 ### 随机数据与敏感变量
 
 前后置脚本里可以直接造测试数据，复用已有的数据生成器能力：
@@ -847,6 +858,8 @@ python -m qa_toolkit.cli run collection.yaml --json-out results.json --junit out
 python -m qa_toolkit.cli bundle-report results.json --output report.zip
 # 只归档失败/重试用例的 trace 附件，减少归档体积
 python -m qa_toolkit.cli bundle-report results.json --trace-policy failed
+# 单独生成交互式查看器（单文件 HTML，离线可用）
+python -m qa_toolkit.cli report-viewer results.json --output report_viewer.html
 ```
 
 **定时执行**：不自建调度器，把 CLI 挂到系统 cron 即可（Cometa 的「调度即 HTTP 调用」在本地工具场景的等价做法）：

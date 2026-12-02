@@ -42,7 +42,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.50.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-899%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-906%20passed-blue)](#tests)
 [![license](https://img.shields.io/badge/license-contact%20author-lightgrey)](#license-and-acknowledgements)
 
 </div>
@@ -331,6 +331,7 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Assertion-level retry (idempotent reads only) | — | ◐ | — | ✓ |
 | Request-level assertions / response fixture stubs | — | ◐ | — | ✓ |
 | Failure fix-hint links and attachment retention policy | — | ◐ | — | ✓ |
+| Interactive report viewer (single-file HTML, offline) | — | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -492,6 +493,7 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 | ✅ Shipped | Cometa inspired: jq-style queries, per-case controls, random data into variables, response snapshots, webhook notifications, encrypted variables |
 | ✅ Shipped | Playwright inspired: polling assertions, execution traces, tag filtering, environment matrix, HAR replay, report zip, xfail |
 | ✅ Shipped | Cypress inspired: per-case state isolation, assertion-level retry, request-level assertions, response fixtures/stubs, auth revalidation, fix-hint links, attachment retention policy |
+| ✅ Shipped | TypeScript interactive report viewer (offline single file), `report-viewer` command, architecture review and language trade-offs |
 | In progress | Browser regression coverage for more tool pages |
 | Planned | More languages and tools (requests welcome in Issues) |
 
@@ -514,7 +516,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (899 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (906 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
