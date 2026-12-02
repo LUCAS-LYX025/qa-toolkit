@@ -33,7 +33,7 @@ streamlit run streamlit_app.py
 
 Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（PowerShell 用 `.venv\Scripts\Activate.ps1`）。
 
-源码启动推荐 Python 3.10+，Streamlit 固定 1.50.0、pandas 2.1.4、numpy 1.26.3（版本锁定是为了避开表格组件的兼容问题）。克隆需要 [Git](https://git-scm.com/downloads)。依赖已分层：`requirements-core.txt` 只装 CLI、`requirements-ui.txt` 是界面与工具页、`requirements.txt` 是全量；也可以 `pip install .` / `pip install ".[ui]"` 装成包，用 `qa-toolkit` 命令代替 `python -m qa_toolkit.cli`。详见 [安装与依赖分层](#安装与依赖分层)。
+源码启动推荐 Python 3.10+，Streamlit 固定 1.54.0、pandas 2.1.4、numpy 1.26.3、pyarrow 23.0.1（版本锁定是为了避开表格组件的兼容问题，同时覆盖已知安全公告的修复版本）。克隆需要 [Git](https://git-scm.com/downloads)。依赖已分层：`requirements-core.txt` 只装 CLI、`requirements-ui.txt` 是界面与工具页、`requirements.txt` 是全量；也可以 `pip install .` / `pip install ".[ui]"` 装成包，用 `qa-toolkit` 命令代替 `python -m qa_toolkit.cli`。详见 [安装与依赖分层](#安装与依赖分层)。
 
 </div>
 
@@ -42,7 +42,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-917%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-929%20passed-blue)](#测试)
 [![license](https://img.shields.io/badge/license-联系作者-lightgrey)](#许可与致谢)
 
 </div>
@@ -133,7 +133,7 @@ python3 -m pip install .            # 默认只装 CLI 核心
 python3 -m pip install ".[ui]"      # 加上界面
 ```
 
-`pyproject.toml` 提供 `console_scripts` 入口 `qa-toolkit` 与包内数据（查看器 HTML、i18n 词库、prompt YAML），Dockerfile 也改为 `pip install --no-deps .`，镜像里终于能直接跑 `python -m qa_toolkit.cli`。Excel 导入/模板是可选功能，pandas 改为按需懒加载，不进 CLI 核心依赖。CI 新增 `tests.yml` 在 PR 上跑全量 pytest，`codeql.yml` 增加 `javascript-typescript` 扫描。
+`pyproject.toml` 提供 `console_scripts` 入口 `qa-toolkit` 与包内数据（查看器 HTML、i18n 词库、prompt YAML），Dockerfile 用 `pip install --no-deps .` 把包真正装进镜像。Excel 导入/模板是可选功能，pandas 改为按需懒加载，不进 CLI 核心依赖。CI 有 `tests.yml` 在 PR 上跑全量 pytest、`codeql.yml` 双语言扫描，另有 `.github/dependabot.yml` 每周自动为依赖与 Actions 升级开 PR。容器镜像拆成 `ui`（Streamlit 界面）与 `cli`（纯命令行，无 UI 栈 / OCR / 资产）两个构建目标，见下方 Docker 段落。
 
 **想用 AI 生成用例？** 在 `.streamlit/secrets.toml` 里配上任意一家模型的 Key（通义千问 / 文心一言 / 讯飞星火 / 智谱 ChatGLM），页面里就能选模型生成。配置模板见 `.streamlit/secrets.toml.example`，真实 Key 不会进仓库。
 
@@ -150,12 +150,24 @@ python3 -m pip install ".[ui]"      # 加上界面
 镜像已发布到 GHCR，公开可拉取：
 
 ```bash
+# 界面版（默认 target：ui）
 docker run -d -p 8501:8501 \
   --name qa-toolkit \
   ghcr.io/lucas-lyx025/qa-toolkit:latest
+
+# 纯 CLI 版（不装 Streamlit / OCR / 资产，体积小很多）
+docker run --rm -v "$PWD:/data" \
+  ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-浏览器打开 `http://localhost:8501`。镜像里已装好 OCR、PDF 预览、OpenCV 等系统依赖，非 root 运行、带健康检查；想固定版本可把 `latest` 换成 `v1.1.0`。本地自己构建：`docker build -t qa-toolkit:local .`。
+浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.4.0`（CLI 版对应 `v1.4.0-cli`）。本地构建两个目标：
+
+```bash
+docker build --target ui  -t qa-toolkit:ui  .
+docker build --target cli -t qa-toolkit:cli .
+```
+
+容器里通过 `QA_TOOLKIT_ROOT=/app` 让运行时目录落到可写的 `/app`；需要持久化结果时把宿主目录挂到 `/app/workspace`。
 
 </details>
 
@@ -538,7 +550,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（917 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（929 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |

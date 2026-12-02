@@ -12,7 +12,7 @@
 
 ## 处理方式
 
-维护者确认影响后，在私密分支修复，并运行相关回归——目前是 917 条 `pytest` 用例，加上关键流程的浏览器端到端检查。修复随正式版本发布后，再公开影响范围和升级说明。本文档不承诺响应时限，也不承诺旧版本的长期支持。
+维护者确认影响后，在私密分支修复，并运行相关回归——目前是 929 条 `pytest` 用例，加上关键流程的浏览器端到端检查。修复随正式版本发布后，再公开影响范围和升级说明。本文档不承诺响应时限，也不承诺旧版本的长期支持。
 
 ## 部署建议
 
@@ -26,7 +26,9 @@
 
 ## 依赖审计记录
 
-`requirements.txt` 中 38 个依赖有 37 个锁定了精确版本；`Pillow` 和 `regex` 为兼容性使用最低版本约束（`>=`）。Streamlit 技术栈固定为 `streamlit==1.50.0`、`pandas==2.1.4`、`numpy==1.26.3`、`pyarrow==17.0.0`，以避开组件与表格的兼容问题。
+依赖按 `requirements-core.txt` / `requirements-ui.txt` / `requirements.txt` 三层管理，`pyproject.toml` 的默认依赖与 `ui` / `dev` extras 与清单保持一致。除 `Pillow` / `regex` 用最低版本约束（`>=`）外都锁定精确版本。Streamlit 技术栈固定为 `streamlit==1.54.0`、`pandas==2.1.4`、`numpy==1.26.3`、`pyarrow==23.0.1`，既避开组件与表格的兼容问题，也覆盖已公开安全公告的修复版本。
+
+2026-12-02 处理了 26 条 Dependabot 告警：8 个仍在清单里的包升到各自告警的最高 patched 版本（`requests` / `urllib3` / `cryptography` / `pycryptodome` / `streamlit` / `pyarrow` / `pymysql` / `pytest`），另 2 个告警对应的包（`mysql-connector-python` / `tqdm`）此前已从清单移除。`tests/test_engineering_baseline.py` 的 `SECURITY_VERSION_FLOORS` 锁住版本下限，防止降级重新引入漏洞；`.github/dependabot.yml` 每周自动为依赖与 GitHub Actions 升级开 PR。
 
 每个工具都做过独立审计，覆盖正确性、安全、健壮性、易用性与拓展性（ReDoS、超时保护、Unicode 正确性、敏感字段脱敏等）。发现的问题与修复记录见 [QA_AUDIT_REPORT.md](../QA_AUDIT_REPORT.md)。
 

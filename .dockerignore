@@ -36,3 +36,14 @@ tests/
 !README.md
 !LICENSE
 outputs/
+
+# 资产精简：这些是文档配图 / macOS 专用二进制，容器运行时用不到。
+# UI target 只 COPY assets/fonts/ 与 assets/images/（根目录下的头像与品牌图），
+# 12 MB 演示截图与 macOS 版 tesseract 不进构建上下文。
+assets/images/screenshots/
+assets/bin/
+assets/.DS_Store
+**/.DS_Store
+
+# CLI target 不需要界面入口与 Streamlit 配置；留着也无害（显式 COPY 才进镜像），
+# 这里列出仅为说明「资产不 COPY」的边界，避免后续有人整目录 COPY 回去。

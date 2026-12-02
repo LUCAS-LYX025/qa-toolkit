@@ -33,6 +33,9 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           queries: security-extended
+          # paths-ignore 排除生成的查看器 HTML（内联 JS 是构建产物，不是手写源码）；
+          # triage 结论见 .github/codeql/codeql-config.yml 顶部注释。
+          config-file: ./.github/codeql/codeql-config.yml
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@v3
