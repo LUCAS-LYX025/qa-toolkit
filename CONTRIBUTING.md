@@ -33,7 +33,7 @@ The app runs at `http://localhost:8501`. Some tools need extra system packages (
 ### Checks
 
 ```bash
-pytest                                  # full suite (~929 cases)
+pytest                                  # full suite (~935 cases)
 pytest tests/test_data_generator.py -v  # a single file
 ```
 
@@ -61,6 +61,57 @@ Browser end-to-end regressions live in `~/e2e-lab/qatoolkit/` (20 test files) an
 Keep the Chinese and English READMEs in sync, and keep the language links at the top of each page. When adding a doc, add a matching translation where one exists (for example `docs/security.zh-CN.md` alongside `SECURITY.md`).
 
 For UI strings, edit `src/qa_toolkit/config/locales/{zh-CN,zh-TW,en-US,ko-KR}.json`. The key is always the **Simplified Chinese source string** — add the new key to `zh-CN.json` first, then translate it into the other three files. Missing translations are not an error: `t()` falls back to the Chinese source, so the UI keeps working while translations catch up. PRs that only add or fix translations are very welcome; please keep the key text byte-for-byte identical to the string used in code.
+
+## Demo assets
+
+A short animation explains a feature faster than a paragraph, but a single full-screen screenshot usually leaves people asking "so what do I click?". When you add a tool, or change an existing flow, please include demo material and add it to [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md).
+
+**Every demo entry answers three questions**
+
+| Section | What to write | Common mistake |
+| --- | --- | --- |
+| **What it does** | The concrete problem this solves | Restating the tool name |
+| **How to use it** | Numbered steps, from "click here" to "the result shows up there", with key options explained | Stopping at "click Run" |
+| **What to look at** | Which numbers or columns matter in the result, plus pitfalls | Just saying "check the result" |
+
+**Animation requirements**
+
+- WebP, 3–5 frames, one loop in 5–6 seconds, infinite loop, no audio, under 300 KB per file.
+- Viewport width 1180px. Before capturing, collapse the sidebar, hide the top toolbar and the floating quick-actions button, leaving only the working area.
+- Each frame should be a distinct state change (filled in → clicked → result). Keep the pixel difference between adjacent frames above ~2%, otherwise playback looks frozen.
+- Mark the click target with an orange ring. It is a post-processing annotation, not part of the UI.
+
+**Where assets live**
+
+| Kind | Location |
+| --- | --- |
+| Animations | `docs/images/demo-*.webp` |
+| Static screenshots | `assets/images/screenshots/*.png` |
+| Written entries | [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md) |
+
+**How to capture**
+
+Start the app locally, drive Chrome with Playwright to capture each step, then compose with Pillow:
+
+```python
+from PIL import Image
+
+frames = [Image.open(p).convert("RGB") for p in ordered_shots]
+frames[0].save(
+    "docs/images/demo-xxx.webp",
+    save_all=True,
+    append_images=frames[1:],
+    duration=[1500, 900, 2800],   # milliseconds; length must equal frame count
+    loop=0,
+    quality=82,
+    method=6,
+)
+```
+
+Two things worth checking afterwards:
+
+- Run a frame-difference check. If two adjacent frames differ by less than ~2%, they are effectively the same picture — drop one or re-capture at a different scroll position.
+- Never include real business data, internal hostnames, or credentials. Use built-in samples or locally generated fake data.
 
 ## License
 

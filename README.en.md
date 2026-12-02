@@ -42,7 +42,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.54.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-929%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-935%20passed-blue)](#tests)
 [![license](https://img.shields.io/badge/license-contact%20author-lightgrey)](#license-and-acknowledgements)
 
 </div>
@@ -274,6 +274,8 @@ Switch tools from the sidebar. Every tool page has its own docs and run history.
 | 🖼️ Image processor | Format conversion, resize, crop, rotate, watermark | Image files |
 
 </details>
+
+> Curious what each tool actually looks like and where to click? See [Interface and feature demos](docs/SCREENSHOTS.zh-CN.md) — a per-tool "what it does / how to use it / what to look at" walkthrough, with 4 recorded flows and full-page screenshots.
 
 ## Verification workflows and human sign-off
 
@@ -550,7 +552,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (929 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (935 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
