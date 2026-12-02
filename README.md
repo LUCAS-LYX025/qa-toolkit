@@ -14,7 +14,7 @@
 
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
-<img src="assets/images/screenshots/demo_zh.webp" alt="QA Toolkit 操作演示：收起侧栏、滚动浏览全部 17 个工具" width="100%" />
+<img src="docs/images/demo-navigate.webp" alt="QA Toolkit 操作演示：浏览 17 个工具并切换到其中一个" width="100%" />
 
 内置数据生成 · 测试用例 · 接口自动化 · 性能测试 · 安全基线 · 日志分析 · 文本对比 · 加密解密 · 图片处理等工具
 
