@@ -23,38 +23,38 @@ classifiers = [
 # 默认只装 CLI 执行链；与 requirements-core.txt 保持同步。
 # 界面与 17 个工具页是可选 extras，容器 / CI 里的 CLI 场景不必背负 1 GB 数据栈。
 dependencies = [
-    "requests==2.33.0",
-    "PyYAML==6.0.2",
+    "requests==2.34.2",
+    "PyYAML==6.0.4",
     "jsonschema==4.26.0",
     "regex>=2023.12.25",
-    "cryptography==50.0.0",
-    "faker==19.6.2",
-    "python-dateutil==2.8.2",
-    "pytz==2024.1",
-    "beautifulsoup4==4.12.2",
-    "pycryptodome==3.19.1",
+    "cryptography==50.0.2",
+    "faker==40.63.0",
+    "python-dateutil==3.0.0",
+    "pytz==2026.6",
+    "beautifulsoup4==4.15.0",
+    "pycryptodome==4.6.0",
     "urllib3==2.8.0",
 ]
 
 [project.optional-dependencies]
 # 与 requirements-ui.txt 保持同步（core 部分由上面的 dependencies 提供）。
 ui = [
-    "streamlit==1.54.0",
-    "streamlit-cropper==0.2.2",
-    "pyarrow==23.0.1",
-    "pandas==2.1.4",
-    "numpy==1.26.3",
+    "streamlit==1.65.0",
+    "streamlit-cropper==0.3.1",
+    "pyarrow==25.0.1",
+    "pandas==2.3.3",
+    "numpy==2.2.6",
     "Pillow>=9.0.0",
-    "plotly==5.17.0",
-    "openpyxl==3.1.2",
-    "pytesseract==0.3.10",
-    "reportlab==4.2.5",
-    "croniter==1.4.1",
-    "holidays==0.58",
-    "openai==1.100.2",
-    "pymysql==1.1.1",
+    "plotly==7.2.0",
+    "openpyxl==3.1.5",
+    "pytesseract==0.3.13",
+    "reportlab==5.1.2",
+    "croniter==7.0.0",
+    "holidays==0.107",
+    "openai==3.60.0",
+    "pymysql==1.2.4",
 ]
-dev = ["pytest==9.0.3"]
+dev = ["pytest==9.2.0"]
 
 [project.scripts]
 qa-toolkit = "qa_toolkit.cli:main"
