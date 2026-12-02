@@ -193,6 +193,7 @@ def _current_config_signature(
     csv_rows: Optional[List[Dict[str, Any]]] = None,
     script_snippets: Optional[Dict[str, Any]] = None,
     stop_on_failure: bool = False,
+    notify_webhook: str = "",
 ) -> str:
     """接口清单 + 全部执行配置一起签名，改任何一项都会让旧产物过期。"""
     auth_fingerprint = hashlib.sha256(
@@ -219,6 +220,7 @@ def _current_config_signature(
         "csv_rows": csv_rows or [],
         "script_snippets": script_snippets or {},
         "stop_on_failure": bool(stop_on_failure),
+        "notify_webhook": str(notify_webhook or ""),
     })
 
 
@@ -574,6 +576,7 @@ def _generate_artifacts(
     csv_rows: Optional[List[Dict[str, Any]]] = None,
     script_snippets: Optional[Dict[str, Any]] = None,
     stop_on_failure: bool = False,
+    notify_webhook: str = "",
 ) -> Dict[str, str]:
     tool = st.session_state.auto_test_tool
     tool.set_allow_private_targets(bool(allow_private_targets))
@@ -598,6 +601,7 @@ def _generate_artifacts(
             csv_rows=csv_rows,
             script_snippets=script_snippets,
             stop_on_failure=bool(stop_on_failure),
+            notify_webhook=notify_webhook,
         )
         tool.save_test_files(test_files)
         manifest = json.loads(test_files["interface_manifest.json"])
@@ -1384,6 +1388,12 @@ def render_api_automation_test_page() -> None:
             key="interface_stop_on_failure",
             help="仅 requests_script 模式生效：出现失败/错误后，剩余用例标记为跳过不再执行（对标 Bruno 执行流控制）。",
         )
+        st.text_input(
+            "完成后通知 Webhook（可选）",
+            key="interface_notify_webhook",
+            placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...",
+            help="执行结束 POST 结果摘要，兼容企微/钉钉/飞书机器人；发送失败静默，不影响结果。",
+        )
         csv_file = st.file_uploader(
             "数据驱动 CSV",
             type=["csv"],
@@ -1485,6 +1495,7 @@ def render_api_automation_test_page() -> None:
         csv_rows=st.session_state.get("interface_csv_rows"),
         script_snippets=script_snippets,
         stop_on_failure=st.session_state.get("interface_stop_on_failure", False),
+        notify_webhook=st.session_state.get("interface_notify_webhook", ""),
     )
     generated_config_sig = st.session_state.get("interface_generated_config_signature")
     artifacts_stale = bool(generated_config_sig and generated_config_sig != current_sig)
@@ -1521,6 +1532,7 @@ def render_api_automation_test_page() -> None:
                         csv_rows=st.session_state.get("interface_csv_rows"),
                         script_snippets=script_snippets,
                         stop_on_failure=st.session_state.get("interface_stop_on_failure", False),
+                        notify_webhook=st.session_state.get("interface_notify_webhook", ""),
                     )
                     logger(f"测试文件生成完成，文件数量={len(generated)}。")
                     return {"file_count": len(generated)}
@@ -1606,6 +1618,7 @@ def render_api_automation_test_page() -> None:
                         csv_rows=st.session_state.get("interface_csv_rows"),
                         script_snippets=script_snippets,
                         stop_on_failure=st.session_state.get("interface_stop_on_failure", False),
+                        notify_webhook=st.session_state.get("interface_notify_webhook", ""),
                     )
                     logger("测试文件生成完成，准备执行。")
                     if not _check_interface_dependencies(execution_mode, for_execution=True):

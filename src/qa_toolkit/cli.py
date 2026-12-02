@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import List, Optional
@@ -43,10 +44,19 @@ def _build_parser() -> argparse.ArgumentParser:
     run.add_argument("--junit", default="", help="JUnit XML 输出路径（CI 消费）")
     run.add_argument("--json-out", default="", help="完整结果 JSON 输出路径（可选）")
     run.add_argument(
+        "--notify-webhook",
+        default="",
+        help="执行完成通知地址（企微/钉钉/飞书机器人或自定义 webhook）",
+    )
+    run.add_argument(
         "--allow-private-targets",
         action="store_true",
         help="允许请求内网/回环地址（默认拒绝，谨慎使用）",
     )
+    sub.add_parser("secret-key", help="生成敏感变量加密密钥（Fernet，写入 QA_TOOLKIT_SECRET_KEY）")
+    encrypt = sub.add_parser("encrypt", help="加密敏感变量值，输出 enc: 前缀密文")
+    encrypt.add_argument("value", nargs="?", default=None, help="明文（省略时从 stdin 读取）")
+    encrypt.add_argument("--key", default="", help="Fernet 密钥（默认取环境变量 QA_TOOLKIT_SECRET_KEY）")
     return parser
 
 
@@ -106,6 +116,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             timeout=args.timeout,
             retry_times=args.retry,
             environment_config=env_config,
+            notify_webhook=args.notify_webhook,
         )
         results = core.run_tests(args.mode)
     except Exception as exc:
@@ -138,11 +149,40 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0 if failed == 0 and errors == 0 and total > 0 else 1
 
 
+def cmd_secret_key(args: argparse.Namespace) -> int:
+    from cryptography.fernet import Fernet
+
+    print(Fernet.generate_key().decode())
+    print("将上面的值写入环境变量 QA_TOOLKIT_SECRET_KEY，然后用 encrypt 子命令加密变量。", file=sys.stderr)
+    return 0
+
+
+def cmd_encrypt(args: argparse.Namespace) -> int:
+    from cryptography.fernet import Fernet
+
+    key = str(args.key or "").strip() or os.environ.get("QA_TOOLKIT_SECRET_KEY", "")
+    if not key:
+        print("❌ 请提供 --key 或设置 QA_TOOLKIT_SECRET_KEY", file=sys.stderr)
+        return 2
+    value = args.value if args.value is not None else sys.stdin.read().strip()
+    try:
+        encrypted = Fernet(key.encode()).encrypt(value.encode("utf-8")).decode("utf-8")
+    except Exception as exc:
+        print(f"❌ 加密失败: {exc}", file=sys.stderr)
+        return 2
+    print("enc:" + encrypted)
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
     if args.command == "run":
         return cmd_run(args)
+    if args.command == "secret-key":
+        return cmd_secret_key(args)
+    if args.command == "encrypt":
+        return cmd_encrypt(args)
     parser.error(f"未知命令: {args.command}")
     return 2
 
