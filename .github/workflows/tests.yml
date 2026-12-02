@@ -51,3 +51,20 @@ jobs:
         run: |
           qa-toolkit --help
           qa-toolkit report-viewer --help
+
+  # 报告查看器的产物是提交进仓库的，必须保证它与 TS 源码一致；同时执行
+  # build.mjs 里的 XSS 自检（恶意 payload 渲染检查），防止有人改坏转义。
+  viewer-build-check:
+    name: Report viewer build + XSS self-check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify committed viewer artifact and XSS defenses
+        run: node --no-warnings web/report-viewer/build.mjs --check

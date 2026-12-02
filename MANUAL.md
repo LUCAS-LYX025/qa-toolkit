@@ -71,7 +71,14 @@ python3 -m pip install -e . --no-deps       # 或 pip install .
 qa-toolkit --help                           # 等价于 python -m qa_toolkit.cli
 ```
 
-也可以 `pip install ".[ui]"` 一次性装成包。项目有 `pyproject.toml` 与 `console_scripts` 入口，包内自带查看器 HTML、i18n 词库与 prompt YAML；Dockerfile 改为 `pip install --no-deps .`，镜像里能直接跑 CLI。
+也可以 `pip install ".[ui]"` 一次性装成包。项目有 `pyproject.toml` 与 `console_scripts` 入口，包内自带查看器 HTML、i18n 词库与 prompt YAML；Dockerfile 用 `pip install --no-deps .` 把包真正装进镜像，非 root 也能直接跑 CLI。
+
+容器镜像分两个构建目标：`--target ui`（默认，Streamlit 界面 + OCR）与 `--target cli`（纯命令行，不装 UI 栈 / OCR / 资产，约 321 MB）。镜像里用 `QA_TOOLKIT_ROOT=/app` 把运行时目录指向可写的 `/app`，需要保存结果时把宿主目录挂到 `/app/workspace`：
+
+```bash
+docker build --target cli -t qa-toolkit:cli .
+docker run --rm -v "$PWD/workspace:/app/workspace" qa-toolkit:cli run cases.json
+```
 
 > **macOS OCR 支持（可选）：**
 > ```bash

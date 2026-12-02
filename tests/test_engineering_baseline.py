@@ -171,6 +171,9 @@ def test_tests_workflow_runs_pytest():
     assert "pytest" in text
     assert "pull_request" in text
     assert "qa-toolkit --help" in text
+    # 查看器产物校验 + XSS 自检必须进 CI，不能只靠本地手动构建
+    assert "build.mjs --check" in text
+    assert "node-version" in text
 
 
 def test_codeql_scans_javascript_typescript():
@@ -183,3 +186,98 @@ def test_gitattributes_marks_generated_viewer():
     text = _read(".gitattributes")
     assert "linguist-generated" in text
     assert "linguist-detectable" in text
+
+
+# 2026-12-02 Dependabot 26 条告警的 patched 版本下限。锁住它，防止有人为了
+# 「兼容性」把版本降回去又重新引入漏洞。键是 pip 归一化后的包名。
+SECURITY_VERSION_FLOORS = {
+    "requests": (2, 33, 0),
+    "urllib3": (2, 8, 0),
+    "cryptography": (48, 0, 1),
+    "pycryptodome": (3, 19, 1),
+    "streamlit": (1, 54, 0),
+    "pyarrow": (23, 0, 1),
+    "pymysql": (1, 1, 1),
+    "pytest": (9, 0, 3),
+}
+
+
+def _declared_versions():
+    """从 core / ui / 全量三层 requirements 收集所有 `pkg==x.y.z` 声明。"""
+    versions = {}
+    for filename in ("requirements-core.txt", "requirements-ui.txt", "requirements.txt"):
+        for line in _without_comments(_read(filename)).splitlines():
+            line = line.strip()
+            if "==" not in line or line.startswith("-r"):
+                continue
+            name, _, version = line.partition("==")
+            versions[name.strip().lower().replace("_", "-")] = tuple(
+                int(part) for part in version.strip().split(".") if part.isdigit()
+            )
+    return versions
+
+
+def test_dependencies_meet_security_version_floors():
+    declared = _declared_versions()
+    for name, floor in SECURITY_VERSION_FLOORS.items():
+        assert name in declared, f"{name} 未在任何 requirements 中锁定版本"
+        assert declared[name] >= floor, (
+            f"{name}=={'.'.join(map(str, declared[name]))} 低于安全下限 "
+            f"{'.'.join(map(str, floor))}，会重新引入已修复的漏洞"
+        )
+
+
+def test_pyproject_extras_match_security_floors():
+    """pyproject 的 dependencies / ui / dev 也必须与三层清单同一个版本。"""
+    text = _read("pyproject.toml")
+    for name, floor in SECURITY_VERSION_FLOORS.items():
+        assert f'"{name}=={".".join(map(str, floor))}"' in text, (
+            f"pyproject.toml 里 {name} 未同步到 {'.'.join(map(str, floor))}"
+        )
+
+
+def test_dependabot_is_configured():
+    """漏洞处理不能只靠这次手改，必须有持续扫描的自动 PR 机制。"""
+    text = _read(".github/dependabot.yml")
+    assert 'package-ecosystem: "pip"' in text
+    assert 'package-ecosystem: "github-actions"' in text
+
+
+def test_codeql_config_excludes_generated_viewer():
+    text = _read(".github/codeql/codeql-config.yml")
+    assert "paths-ignore" in text
+    assert "report_viewer.html" in text
+    assert _read(".github/workflows/codeql.yml").count("config-file") >= 1
+
+
+def test_dockerfile_has_ui_and_cli_targets():
+    text = _read("Dockerfile")
+    assert "AS base" in text and "AS deps-core" in text and "AS deps-ui" in text
+    assert "AS cli" in text and "AS ui" in text
+    # ui 必须是最后一个 stage，保证 `docker build .` 仍产出界面镜像
+    assert text.rfind("AS ui") > text.rfind("AS cli")
+    # 运行时数据目录指向可写的 /app（修只读 site-packages 的 PermissionError）
+    assert "QA_TOOLKIT_ROOT=/app" in text
+    # 减层：用 COPY --chown 代替 chown -R 独立层（注释里提到旧写法不算）
+    assert "--chown=app:app" in text
+    instructions = _without_comments(text)
+    assert "chown -R" not in instructions
+    # CLI target 不装 apt、不带 assets
+    cli_block = text.split("AS cli", 1)[1].split("AS ui", 1)[0]
+    assert "apt-get" not in cli_block
+    assert "assets/" not in cli_block
+
+
+def test_dockerignore_excludes_doc_only_assets():
+    text = _read(".dockerignore")
+    assert "assets/images/screenshots/" in text
+    assert "assets/bin/" in text
+    assert "!README.md" in text and "!LICENSE" in text
+
+
+def test_ghcr_workflow_builds_both_targets_with_isolated_cache():
+    text = _read(".github/workflows/publish-ghcr.yml")
+    assert "target: ${{ matrix.target }}" in text
+    assert "target: ui" in text and "target: cli" in text
+    assert "scope=${{ matrix.target }}" in text
+    assert "-cli" in text

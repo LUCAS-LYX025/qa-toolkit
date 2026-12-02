@@ -1,0 +1,17 @@
+# CodeQL 配置：让扫描聚焦手写源码。
+#
+# triage 结论（2026-12-02）：报告渲染层 viewer.ts 使用 root.innerHTML 拼装
+# 已转义的 HTML 片段，曾被预判会触发 js/xss 类告警。实际核查：
+#   - codeql.yml 的 javascript-typescript 矩阵确实运行（results_count=0）；
+#   - 查看器数据在 Python 侧由 _json_for_html() 内联，先挡住 </script> 提前闭合；
+#   - 所有动态值经 escapeHtml()，链接经 safeUrl() 只放行 http(s)；
+#   - 构建期 XSS 自检（build.mjs）用恶意 payload 真实执行渲染函数，破坏转义即构建失败。
+# 因此目前没有 open 告警需要处理；保留 security-extended 全量规则，不添加抑制例外。
+#
+# 生成产物 report_viewer.html 内联了完整 JS，属于构建输出而非手写源码，
+# 排除它避免语言/告警统计把它当成第二份 TypeScript 实现。
+name: "qa-toolkit CodeQL config"
+
+paths-ignore:
+  - src/qa_toolkit/reporting/viewer/report_viewer.html
+  - web/report-viewer/shell.html

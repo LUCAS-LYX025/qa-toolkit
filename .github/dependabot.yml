@@ -1,0 +1,43 @@
+# 依赖漏洞不再靠人工翻 alerts：让 Dependabot 定期扫描并自动开升级 PR。
+# 本轮（2026-12-02）已把 8 个仍在清单里的包升到各自告警的最高 patched 版本；
+# 另有 2 个告警（mysql-connector-python / tqdm）对应的包已在 PR #516 删除，
+# GitHub 重新扫描 manifest 后会自动关闭。
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Shanghai"
+    open-pull-requests-limit: 5
+    # 仓库同时有 requirements*.txt（分层引用）与 pyproject.toml，
+    # 合并成组避免同一批依赖被拆成多个重复 PR。
+    groups:
+      python-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "security"
+    commit-message:
+      prefix: "deps"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Shanghai"
+    open-pull-requests-limit: 3
+    groups:
+      actions-dependencies:
+        patterns:
+          - "*"
+    labels:
+      - "dependencies"
+      - "ci"
+    commit-message:
+      prefix: "ci"
