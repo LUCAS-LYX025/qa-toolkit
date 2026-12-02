@@ -18,6 +18,7 @@
 - [五、文本与内容](#五文本与内容)
 - [六、工程杂活](#六工程杂活)
 - [七、验收工作流与人工签字](#七验收工作流与人工签字)
+- [八、特色功能深度演示](#八特色功能深度演示)
 - [演示说明](#演示说明)
 
 ---
@@ -87,6 +88,8 @@
 
 **看什么**：结果导出页能看到按模块归类的用例表，追踪页能看到需求条目和用例的对应关系、以及哪些需求还没有用例覆盖。
 
+![测试用例生成器演示](images/demo-case-generator.webp)
+
 <details>
 <summary>静态截图：测试用例生成器</summary>
 
@@ -105,6 +108,8 @@
 3. 跑分析，结果导出 CSV。
 
 **看什么**：核心看三列——平均处理时长、超时单数、人均吞吐。同一份数据换分组维度再看一遍，通常能定位到卡在哪个环节。
+
+![缺陷绩效分析界面](images/demo-defect-performance.webp)
 
 <details>
 <summary>静态截图：缺陷绩效分析</summary>
@@ -154,6 +159,8 @@
 
 **看什么**：体检报告的问题清单，以及变更分析里新增 / 删除 / 修改的接口对照。
 
+![接口文档体检演示](images/demo-api-dev-tools.webp)
+
 <details>
 <summary>静态截图：接口研发辅助</summary>
 
@@ -172,6 +179,8 @@
 3. 跑完看报告，重点看 P50 / P90 / P95 / P99，不要只看平均值——平均 200ms 但 P99 是 3s 的情况太常见了。
 
 **看什么**：分位数曲线 + 事务聚合表。P99 明显翘起来的位置，通常就是瓶颈所在。
+
+![接口性能测试界面](images/demo-api-performance.webp)
 
 <details>
 <summary>静态截图：接口性能测试</summary>
@@ -193,6 +202,8 @@
 **看什么**：按严重级别分组的风险列表，以及每一项的复现建议。
 
 > **边界说明**：这个工具只做**主动式**基线检查（缺安全头、弱 TLS、明文凭据这类），不做渗透、不做漏洞利用。详见 [安全策略](security.zh-CN.md)。
+
+![接口安全测试演示](images/demo-api-security.webp)
 
 <details>
 <summary>静态截图：接口安全测试</summary>
@@ -218,6 +229,8 @@
 
 **看什么**：先看级别统计确定问题严重程度，再看状态码和接口分布定位到具体模块，最后用异常洞察看堆栈归并后的重复项——同一个异常出现 3000 次和出现 3 次，处理优先级完全不同。
 
+![日志分析演示](images/demo-log-analysis.webp)
+
 <details>
 <summary>静态截图：日志分析</summary>
 
@@ -238,6 +251,8 @@
 
 **看什么**：校验失败时错误信息会带行号和列号；对比视图里新增和删除分开标色。
 
+![JSON 处理演示](images/demo-json-tools.webp)
+
 <details>
 <summary>静态截图：JSON 处理</summary>
 
@@ -256,6 +271,8 @@
 3. 挑合适的图，导出。
 
 **看什么**：字段识别对不对——日期被识别成字符串、数值被识别成文本，后面的图全是错的。先看这一步。
+
+![BI 数据分析演示](images/demo-bi-analysis.webp)
 
 <details>
 <summary>静态截图：BI 数据分析</summary>
@@ -331,6 +348,8 @@
 
 **看什么**：重复行诊断最有用——文案里复制粘贴留下的重复段落，人眼很难发现，这里一列就出来了。
 
+![字数统计演示](images/demo-word-counter.webp)
+
 <details>
 <summary>静态截图：字数统计</summary>
 
@@ -356,6 +375,8 @@
 
 **看什么**：结果会同时给出可读时间和原始值。批量转换时先看前两条对不对，再往下复制。
 
+![时间处理演示](images/demo-time-tools.webp)
+
 ![时间处理](../assets/images/screenshots/14_time_processor.png)
 
 ### 6.2 加密 / 解密
@@ -370,6 +391,8 @@
 
 **看什么**：对照结果长度判断是否成功——Base64 输出长度约为原文的 4/3，MD5 固定 32 位十六进制。长度不对基本是编码或换行问题。
 
+![加密解密演示](images/demo-crypto-tools.webp)
+
 ![加密 / 解密](../assets/images/screenshots/16_crypto_tools.png)
 
 ### 6.3 IP / 域名查询
@@ -383,6 +406,8 @@
 3. 结果表格可以导出。
 
 **看什么**：URL 拆解会给出协议、主机、端口、路径、查询参数五段。参数里出现多余的 `&` 或编码字符，通常说明上游拼接有问题。
+
+![IP 域名查询演示](images/demo-ip-lookup.webp)
 
 ![IP / 域名查询](../assets/images/screenshots/15_ip_lookup.png)
 
@@ -416,8 +441,67 @@
 
 **看什么**：每条验收报告都带**产物指纹**（结果文本的 SHA-256 前 16 位）。几个月后回头看，能确认当时签的就是这份产物，没被替换过。
 
+![图片处理演示](images/demo-image-tools.webp)
+
 <details>
 <summary>静态截图：运行记录与验收绩效</summary>
+
+![运行记录与验收](../assets/images/screenshots/20_tracking_performance.png)
+
+</details>
+
+---
+
+## 八、特色功能深度演示
+
+前面是按工具过一遍。这一节单独讲两个别处不太容易见到的东西——它们的价值不在"多一个页面"，而在换了一种做法。
+
+### 8.1 单文件离线报告查看器
+
+**为什么特别**：报告就是**一个 HTML 文件**，测试数据全部内联在里面。发群、拷 U 盘、当邮件附件都能直接双击打开——不连服务器、不加载任何外部资源、断网也能看。渲染层用 TypeScript 写（`web/report-viewer/`），构建产物随包发布，用的人不需要装 Node。
+
+**怎么用**：
+
+1. 跑接口自动化时加 `--json-out` 保存结果：
+
+```bash
+qa-toolkit run 集合.json --json-out results.json
+```
+
+2. 生成查看器。想让失败用例带上执行过程，把 trace 目录也内联进去：
+
+```bash
+qa-toolkit report-viewer results.json --output report.html --attachments traces/
+```
+
+3. 双击 `report.html` 打开，`bundle-report` 打包时也会自动带上它。
+
+**看什么**：下图演示「按状态筛出失败 → 展开用例 → 看四阶段执行轨迹」。展开后能看到错误原因、逐条断言，以及 setup / request / assertion / teardown 四个阶段的耗时和摘要——接口测试也能像 UI 测试那样回放"当时到底发生了什么"。
+
+![离线报告查看器](images/demo-special-report-viewer.webp)
+
+<details>
+<summary>静态截图：完整报告列表</summary>
+
+![报告查看器列表](../assets/images/screenshots/05_api_automation.png)
+
+</details>
+
+### 8.2 验收签字与产物指纹
+
+**为什么特别**：工具跑出结果只是第一步，**能不能交付是另一个问题**。这里把「机器检查」和「人工签字」拆开——机器按标准逐条查（结果非空、无占位符、无明文凭据…），人只对语义项负责，签完留痕、可撤销。
+
+**怎么用**：
+
+1. 跑完任意工具，打开页面下方的「📚 运行记录」。
+2. 选一条工作流：通用交付验收 / 测试用例交付验收 / 结构化数据验收 / 接口用例交付验收。
+3. 点「运行验收」，逐条看检查项过没过、为什么没过。
+4. 填签字人和说明，点「签字确认交付」。要反悔点「撤销签字」，审计记录仍然保留。
+
+**看什么**：每条验收报告都带**产物指纹**——结果文本的 SHA-256 前 16 位。几个月后回查，能确认当时签的就是这份产物，没被替换过。
+
+<details>
+<summary>静态截图：运行记录与验收</summary>
 
 ![运行记录与验收](../assets/images/screenshots/20_tracking_performance.png)
 
@@ -431,7 +515,7 @@
 | --- | --- |
 | 运行环境 | 本地 `streamlit run streamlit_app.py`，Chromium 1180px 宽视口，简体中文界面 |
 | 数据来源 | 全部用工具内置示例或本地生成的假数据，没有连真实业务系统 |
-| 动图规格 | WebP 动画，4–8 帧，7–13 秒一轮，无限循环，无音频，单张 ≤300 KB |
+| 动图规格 | WebP 动画，3–8 帧，5–13 秒一轮，无限循环，无音频，单张 ≤300 KB |
 | 截图范围 | 采集时收起左侧栏、隐藏顶栏与浮动按钮，只留功能区 |
 | 动图位置 | `docs/images/demo-*.webp` |
 | 截图位置 | `assets/images/screenshots/*.png` |
