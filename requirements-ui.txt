@@ -1,0 +1,18 @@
+# Streamlit 界面 + 17 个工具页。CLI 最小集见 requirements-core.txt。
+-r requirements-core.txt
+
+streamlit==1.50.0
+streamlit-cropper==0.2.2
+# Streamlit 依赖 pyarrow；17.x 兼容 numpy==1.26.3，升级到要求 NumPy 2 的版本会导致组件/表格报错
+pyarrow==17.0.0
+pandas==2.1.4
+numpy==1.26.3
+Pillow>=9.0.0
+plotly==5.17.0
+openpyxl==3.1.2
+pytesseract==0.3.10
+reportlab==4.2.5
+croniter==1.4.1
+holidays==0.58
+openai==1.100.2
+pymysql==1.1.0

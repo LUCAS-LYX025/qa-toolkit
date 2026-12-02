@@ -54,7 +54,7 @@ QA Toolkit 把上面这些活收进一个本地可运行的工具平台。启动
 ### 快速启动
 
 ```bash
-# 安装依赖
+# 安装依赖（界面 + 17 个工具页 + CLI + 测试）
 python3 -m pip install -r requirements.txt
 
 # 启动平台
@@ -62,6 +62,16 @@ python3 -m streamlit run streamlit_app.py
 ```
 
 浏览器自动打开 `http://localhost:8501`，左侧边栏为工具列表，点击即可切换。
+
+依赖已分层，只跑接口自动化 CLI 时不必装 Streamlit 与数据栈（实测约 74 MB）：
+
+```bash
+python3 -m pip install -r requirements-core.txt
+python3 -m pip install -e . --no-deps       # 或 pip install .
+qa-toolkit --help                           # 等价于 python -m qa_toolkit.cli
+```
+
+也可以 `pip install ".[ui]"` 一次性装成包。项目有 `pyproject.toml` 与 `console_scripts` 入口，包内自带查看器 HTML、i18n 词库与 prompt YAML；Dockerfile 改为 `pip install --no-deps .`，镜像里能直接跑 CLI。
 
 > **macOS OCR 支持（可选）：**
 > ```bash
@@ -890,7 +900,7 @@ python -m qa_toolkit.cli report-viewer results.json --output report_viewer.html
 ### 运行时依赖说明
 
 自动化测试执行前会检查运行时依赖：
-- `requests`、`pandas`、`openpyxl` 是基础依赖（通常已安装）
+- `requests`、`pandas`、`openpyxl` 是界面侧基础依赖（通常已安装）；CLI 核心只依赖 `requests` + `PyYAML` 等最小集，pandas 已改为按需懒加载
 - `pytest` 仅在选择 pytest 模式执行时才检查
 - 如有缺失，页面提供一键安装入口（可选择国内镜像源：清华/阿里云/豆瓣/中科大）
 - **执行模式必须与生成脚本模式一致**：生成了 pytest 脚本就用 pytest 执行，不能混用

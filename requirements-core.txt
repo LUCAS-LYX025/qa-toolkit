@@ -1,0 +1,15 @@
+# CLI 执行链最小依赖：集合生成、请求发送、断言沙箱、结果导出、报告查看器。
+# 不含 Streamlit / 数据栈 / 17 个工具页，适合 CI、容器里的 CLI 与「只跑接口自动化」场景。
+# 说明：Excel 导入 / 模板下载是可选功能，运行时按需懒加载 pandas + openpyxl，
+#       不装它们不影响 run / replay / bundle-report / report-viewer 四个子命令。
+requests==2.31.0
+PyYAML==6.0.2
+jsonschema==4.26.0
+regex>=2023.12.25
+cryptography==41.0.7
+faker==19.6.2
+python-dateutil==2.8.2
+pytz==2024.1
+beautifulsoup4==4.12.2
+pycryptodome==3.19.0
+urllib3==2.0.7

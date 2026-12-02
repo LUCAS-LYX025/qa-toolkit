@@ -32,4 +32,7 @@ workspace/mobsf_profile.local.json
 # 文档与测试（镜像只跑应用）
 tests/
 *.md
+# pyproject.toml 的 readme / license-files 需要这两个文件参与打包
+!README.md
+!LICENSE
 outputs/
