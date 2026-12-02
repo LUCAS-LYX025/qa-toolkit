@@ -160,6 +160,10 @@ def test_issue_129_ocr_subprocess_timeout_wrapped(monkeypatch):
     gen.pytesseract = None
     gen.ocr_backend = "tesseract-cli"
     gen.tesseract_cmd = "/bin/false"
+    # 本例验的是「subprocess 超时被包装成 RuntimeError」，不该依赖机器上是否装了
+    # tesseract：CI 里 _configure_ocr() 会把 ocr_available 置 False，方法在入口就抛
+    # 「OCR 功能不可用」，根本走不到超时分支。显式打开以隔离环境差异。
+    gen.ocr_available = True
 
     def raise_timeout(*args, **kwargs):
         raise subprocess.TimeoutExpired(args[0] if args else "tesseract", 1)

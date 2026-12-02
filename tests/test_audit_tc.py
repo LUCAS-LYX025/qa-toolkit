@@ -129,13 +129,21 @@ def test_issue_163_long_rows_are_truncated_and_page_has_side_by_side():
     assert len(display_rows[0]["left_text"]) < 200
     assert "已截断" in display_rows[0]["left_text"]
 
-    from streamlit.testing.v1 import AppTest
-
-    app = AppTest.from_file(str(ROOT / ".qa-audit" / "tc_app.py"), default_timeout=30).run()
-    assert not [exc.value for exc in app.exception]
-    assert "并排查看差异" in [checkbox.label for checkbox in app.checkbox] or "并排查看差异" in (
+    # .qa-audit/ 是本地审计产物、被 .gitignore 排除，CI checkout 后不存在。
+    # 用例本身要验的是「并排查看差异」这个能力，源码断言已经足够；本地有审计脚本时
+    # 再额外跑一次 AppTest，避免把「必须本机有临时文件」变成 CI 的隐性前提。
+    page_source = (
         ROOT / "src/qa_toolkit/ui/pages/text_comparison_page.py"
     ).read_text(encoding="utf-8")
+    assert "并排查看差异" in page_source
+
+    harness = ROOT / ".qa-audit" / "tc_app.py"
+    if harness.exists():
+        from streamlit.testing.v1 import AppTest
+
+        app = AppTest.from_file(str(harness), default_timeout=30).run()
+        assert not [exc.value for exc in app.exception]
+        assert "并排查看差异" in [checkbox.label for checkbox in app.checkbox] or "并排查看差异" in page_source
 
 
 def test_issue_164_empty_diff_export_is_not_zero_bytes():
