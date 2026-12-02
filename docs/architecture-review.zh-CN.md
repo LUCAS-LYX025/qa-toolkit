@@ -32,7 +32,7 @@
 1. **删 13 个零引用包 + 拆 requirements 分组**（`requirements-core.txt` / `requirements-ui.txt` / 可选 extras）。直接减 583 MB 安装体积与下载解压时间。**（已落地：全量清单删 13 包，三层拆分，干净 venv 实测 602 MB / 73 包）**
 2. **修 `api_test_core.py:17` 的 pandas 顶层导入**。全文件实际只有 3 处 `pd.` 用法（`parse_excel` / `build_excel_template_bytes` / `_is_empty_value`；初版报告误记为 13 处），改成 2 处惰性导入 + 1 处标准库判断后，CLI 核心不再背负 130 MB 数据栈；顺带删掉 `report_generator.py` 一行从未使用却间接强依赖 Streamlit 的顶层 import。**（已落地：core-only venv 74 MB 即可 import 全链路并跑 CLI 子命令）**
 3. **补 `pyproject.toml` + `console_scripts`**，Dockerfile 里 `pip install .`。没有这一步就没有可分发产物。**（已落地：`qa-toolkit` 命令、wheel 内含查看器 HTML / i18n 词库 / prompt YAML，Dockerfile 改为 `pip install --no-deps .`）**
-4. **CI 加 workflow 跑全量 pytest**。**（已落地：`tests.yml` 在 PR / master push 跑全量并冒烟 CLI；CodeQL 改为 `[python, javascript-typescript]` 矩阵。注意上线时实测 917 条测试里有 18 处 `AppTest` 与若干 pandas/PIL/reportlab 引用（现为 929 条），只装 core 跑不全，因此 CI 装的是全量清单而非 core——这是与初版建议不同的修正）**。**（补充更正：`publish-ghcr.yml` 早已带 `cache-from: type=gha` 与 `cache-to: type=gha,mode=max`，本报告初版说「`mode=max` 缓存分层仍未做」是不准确的；真正缺的是按 target 拆成互不覆盖的 `scope`，已随后续 PR 补上）**
+4. **CI 加 workflow 跑全量 pytest**。**（已落地：`tests.yml` 在 PR / master push 跑全量并冒烟 CLI；CodeQL 改为 `[python, javascript-typescript]` 矩阵。注意上线时实测 917 条测试里有 18 处 `AppTest` 与若干 pandas/PIL/reportlab 引用（现为 935 条），只装 core 跑不全，因此 CI 装的是全量清单而非 core——这是与初版建议不同的修正）**。**（补充更正：`publish-ghcr.yml` 早已带 `cache-from: type=gha` 与 `cache-to: type=gha,mode=max`，本报告初版说「`mode=max` 缓存分层仍未做」是不准确的；真正缺的是按 target 拆成互不覆盖的 `scope`，已随后续 PR 补上）**
 5. **Dockerfile 减层**：CLI target 不 COPY `assets/`、不装 apt；UI target 只 COPY 运行时真正需要的字体与图片（不 COPY 12 MB 截图与 macOS 版 tesseract 二进制）；`COPY --chown` 代替 `chown -R` 独立层；UI 与 CLI 用多阶段目标分开。**（已落地：初版「assets/ 仍 COPY，因报告生成要用中文字体」的理由也不准确——PDF 报告用的是 reportlab 内置 `UnicodeCIDFont("STSong-Light")`，真正读 `assets/fonts/PingFang.ttc` 的是图片水印工具，且有系统字体回退链。所以 CLI target 可以完全不带 assets，UI target 只保留字体与作者头像所需的图片）**。同时修掉本地构建才暴露的真 bug：pip 安装后 `paths.py` 在 import 阶段 `mkdir` 只读的 site-packages 父目录会抛 `PermissionError`，导致镜像里 `run` / `replay` / `bundle-report` 实际全跑不了——现由 `QA_TOOLKIT_ROOT` 指向可写目录并让目录初始化对只读环境容错。
 6. **顺手修一个实现偏差**：`bundle-report` 只传 `test_results` 给 `get_export_items`，`_default_html_exporter` 依赖 `html_bytes` 被跳过，zip 里其实**没有 HTML 报告**。**（已在 TypeScript 查看器那轮修复：`bundle-report` 现在写入 `report_viewer.html`）**
 
@@ -75,7 +75,7 @@
 ## 五、建议的下一步顺序
 
 1. ~~先做第二节的 1-3（拆依赖 + 去掉 pandas 顶层导入 + 打包入口）~~ **已完成**（PR：依赖分层 / 打包 / CI）。
-2. ~~再补 CI pytest workflow，让全量测试在 PR 上真的跑起来~~ **已完成**（`tests.yml`，上线时 917 passed，现为 929 passed）。
+2. ~~再补 CI pytest workflow，让全量测试在 PR 上真的跑起来~~ **已完成**（`tests.yml`，上线时 917 passed，现为 935 passed）。
 3. 如果之后确实需要「CI 里不装 Python 也能跑集合」，再做 `--mode native` 垂直切片——打包入口已经就位，接起来很便宜。当前 core-only 环境已能跑 CLI 全部子命令，但生成脚本仍用 Python 子进程，这是唯一剩下的硬门槛。
 4. 界面若继续 TS 化，从本报告查看器出发，按只读边界逐块迁，不要一次性重写 2.25 万行。
 5. ~~剩余工程项：`publish-ghcr.yml` 缓存改分层、Dockerfile 多阶段目标分离 UI / CLI 镜像、CodeQL 对 TS 的 `innerHTML` 告警做 triage~~ **已全部收口（DESIGN 第 38 节）**。triage 结论值得单独记一笔：**该告警从未真实存在**——`javascript-typescript` 分析确实运行过（`fdfd4828` 上 `results_count=0`），全量 17 条 code-scanning 告警全是 `py/*` 且已 fixed / dismissed，`viewer.ts` 的 `innerHTML` 拼装的是经 `escapeHtml()` 转义的片段，链接经 `safeUrl()` 只放行 http(s)。因此不补 `security-extended` 抑制例外，改为在 `build.mjs` 加构建期 XSS 自检（恶意 payload 真实执行渲染函数，破坏转义即构建失败）、`codeql-config.yml` 排除生成产物，并用回归测试锁住防护函数。

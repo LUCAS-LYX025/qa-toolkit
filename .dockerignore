@@ -36,6 +36,8 @@ tests/
 !README.md
 !LICENSE
 outputs/
+# 文档目录（含演示动图），镜像不 COPY docs/，这里排掉省构建上下文
+docs/
 
 # 资产精简：这些是文档配图 / macOS 专用二进制，容器运行时用不到。
 # UI target 只 COPY assets/fonts/ 与 assets/images/（根目录下的头像与品牌图），
