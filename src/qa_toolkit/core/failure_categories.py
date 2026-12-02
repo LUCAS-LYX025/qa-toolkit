@@ -63,6 +63,50 @@ DEFAULT_CATEGORY_RULES: List[Dict[str, Any]] = [
     },
 ]
 
+# 内置「修复建议」帮助映射（对标 Cypress 错误面板的 Learn more）。
+# key 与 DEFAULT_CATEGORY_RULES 一一对应；链接只指向项目自身文档。
+_HELP_BASE = "https://github.com/LUCAS-LYX025/qa-toolkit/blob/master"
+
+CATEGORY_HELP: Dict[str, Dict[str, str]] = {
+    "timeout": {
+        "hint": "请求超时：检查服务可达性、超时秒数与重试次数。",
+        "url": f"{_HELP_BASE}/MANUAL.md#失败归类与状态语义",
+    },
+    "connection": {
+        "hint": "连接/网络错误：检查 DNS、代理、证书与基础地址配置。",
+        "url": f"{_HELP_BASE}/MANUAL.md#环境与认证配置",
+    },
+    "ssrf_guard": {
+        "hint": "目标地址被安全护栏拦截：确认是公网地址，或按文档显式放行内网。",
+        "url": f"{_HELP_BASE}/DESIGN.md#5-安全护栏默认开启ssrf--内网--凭据脱敏",
+    },
+    "script_error": {
+        "hint": "前后置脚本执行失败：核对脚本语法与沙箱内可用 API。",
+        "url": f"{_HELP_BASE}/MANUAL.md#变量池与前后置脚本",
+    },
+    "http_5xx": {
+        "hint": "服务端 5xx：先查服务端日志，再判断是否产品缺陷。",
+        "url": f"{_HELP_BASE}/MANUAL.md#失败归类与状态语义",
+    },
+    "http_4xx": {
+        "hint": "客户端 4xx：核对请求路径、参数与鉴权信息。",
+        "url": f"{_HELP_BASE}/MANUAL.md#失败归类与状态语义",
+    },
+    "assertion": {
+        "hint": "断言失败：比对期望值与实际响应，确认是否产品缺陷。",
+        "url": f"{_HELP_BASE}/MANUAL.md#失败归类与状态语义",
+    },
+    "broken": {
+        "hint": "环境/测试自身异常：检查执行环境、依赖与用例配置。",
+        "url": f"{_HELP_BASE}/MANUAL.md#失败附件",
+    },
+    "other": {
+        "hint": "其他失败：查看完整错误详情与附件，必要时补充归类规则。",
+        "url": f"{_HELP_BASE}/MANUAL.md#失败归类与状态语义",
+    },
+}
+
+
 def normalize_category_rules(raw: Any) -> List[Dict[str, Any]]:
     """把配置里的规则归一化；非法项跳过，至少保留默认末尾兜底桶。"""
     rules: List[Dict[str, Any]] = []
@@ -135,8 +179,15 @@ def categorize_failure(detail: Dict[str, Any], rules: Optional[List[Dict[str, An
     return {"category_key": "other", "category": "其他失败"}
 
 
+def build_failure_help(category_key: Any) -> Dict[str, str]:
+    """按归类 key 返回 {"help_url", "help_hint"}；未知 key 回退到 other。"""
+    key = str(category_key or "").strip()
+    entry = CATEGORY_HELP.get(key) or CATEGORY_HELP["other"]
+    return {"help_url": entry["url"], "help_hint": entry["hint"]}
+
+
 def apply_categories(details: List[Dict[str, Any]], rules: Optional[List[Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
-    """就地给每条结果补 category / category_key 字段，返回原列表。"""
+    """就地给每条结果补 category / category_key 与 help_url / help_hint 字段，返回原列表。"""
     active_rules = rules if rules else None
     for detail in details or []:
         if not isinstance(detail, dict):
@@ -144,6 +195,14 @@ def apply_categories(details: List[Dict[str, Any]], rules: Optional[List[Dict[st
         info = categorize_failure(detail, active_rules)
         detail["category_key"] = info["category_key"]
         detail["category"] = info["category"]
+        # passed 用例没有失败可修复，帮助字段保持空字符串（键仍写入，便于消费方统一取值）。
+        if info["category_key"]:
+            help_info = build_failure_help(info["category_key"])
+            detail["help_url"] = help_info["help_url"]
+            detail["help_hint"] = help_info["help_hint"]
+        else:
+            detail["help_url"] = ""
+            detail["help_hint"] = ""
     return details or []
 
 

@@ -42,7 +42,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.50.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-882%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-899%20passed-blue)](#tests)
 [![license](https://img.shields.io/badge/license-contact%20author-lightgrey)](#license-and-acknowledgements)
 
 </div>
@@ -327,6 +327,10 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Polling assertions and per-phase execution traces | — | ◐ | — | ✓ |
 | Tag filtering / environment matrix / HAR replay | — | ◐ | — | ✓ |
 | Self-contained report zip (HTML + attachments + JUnit) | — | ◐ | — | ✓ |
+| Per-case state isolation (no implicit inheritance) | — | ◐ | — | ✓ |
+| Assertion-level retry (idempotent reads only) | — | ◐ | — | ✓ |
+| Request-level assertions / response fixture stubs | — | ◐ | — | ✓ |
+| Failure fix-hint links and attachment retention policy | — | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -347,6 +351,7 @@ If you use or have heard of these projects, this table shows how QA Toolkit rela
 | [Bruno](https://github.com/usebruno/bruno) | Open-source API client (Postman alternative) | Low-Mid | Everyday API calls, Git-based collection collaboration | "Collections as plain-text folders", JSON Schema contract assertions, CSV data-driven runs and the CLI approach were adopted in API automation |
 | [Cometa](https://github.com/cometa-rocks/cometa) | Enterprise test platform (BDD + multi-engine + AI) | High (Docker/K8s) | Team-scale Web/API/mobile automation | jq-style unified queries, step-level controls, random data into variables, and response snapshot regression were adopted (platform shell excluded) |
 | [Playwright](https://github.com/microsoft/playwright) | Cross-browser E2E test framework | Mid (Node + browser binaries) | Web UI automation and E2E suites | Polling assertions, execution traces, tag filtering, environment matrix, HAR replay and self-contained reports were adopted (no browser engine) |
+| [Cypress](https://github.com/cypress-io/cypress) | Browser E2E framework (command queue + time travel) | Mid (Node + browser) | Stable, diagnosable Web E2E | Per-case state isolation, declarative retryable assertions, request-level assertions, response fixtures/stubs, auth revalidation, fix-hint links and attachment retention were adopted (no browser driver, Time Travel UI, component testing or cloud service) |
 | **QA Toolkit** | Local toolbox for test engineers | Low (pip / Docker) | Producing complete deliverables for individuals or small teams | — |
 
 **How to choose:**
@@ -357,7 +362,7 @@ If you use or have heard of these projects, this table shows how QA Toolkit rela
 - Only need AI-drafted test cases → ai_test_agent works directly
 - Want a local open-source alternative to Postman (mostly API calls) → Bruno is the better fit
 - Need a team-level Web/mobile BDD platform with visual AI steps → Cometa is the better fit (if you can handle Docker/K8s)
-- Writing Web UI end-to-end tests → Playwright is the right tool (we don't ship a browser engine)
+- Writing Web UI end-to-end tests → Playwright / Cypress is the right tool (we don't ship a browser engine; we only borrow their determinism mechanisms)
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
 
 We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.
@@ -486,6 +491,7 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 | ✅ Shipped | Bruno inspired: JSON Schema contract assertions, YAML collection export, CSV data-driven runs, CLI |
 | ✅ Shipped | Cometa inspired: jq-style queries, per-case controls, random data into variables, response snapshots, webhook notifications, encrypted variables |
 | ✅ Shipped | Playwright inspired: polling assertions, execution traces, tag filtering, environment matrix, HAR replay, report zip, xfail |
+| ✅ Shipped | Cypress inspired: per-case state isolation, assertion-level retry, request-level assertions, response fixtures/stubs, auth revalidation, fix-hint links, attachment retention policy |
 | In progress | Browser regression coverage for more tool pages |
 | Planned | More languages and tools (requests welcome in Issues) |
 
@@ -508,7 +514,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (882 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (899 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |

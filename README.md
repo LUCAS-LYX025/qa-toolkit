@@ -42,7 +42,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-882%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-899%20passed-blue)](#测试)
 [![license](https://img.shields.io/badge/license-联系作者-lightgrey)](#许可与致谢)
 
 </div>
@@ -327,6 +327,10 @@ register_workflow(WorkflowSpec(
 | 轮询断言与执行过程留痕 | — | ◐ | — | ✓ |
 | 用例标签筛选 / 环境矩阵 / HAR 回放 | — | ◐ | — | ✓ |
 | 自包含报告 zip（HTML+附件+JUnit） | — | ◐ | — | ✓ |
+| 用例级状态隔离（默认不继承，显式传值） | — | ◐ | — | ✓ |
+| 断言级可重试（只重发幂等读取） | — | ◐ | — | ✓ |
+| 请求级断言 / 响应夹具 stub | — | ◐ | — | ✓ |
+| 失败修复建议链接与附件保留策略 | — | ◐ | — | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -347,6 +351,7 @@ register_workflow(WorkflowSpec(
 | [Bruno](https://github.com/usebruno/bruno) | 开源 API 客户端（Postman 替代品） | 低-中 | 日常调接口、集合 Git 协作 | 「集合即目录」纯文本、JSON Schema 契约断言、CSV 数据驱动、CLI 的思路被吸收进接口自动化 |
 | [Cometa](https://github.com/cometa-rocks/cometa) | 企业级测试平台（BDD + 多引擎 + AI） | 高（Docker/K8s） | 团队级 Web/API/移动自动化 | jq 统一查询、步骤级控制、随机数据入变量、响应快照回归的思路被吸收进接口自动化（不做平台壳子） |
 | [Playwright](https://github.com/microsoft/playwright) | 跨浏览器 E2E 测试框架 | 中（Node + 浏览器内核） | Web UI 自动化与 E2E 套件 | 轮询断言、执行过程留痕、标签筛选、环境矩阵、HAR 回放、自包含报告的思路被吸收进接口自动化（不引入浏览器引擎） |
+| [Cypress](https://github.com/cypress-io/cypress) | 浏览器 E2E 框架（命令队列 + 时间旅行） | 中（Node + 浏览器） | 稳定、可诊断的 Web E2E | 用例级状态隔离、声明式可重试断言、请求级断言、响应夹具与 stub、失败修复建议链接、附件保留策略被吸收进接口自动化（浏览器驱动/Time Travel/组件测试/云并行一概不做） |
 | **QA Toolkit** | 测试工程师的本地工具箱 | 低（pip / Docker） | 个人或小团队产出完整交付物 | — |
 
 **怎么选**：
@@ -357,7 +362,7 @@ register_workflow(WorkflowSpec(
 - 只想要 AI 生成用例初稿 → ai_test_agent 直接可用
 - 想要 Postman 的本地开源替代（调接口为主） → Bruno 更对口
 - 需要团队级 Web/移动 BDD 平台、可视化 AI 步骤 → Cometa 更对口（前提是能扛 Docker/K8s 部署）
-- 要写 Web UI 的端到端测试 → Playwright 才是正解（我们不碰浏览器引擎）
+- 要写 Web UI 的端到端测试 → Playwright / Cypress 才是正解（我们不碰浏览器引擎，只借鉴它们的确定性机制）
 - 需要「需求 → 用例 → 执行 → 报告 → 签字」一条龙、数据不出本机 → 这种场景才轮到 QA Toolkit
 
 这些项目里好的设计我们尽量吸收（取舍记录在 `DESIGN.md`），但边界也清楚：QA Toolkit 不做多租户、不做托管 Mock、不做重型脚本引擎——单机工具的确定性和低门槛优先。
@@ -486,6 +491,7 @@ flowchart TB
 | ✅ 已完成 | 对标 Bruno：JSON Schema 契约断言、集合目录 YAML 导出、CSV 数据驱动、CLI |
 | ✅ 已完成 | 对标 Cometa：jq 统一查询、用例级控制、随机数据入变量、响应快照、webhook 通知、敏感变量加密 |
 | ✅ 已完成 | 对标 Playwright：轮询断言、执行过程留痕、标签筛选、环境矩阵、HAR 回放、报告 zip、xfail |
+| ✅ 已完成 | 对标 Cypress：用例级状态隔离、断言级可重试、请求级断言、响应夹具/stub、认证态自愈、修复建议链接、附件保留策略 |
 | 进行中 | 更多工具页的浏览器回归覆盖 |
 | 计划中 | 更多语言与工具（欢迎在 Issues 提需求） |
 
@@ -508,7 +514,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（882 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（899 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |

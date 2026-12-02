@@ -1043,12 +1043,29 @@ class EnhancedReportGenerator:
                 attachment_html = ''
                 if error.get('attachment_path'):
                     attachment_html = f'''<br><a href="{_html.escape(str(error['attachment_path']))}" target="_blank">📎 完整请求/响应附件</a>'''
+                # 修复建议（对标 Cypress 错误面板的 Learn more）：缺字段时优雅降级，
+                # 文本与 URL 均做 HTML escape；非 http(s) 链接不当作可点击链接渲染。
+                help_html = ''
+                help_hint = str(error.get('help_hint') or '').strip()
+                help_url = str(error.get('help_url') or '').strip()
+                if not help_url.lower().startswith(('https://', 'http://')):
+                    help_url = ''
+                if help_url:
+                    safe_url = _html.escape(help_url, quote=True)
+                    help_text = _html.escape(help_hint) if help_hint else '查看帮助文档'
+                    help_html = (
+                        f'<p><strong>修复建议:</strong> <a href="{safe_url}" '
+                        f'target="_blank" rel="noopener noreferrer">{help_text}</a></p>'
+                    )
+                elif help_hint:
+                    help_html = f'<p><strong>修复建议:</strong> {_html.escape(help_hint)}</p>'
                 html += f'''
             <div class="alert alert-warning">
                 <h5>{index}. {safe_name} <small>{status_text}</small></h5>
                 <p><strong>方法:</strong> {safe_method} | <strong>路径:</strong> {safe_path}</p>
                 <p><strong>状态码:</strong> {safe_status} | <strong>响应时间:</strong> {safe_time:.2f}s{links_html}</p>
                 <p><strong>错误信息:</strong> {safe_error}</p>
+                {help_html}
                 {attachment_html}
                 <button class="btn btn-sm btn-default" onclick="document.getElementById('error_detail_{index}').style.display = 'block'">
                     查看完整错误详情

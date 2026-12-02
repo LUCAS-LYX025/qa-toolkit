@@ -474,6 +474,10 @@ if __name__ == '__main__':
 | 执行流控制 | `stop_on_failure`：失败后跳过剩余用例（requests_script 模式） |
 | 完成后通知 | 填 webhook 即可把结果摘要 POST 到企微/钉钉/飞书或自定义接收端，发送失败静默 |
 | 轮询断言 | 用例级 `poll` 显式开启：条件未满足时按间隔重发请求直到成立/超时；间隔、次数、超时均有上限 |
+| 用例级状态隔离 | 默认每例重置变量池与 HTTP 会话，跨例传值需 `carry_over` 显式声明，消除「顺序跑才过」的隐式依赖 |
+| 断言级可重试 | 结构化断言规则可配 `retry`，仅幂等读取型来源可用，失败时重发请求再断言，写操作不重试 |
+| 请求级断言与响应夹具 | `assert_requests` 断言实际发出的请求；`fixtures` + `stub` 在路由白名单内用固定夹具响应替代真实请求 |
+| 诊断与产物策略 | 失败详情带「修复建议」链接；`bundle-report --trace-policy` 控制只归档失败用例的 trace 附件 |
 | 执行过程留痕 | 每例落 `*_trace.json`，按 setup/request/assertion/teardown 分阶段记录耗时、摘要与断言结果，报告内展开 |
 | 标签与环境矩阵 | `tags` 支持 `@tag`；CLI `-g/-G` 按标签或正则筛选，`--envs` 逐环境执行并按环境汇总 |
 | HAR 回放 / 报告 zip | `replay` 按录制顺序重放并以响应做基线；`bundle-report` 把 HTML+附件+JUnit+JSON 打成自包含 zip |
@@ -682,6 +686,10 @@ Schema 本体走 `config.assertion_schemas` 随生成配置下发（不塞进脚
 | `tags: ["@smoke"]` | 用例标签，CLI 用 `-g @smoke` 筛选（也支持正则） |
 | `xfail: true` | 预期失败：该用例失败/错误时归为 `skipped` 并在报告标注，不当作回归 |
 | `poll: {...}` | 轮询断言（见下），显式配置才启用 |
+| `carry_over: ["token"]` | 显式把点名变量传给下一个用例（默认隔离，不继承） |
+| `reuse_session: true` | 复用同一个 `requests.Session`（cookie 链场景），默认按用例新建 |
+| `assert_requests: [...]` | 请求级断言：验证本次执行确实发出了哪些请求 |
+| `stub: {...}` | 路由白名单内用响应夹具替代真实请求，默认关闭 |
 
 `skip_if` 能读到变量池里的变量和白名单函数（比如 `jq_query(response_body, ".code") == 0`），写错表达式在生成阶段就会失败。
 
@@ -701,6 +709,75 @@ Schema 本体走 `config.assertion_schemas` 随生成配置下发（不塞进脚
 ```
 
 条件未满足时按间隔重发请求，直到成立、超时或次数用尽；最终断言仍由原有断言链执行，所以轮询成功但断言失败依然会被正确报告。表达式走受限 DSL 校验，间隔 100-5000ms、次数 1-30、超时 1-60s 均会钳制。默认不开启，保持「一次请求一次断言」的确定性。
+
+### 用例级状态隔离与显式传值（对标 Cypress testIsolation）
+
+默认每个用例都从干净上下文开始：变量池重置为「环境 + 集合初始变量」加本用例的 CSV 行变量，`requests.Session` 按用例新建。前置脚本 `set` 出来的 token 不再隐式泄漏给下一条用例——这正是「整批跑才过、单独跑就挂」最常见的来源，而且失败归因会把它误报成产品缺陷。
+
+确实要跨用例传值时显式声明（两个用例都要写 `carry_over`）：
+
+```yaml
+# 用例 1：登录
+path: /api/login
+carry_over: [token]
+# 用例 2：带 token 访问
+path: /api/orders
+carry_over: [token]
+reuse_session: true   # 只有确实需要 cookie 链时才开
+```
+
+生成配置里 `state_isolation: false` 可以回到旧的全进程共享语义，仅供存量集合迁移期兼容。完整排查配方见 [docs/retry-and-flaky.zh-CN.md](docs/retry-and-flaky.zh-CN.md)。
+
+### 断言级可重试（对标 Cypress retry-ability）
+
+结构化断言规则里加 `retry`，把重试从「整条用例重跑」细化到「某条读取断言」：
+
+```json
+{
+  "source": "jq",
+  "expression": ".data.status",
+  "operator": "==",
+  "expected": "done",
+  "retry": {"max_attempts": 3, "interval_ms": 200}
+}
+```
+
+只对 `status` / `header` / `body` / `jq` / `time` / `schema` / `snapshot` 这些幂等读取型来源生效；`script` / `variable` 来源在生成期拒绝，写操作（非 GET/HEAD/OPTIONS）只评估一次，避免重复提交订单。次数钳制在 2-10 次、间隔 50-2000ms。和用例级 `poll` 的区别：`poll` 是整条用例按条件轮询，`retry` 是单条断言失败后重发请求再断言，两者建议二选一。
+
+### 请求级断言、响应夹具与 stub
+
+`assert_requests` 用来验「因而非果」——比如下单用例是否真的先查过库存：
+
+```json
+{
+  "assert_requests": [
+    {"method": "GET", "path_glob": "/api/stock/*", "count_min": 1,
+     "query": {"warehouse": "WH01"}, "body_jq": ".data | length"}
+  ]
+}
+```
+
+生成时传 `fixtures`（文件名 → 内容），产物会落到 `fixtures/` 子目录；`expected_response` 里写 `{"fixture": "users.json"}` 即可引用响应基线。用例配 `stub` 后，只有命中路由白名单的请求才返回夹具，不发真实请求：
+
+```json
+{
+  "stub": {"fixture": "users.json", "routes": ["/api/users/*"], "status_code": 200}
+}
+```
+
+stub 默认关闭、最多 20 条路由、夹具名必须随本次生成提供，避免把真实服务悄悄「屏蔽」掉。这里刻意不做 MITM 拦截：`cy.intercept` 那套代理 + 证书在接口工具箱里风险和体积都远大于收益。
+
+### 认证态自愈、修复建议与附件保留
+
+生成配置 `auth_validate`（受限 DSL 表达式，能读到变量池）配 `auth_retry: 1`：前置脚本跑完后校验登录态，失效自动重跑一次前置脚本，避免 token 过期导致整批用例挂。
+
+报告里每条失败除了归类，还带一条「修复建议」链接，直接指向超时、5xx、断言失败等对应的排障章节。`bundle-report` 新增附件保留策略：
+
+```bash
+python -m qa_toolkit.cli bundle-report results.json --trace-policy failed
+```
+
+`all`（默认）全保留，`failed` 只保留失败/错误/重试/Flaky 用例的 trace 附件，`none` 不打包附件；HTML、JUnit 与结果 JSON 始终打包。
 
 ### 随机数据与敏感变量
 
@@ -768,6 +845,8 @@ python -m qa_toolkit.cli replay captured.har --base-url https://dev.example.com 
 ```bash
 python -m qa_toolkit.cli run collection.yaml --json-out results.json --junit out.xml
 python -m qa_toolkit.cli bundle-report results.json --output report.zip
+# 只归档失败/重试用例的 trace 附件，减少归档体积
+python -m qa_toolkit.cli bundle-report results.json --trace-policy failed
 ```
 
 **定时执行**：不自建调度器，把 CLI 挂到系统 cron 即可（Cometa 的「调度即 HTTP 调用」在本地工具场景的等价做法）：
