@@ -181,6 +181,14 @@ class TestFieldSchema:
         assert set(FIELD_TEMPLATES) >= {"用户账号", "订单记录", "员工档案"}
         assert all(t["fields"] for t in FIELD_TEMPLATES.values())
 
+    def test_choice_allows_numeric_choices(self):
+        from qa_toolkit.core.field_schema import field_spec_from_dict, validate_record
+
+        specs = [field_spec_from_dict({"name": "level", "kind": "choice", "choices": (1, 2, 3)})]
+        for v in (1, 2, 3, "1", "2", "3"):
+            assert validate_record({"level": v}, specs) == []
+        assert validate_record({"level": 4}, specs) == ["level: 不在候选项内"]
+
     def test_unknown_kind_rejected(self):
         from qa_toolkit.core.field_schema import field_spec_from_dict
 
