@@ -114,3 +114,19 @@ def test_deep_docs_are_linked_from_manual():
     for needle in ("docs/tools/api-automation.zh-CN.md", "docs/tools/report-viewer.zh-CN.md"):
         assert needle in manual, f"MANUAL 缺深度文档入口「{needle}」"
         assert (ROOT / needle).is_file(), f"深度文档不存在：{needle}"
+
+
+def test_deep_docs_have_both_languages_and_entry_points():
+    """深度文档和演示文档一样，中英必须成对存在且两侧 README 都留入口。"""
+    pairs = (
+        ("api-automation.zh-CN.md", "api-automation.md"),
+        ("report-viewer.zh-CN.md", "report-viewer.md"),
+    )
+    for zh, en in pairs:
+        for name in (zh, en):
+            assert (ROOT / "docs" / "tools" / name).is_file(), f"深度文档缺文件：{name}"
+    for readme in ("README.md", "README.en.md"):
+        text = _read(readme)
+        for zh, en in pairs:
+            for name in (zh, en):
+                assert name in text, f"{readme} 缺深度文档入口「{name}」"
