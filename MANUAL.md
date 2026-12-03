@@ -1192,7 +1192,7 @@ JMeter 风格的接口压测能力，在浏览器里配完参数就能跑，无�
 
 ### 界面预览
 
-![缺陷绩效分析](assets/images/screenshots/20_tracking_performance.png)
+![缺陷绩效分析](assets/images/screenshots/08_defect_performance.png)
 
 ### 工具定位
 
