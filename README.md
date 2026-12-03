@@ -8,11 +8,23 @@
 
 # QA Toolkit
 
+<div align="center">
+
+[![Stars](https://img.shields.io/github/stars/LUCAS-LYX025/qa-toolkit?style=flat-square)](https://github.com/LUCAS-LYX025/qa-toolkit/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/LUCAS-LYX025/qa-toolkit/total?style=flat-square)](https://github.com/LUCAS-LYX025/qa-toolkit/releases)
+[![Release](https://img.shields.io/github/v/release/LUCAS-LYX025/qa-toolkit?style=flat-square)](https://github.com/LUCAS-LYX025/qa-toolkit/releases/latest)
+[![Last commit](https://img.shields.io/github/last-commit/LUCAS-LYX025/qa-toolkit?style=flat-square)](https://github.com/LUCAS-LYX025/qa-toolkit/commits/master)
+[![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+
+</div>
+
 ## 17 个测试工具，装进一个本地应用
 
 **脚本解决一件事，QA Toolkit 把一件事从造数、执行到验收签字连成一条线。**
 
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
+
+> **📢 News · v1.5.1**：17 个工具全部配上操作动图，新增数据修饰符（不重复 / 按比例留空 / 满足条件）与质量体检，场景数据支持 JSONL / Alpaca / ShareGPT 导出。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.5.1)。
 
 <img src="docs/images/demo-navigate.webp" alt="QA Toolkit 操作演示：浏览 17 个工具并切换到其中一个" width="100%" />
 
@@ -42,7 +54,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-935%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-969%20passed-blue)](#测试)
 [![license](https://img.shields.io/badge/license-联系作者-lightgrey)](#许可与致谢)
 
 </div>
@@ -213,6 +225,20 @@ Cloud 上没有 Docker / ADB / 模拟器，MobSF 只能用远程服务模式（S
 | **AI 出得快，复核慢** —— 生成的内容对不对，全靠人肉逐条看 | **验收有标准** —— 10 个确定性检查器先跑一遍，语义项再交给人签字 |
 | **做过的事留不下** —— 上次那批数据怎么造的、谁确认的，换个时间就复现不出来 | **运行带记录** —— 每次输入、产物指纹、验收报告和签字都存进 JSONL |
 | **工具是英文的** —— 团队里非技术同学用不起来 | **界面跟着人走** —— 简体 / 繁体 / English / 한국어 四种语言，首访自动定位，可随时切换 |
+
+### 大家拿它做什么
+
+几个典型用法——都是工具本身支持的组合，不需要改代码：
+
+| 场景 | 怎么用 | 用到的工具 |
+| --- | --- | --- |
+| **接口联调前造一批脏数据** | 打开「值不重复 + 20% 留空 + 手机号 138 开头」，一键造出带边界情况的测试账号 | 数据生成（修饰符 + 质量体检） |
+| **需求变更后的回归筛选** | 把需求文档丢进测试用例生成器，改版后再跑追踪 Diff，只看受影响用例 | 测试用例生成器 |
+| **上线前的安全基线检查** | 导入 OpenAPI 文档跑接口体检，报告贴进上线检查单 | 接口安全测试 |
+| **交付物留痕** | 跑完工具打开运行记录，机器检查完由负责人签字，产物指纹锁住版本 | 验收签字 |
+| **断网看测试报告** | 把接口执行结果打成单文件 HTML，邮件附件发出去对方双击就能看 | 离线报告查看器 |
+
+这些场景的操作动图见 [界面与功能演示](docs/SCREENSHOTS.zh-CN.md)。
 
 ## 工作方式
 
@@ -552,7 +578,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（935 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（969 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
