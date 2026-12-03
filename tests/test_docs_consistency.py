@@ -41,9 +41,15 @@ def test_roadmap_records_this_round(readme):
     text = _read(readme)
     roadmap = text.split("## 路线图" if readme == "README.md" else "## Roadmap", 1)[1].split("\n## ", 1)[0]
     if readme == "README.md":
-        needles = ("对标 Faker", "对标 SDV", "对标 distilabel", "对标 audiocraft / easy-dataset")
+        needles = (
+            "对标 Faker", "对标 SDV", "对标 distilabel", "对标 audiocraft / easy-dataset",
+            "演示动图", "仓库 SEO", "容器多阶段构建", "回归锁语义修复",
+        )
     else:
-        needles = ("Faker inspired", "SDV inspired", "distilabel inspired", "audiocraft / easy-dataset inspired")
+        needles = (
+            "Faker inspired", "SDV inspired", "distilabel inspired", "audiocraft / easy-dataset inspired",
+            "Demo animations", "Repository SEO", "multi-stage containers", "lock semantics fixed",
+        )
     for needle in needles:
         assert needle in roadmap, f"{readme} 路线图缺「{needle}」"
 
