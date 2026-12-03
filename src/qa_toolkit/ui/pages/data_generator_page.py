@@ -43,6 +43,23 @@ except ImportError:
     FAKER_AVAILABLE = False
     st.warning("Faker库未安装，部分高级功能将受限。请运行: pip install faker")
 
+# valid 规则的界面文案 → 核心规则名；空串表示不启用。
+# 与 core.data_quality._VALIDATORS 保持一致，由测试锁住，避免核心加了规则 UI 没跟上。
+VALID_RULE_LABELS: Dict[str, str] = {
+    "不限制": "",
+    "以指定文本开头": "startswith",
+    "以指定文本结尾": "endswith",
+    "包含指定文本": "contains",
+    "正则匹配": "regex",
+    "最短长度": "min_length",
+    "最长长度": "max_length",
+    "仅为数字": "numeric",
+    "非空": "nonempty",
+}
+# 这两类规则不显示「规则参数」输入框：前者不需要参数，后者要按整数解析。
+NO_PARAM_RULES = frozenset({"numeric", "nonempty"})
+INT_PARAM_RULES = frozenset({"min_length", "max_length"})
+
 
 def escape_js_string(text):
     """安全转义 JavaScript 字符串"""
@@ -318,22 +335,18 @@ def render_data_generator_page() -> None:
                                                 key="mod_optional_weight", disabled=not use_optional)
                     valid_rule = st.selectbox(
                         t("值需满足"),
-                        ["不限制", "以指定文本开头", "包含指定文本", "正则匹配", "最短长度"],
+                        list(VALID_RULE_LABELS),
                         key="mod_valid_rule",
+                        format_func=lambda label: t(label),
                     )
 
-                validators_map = {
-                    "以指定文本开头": "startswith",
-                    "包含指定文本": "contains",
-                    "正则匹配": "regex",
-                    "最短长度": "min_length",
-                }
+                rule = VALID_RULE_LABELS[valid_rule]
                 valid_value = ""
-                if valid_rule in validators_map:
+                if rule and rule not in NO_PARAM_RULES:
                     valid_value = st.text_input(
-                        t("规则参数"), value="" if valid_rule != "最短长度" else "6",
+                        t("规则参数"), value="6" if rule in INT_PARAM_RULES else "",
                         key="mod_valid_value",
-                        help=t("正则上限 128 字符，防止灾难性回溯。") if valid_rule == "正则匹配" else None,
+                        help=t("正则上限 128 字符，防止灾难性回溯。") if rule == "regex" else None,
                     )
 
                 modifiers: Dict[str, Any] = {}
@@ -341,13 +354,14 @@ def render_data_generator_page() -> None:
                     modifiers["unique"] = True
                 if use_optional:
                     modifiers["optional"] = {"weight": optional_weight, "default": ""}
-                if valid_rule in validators_map:
-                    rule = validators_map[valid_rule]
-                    if rule == "min_length":
+                if rule:
+                    if rule in NO_PARAM_RULES:
+                        modifiers["valid"] = {"rule": rule, "value": ""}
+                    elif rule in INT_PARAM_RULES:
                         try:
                             modifiers["valid"] = {"rule": rule, "value": int(valid_value or 6)}
                         except ValueError:
-                            st.warning(t("最短长度需为整数，当前忽略该规则。"))
+                            st.warning(t("长度阈值需为整数，当前忽略该规则。"))
                     elif valid_value.strip():
                         modifiers["valid"] = {"rule": rule, "value": valid_value}
                 if modifiers:

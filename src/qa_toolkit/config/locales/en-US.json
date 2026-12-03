@@ -1909,7 +1909,12 @@
         "✅ 字段约束校验": "✅ Field constraint check",
         "全部 {count} 条记录通过字段与主键校验。": "All {count} records passed field and primary-key checks.",
         "{count} 条记录存在 {problems} 项问题：": "{count} records have {problems} issues:",
-        "主键字段: {keys}": "Primary key: {keys}"
+        "主键字段: {keys}": "Primary key: {keys}",
+        "以指定文本结尾": "Ends with",
+        "最长长度": "Maximum length",
+        "仅为数字": "Digits only",
+        "非空": "Non-empty",
+        "长度阈值需为整数，当前忽略该规则。": "Length threshold must be an integer; rule ignored."
     },
     "tool_docs": {
         "data_generator": {

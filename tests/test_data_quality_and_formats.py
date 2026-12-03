@@ -186,3 +186,38 @@ class TestFieldSchema:
 
         with pytest.raises(ValueError, match="不支持的字段类型"):
             field_spec_from_dict({"name": "x", "kind": "eval"})
+
+
+class TestUiValidRules:
+    def test_ui_exposes_every_core_validator(self):
+        from qa_toolkit.core.data_quality import _VALIDATORS
+        from qa_toolkit.ui.pages.data_generator_page import VALID_RULE_LABELS
+
+        exposed = {rule for rule in VALID_RULE_LABELS.values() if rule}
+        assert exposed == set(_VALIDATORS), (
+            f"UI 规则与核心不一致：UI 缺 {set(_VALIDATORS) - exposed}，"
+            f"UI 多 {exposed - set(_VALIDATORS)}"
+        )
+
+    def test_parameterless_and_integer_rules_are_disjoint(self):
+        from qa_toolkit.ui.pages.data_generator_page import INT_PARAM_RULES, NO_PARAM_RULES
+
+        assert not (INT_PARAM_RULES & NO_PARAM_RULES)
+        assert {"numeric", "nonempty"} <= NO_PARAM_RULES
+        assert {"min_length", "max_length"} <= INT_PARAM_RULES
+
+    def test_new_rule_labels_are_translated(self):
+        import json
+
+        from qa_toolkit.core.i18n import t
+
+        labels = ["以指定文本结尾", "最长长度", "仅为数字", "非空"]
+        # 繁体里部分词与简体同形（如「非空」），不能靠值不等判断，查词条是否登记。
+        locales = Path(__file__).resolve().parents[1] / "src/qa_toolkit/config/locales"
+        for loc in ("en-US", "zh-TW", "ko-KR"):
+            messages = json.loads((locales / f"{loc}.json").read_text(encoding="utf-8"))["messages"]
+            for label in labels:
+                assert label in messages, f"{label} 未登记到 {loc}"
+        for label in labels:
+            assert t(label, locale="en") != label, f"{label} 缺少英译"
+            assert t(label, locale="ko-KR") != label, f"{label} 缺少韩语译文"
