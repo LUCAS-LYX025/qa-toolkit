@@ -339,3 +339,19 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 
 **验证**：`cryptography==50.0.0` 下全量 935 passed；负向验证 2 failed / 16 passed。
 
+
+## 40. 对标五库的造数闭环：只取闭环与表达，不取模型
+
+**决策**：对标 SDV / Faker / audiocraft / distilabel / easy-dataset 五个仓库，落地六项——造数据三件套修饰符、生成后质量体检、字段模板与主键校验、LLM 评测集导出、README 推广位、复杂工具独立深度文档。明确不做 ML 合成模型、LLM 管线、模型评测/双盲、桌面客户端打包。
+
+**为什么**：这五个仓库的共同点是「单点做深 + 强推广」，而 QA Toolkit 是 17 个工具聚合，路线不同。真正值得抄的是它们的**闭环和表达**，不是功能广度——SDV 的 `fit → sample → evaluate_quality` 闭环、Faker 的 `unique/optional/valid` 修饰符、easy-dataset 的徽章墙/案例墙都是零依赖或低依赖就能借的；而 ML 合成模型会把第 37 节刚砍掉的重依赖装回来，桌面打包违背「不为分发多加一个运行时」，模型评测和双盲是数据集银行的活，都不是 QA 工具箱的活。
+
+**实现方式与取舍**：
+
+1. **修饰符走声明式白名单，不做任意代码执行**。`valid` 只放行 8 种规则（startswith/endswith/contains/regex/min_length/max_length/numeric/nonempty），正则限长 128 字符防灾难性回溯——和第 19 节前后置脚本拒绝 eval 是同一条安全线。超采样后过滤而不是边生成边判定，候选耗尽抛 `ModifierOverflowError` 而非静默少给，避免「要 50 条不重复手机号只给 43 条」这种难查的问题。
+2. **质量体检零新增依赖**。只算唯一性、空值率、长度分布与综合评分，不引入 SDV 的统计模型——要的是「这批数据能不能用」的快速反馈，不是科研级保真度。
+3. **字段模板与场景机制互不干扰**。新增独立 `core/field_schema.py`，在场景生成结果上做校验，不动原有 `generate_test_dataset` 的大 if-elif；约束校验和造数解耦，用户也能只对已有数据跑校验。
+4. **LLM 导出做成纯转换函数**。`core/dataset_formats.py` 只做「记录列表 → 目标格式字符串」，不碰 UI 和生成逻辑，三种格式（JSONL / Alpaca / ShareGPT）都是确定性映射。
+5. **界面规则与核心白名单同源**。规则映射提成模块级 `VALID_RULE_LABELS`，下拉项走 `format_func` 翻译（此前硬编码中文，英文界面下选项不翻译）；回归锁断言 UI 暴露集合 == 核心 `_VALIDATORS`，以后核心加了规则 UI 漏了直接 CI 失败。
+
+**验证**：全量 984 passed（新增 28 条覆盖修饰符 / 质量 / 导出 / schema / 界面规则）。文档四件套（README 中英对照表 / 怎么选 / 能力表 / 已完成清单）与对标表同步补齐；中英演示文档、MANUAL、CONTRIBUTING、security 文档的数量口径一致。

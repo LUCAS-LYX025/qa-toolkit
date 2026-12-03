@@ -54,7 +54,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.54.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-972%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-984%20passed-blue)](#tests)
 [![license](https://img.shields.io/badge/license-contact%20author-lightgrey)](#license-and-acknowledgements)
 
 </div>
@@ -281,7 +281,7 @@ Switch tools from the sidebar. Every tool page has its own docs and run history.
 
 | Tool | When you need it | Output |
 | --- | --- | --- |
-| 🧬 Data generator | Integration data, form validation, boundary design | Text, CSV, JSON |
+| 🧬 Data generator | Integration data, form validation, boundary design; unique / empty-by-ratio / rule-filtered values, post-generation quality check, field templates and primary-key validation | Text, CSV, JSON, JSONL / Alpaca / ShareGPT |
 | 📑 Test case generator | Turn requirement text or screenshots into a case draft, OCR + multiple models; requirement-case traceability matrix, coverage gaps, change diff, six test design methods | Excel, CSV, Markdown, JSON |
 | 📊 Defect performance analysis | Defect turnaround and SLA stats, with ZenTao / JIRA / TAPD / Yunxiao | CSV |
 | 🔧 API dev tools | Spec standardization, version diff, Mock and debug code (7 languages), assertion templates | JSON, Markdown, scripts |
@@ -393,6 +393,10 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Failure fix-hint links and attachment retention policy | — | ◐ | — | ✓ |
 | Interactive report viewer (single-file HTML, offline) | — | ◐ | — | ✓ |
 | Layered dependencies / distributable wheel / CI test suite | — | ◐ | — | ✓ |
+| Data constraints: unique / empty-by-ratio / values-match-rule | — | ◐ | — | ✓ |
+| Built-in data quality check after generation (uniqueness / empties / distribution) | — | ◐ | — | ✓ |
+| Field templates first + primary-key constraint validation | — | ◐ | — | ✓ |
+| LLM eval exports (JSONL / Alpaca / ShareGPT) | ◐ | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -414,6 +418,11 @@ If you use or have heard of these projects, this table shows how QA Toolkit rela
 | [Cometa](https://github.com/cometa-rocks/cometa) | Enterprise test platform (BDD + multi-engine + AI) | High (Docker/K8s) | Team-scale Web/API/mobile automation | jq-style unified queries, step-level controls, random data into variables, and response snapshot regression were adopted (platform shell excluded) |
 | [Playwright](https://github.com/microsoft/playwright) | Cross-browser E2E test framework | Mid (Node + browser binaries) | Web UI automation and E2E suites | Polling assertions, execution traces, tag filtering, environment matrix, HAR replay and self-contained reports were adopted (no browser engine) |
 | [Cypress](https://github.com/cypress-io/cypress) | Browser E2E framework (command queue + time travel) | Mid (Node + browser) | Stable, diagnosable Web E2E | Per-case state isolation, declarative retryable assertions, request-level assertions, response fixtures/stubs, auth revalidation, fix-hint links and attachment retention were adopted (no browser driver, Time Travel UI, component testing or cloud service) |
+| [SDV](https://github.com/sdv-dev/SDV) | Tabular synthetic data (statistical models) | High (ML deps + training) | Large high-fidelity tabular datasets | The "generate → evaluate" loop and field-metadata idea were adopted in the quality check and field templates; ML synthesis itself is out of scope |
+| [Faker](https://github.com/fzaninotto/Faker) | Fake-data generation library | Low (pip) | Generating fake data inside code | `unique()` / `optional()` / `valid()` modifiers were adopted as the three data modifiers (declarative allowlist, regex length-capped against ReDoS) |
+| [audiocraft](https://github.com/facebookresearch/audiocraft) | Audio generation models (MusicGen, etc.) | High (GPU + weights) | Audio / music generation | One-doc-per-model, install pitfalls up front, and split code/weight licensing informed our docs (audio generation is out of scope) |
+| [distilabel](https://github.com/argilla-io/distilabel) | Synthetic data + AI feedback pipelines | Mid (LLM providers needed) | Preference datasets, LLM eval sets | LLM eval export formats (Alpaca / ShareGPT / JSONL) and the use-case wall were adopted; the LLM pipeline itself is out of scope |
+| [easy-dataset](https://github.com/ConardLi/easy-dataset) | LLM dataset annotation tool | Low-Mid (desktop/NPM/Docker) | Dataset curation and labeling | Badge wall / News / demo video slots and scenario-grouped feature tables were adopted in the README (desktop packaging is out of scope) |
 | **QA Toolkit** | Local toolbox for test engineers | Low (pip / Docker) | Producing complete deliverables for individuals or small teams | — |
 
 **How to choose:**
@@ -425,6 +434,9 @@ If you use or have heard of these projects, this table shows how QA Toolkit rela
 - Want a local open-source alternative to Postman (mostly API calls) → Bruno is the better fit
 - Need a team-level Web/mobile BDD platform with visual AI steps → Cometa is the better fit (if you can handle Docker/K8s)
 - Writing Web UI end-to-end tests → Playwright / Cypress is the right tool (we don't ship a browser engine; we only borrow their determinism mechanisms)
+- Generating fake data inside code → Faker as a library is the most direct; come back to the data generator when you need "unique / empty-by-ratio / rule-filtered" values
+- Want to know whether a generated batch is any good → SDV scores it 0–100 but needs ML training; here you get a lightweight, zero-dependency check
+- Building LLM preference or eval datasets → distilabel / easy-dataset go further; this project only covers the export-format part
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
 
 We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.
@@ -554,6 +566,10 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 | ✅ Shipped | Cometa inspired: jq-style queries, per-case controls, random data into variables, response snapshots, webhook notifications, encrypted variables |
 | ✅ Shipped | Playwright inspired: polling assertions, execution traces, tag filtering, environment matrix, HAR replay, report zip, xfail |
 | ✅ Shipped | Cypress inspired: per-case state isolation, assertion-level retry, request-level assertions, response fixtures/stubs, auth revalidation, fix-hint links, attachment retention policy |
+| ✅ Shipped | Faker inspired: data modifiers unique / optional / valid (all 8 rules exposed in the UI) |
+| ✅ Shipped | SDV inspired: post-generation quality check (uniqueness / empty ratio / distribution) plus field templates and primary-key validation |
+| ✅ Shipped | distilabel inspired: LLM eval exports JSONL / Alpaca / ShareGPT |
+| ✅ Shipped | audiocraft / easy-dataset inspired: per-tool deep docs plus README badge wall, News and use-case wall |
 | ✅ Shipped | TypeScript interactive report viewer (offline single file), `report-viewer` command, architecture review and language trade-offs |
 | ✅ Shipped | Layered dependencies (13 unused packages removed), `pyproject.toml` + `qa-toolkit` command, CI pytest suite, CodeQL dual-language matrix |
 | In progress | Browser regression coverage for more tool pages |
@@ -578,7 +594,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (972 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (984 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |

@@ -62,6 +62,8 @@ This page walks through all 17 tools of QA Toolkit using **real screenshots and 
 4. Click **🎯 Generate data**.
 5. Click **📋 Copy result** to paste straight into a case, or **⬇️ Download result** to save a file.
 
+> The animation stops at "basic generation → copy or download". For **unique / empty-by-ratio / rule-filtered values**, the post-generation **quality check**, **JSONL / Alpaca / ShareGPT exports** and **field-template validation**, see [MANUAL chapter 2](../MANUAL.md#2-数据生成工具).
+
 **What to look at**: The animation shows "choose category and type → set count → generate → five names appear → copy or download". The orange dot marks the click position.
 
 ![Data generator: count changed to 8 and 8 names generated](images/demo-data-generator.webp)

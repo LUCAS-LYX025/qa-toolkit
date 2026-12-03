@@ -54,7 +54,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-972%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-984%20passed-blue)](#测试)
 [![license](https://img.shields.io/badge/license-联系作者-lightgrey)](#许可与致谢)
 
 </div>
@@ -281,7 +281,7 @@ flowchart LR
 
 | 工具 | 什么时候会用到 | 输出 |
 | --- | --- | --- |
-| 🧬 数据生成工具 | 联调造数、表单校验、边界值设计 | 文本、CSV、JSON |
+| 🧬 数据生成工具 | 联调造数、表单校验、边界值设计；支持不重复/按比例留空/按规则过滤、生成后质量体检、字段模板与主键约束校验 | 文本、CSV、JSON、JSONL / Alpaca / ShareGPT |
 | 📑 测试用例生成器 | 需求文本或截图转用例初稿，OCR + 多模型；需求-用例追踪矩阵、覆盖缺口与变更 Diff、6 种测试方法 | Excel、CSV、Markdown、JSON |
 | 📊 缺陷绩效分析 | 统计缺陷处理时效与 SLA，接禅道 / JIRA / TAPD / 云效 | CSV |
 | 🔧 接口研发辅助 | 文档标准化、版本对比、Mock 和调试代码（7 种语言）、断言模板 | JSON、Markdown、脚本 |
@@ -393,6 +393,10 @@ register_workflow(WorkflowSpec(
 | 失败修复建议链接与附件保留策略 | — | ◐ | — | ✓ |
 | 交互式报告查看器（单文件 HTML，离线可用） | — | ◐ | — | ✓ |
 | 依赖分层 / 可分发 wheel / CI 全量测试 | — | ◐ | — | ✓ |
+| 造数据约束：不重复 / 按比例留空 / 值需满足 | — | ◐ | — | ✓ |
+| 造完数据自带质量体检（唯一性/空值/分布） | — | ◐ | — | ✓ |
+| 字段模板先行 + 主键约束校验 | — | ◐ | — | ✓ |
+| LLM 评测集导出（JSONL / Alpaca / ShareGPT） | ◐ | ◐ | — | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -414,6 +418,11 @@ register_workflow(WorkflowSpec(
 | [Cometa](https://github.com/cometa-rocks/cometa) | 企业级测试平台（BDD + 多引擎 + AI） | 高（Docker/K8s） | 团队级 Web/API/移动自动化 | jq 统一查询、步骤级控制、随机数据入变量、响应快照回归的思路被吸收进接口自动化（不做平台壳子） |
 | [Playwright](https://github.com/microsoft/playwright) | 跨浏览器 E2E 测试框架 | 中（Node + 浏览器内核） | Web UI 自动化与 E2E 套件 | 轮询断言、执行过程留痕、标签筛选、环境矩阵、HAR 回放、自包含报告的思路被吸收进接口自动化（不引入浏览器引擎） |
 | [Cypress](https://github.com/cypress-io/cypress) | 浏览器 E2E 框架（命令队列 + 时间旅行） | 中（Node + 浏览器） | 稳定、可诊断的 Web E2E | 用例级状态隔离、声明式可重试断言、请求级断言、响应夹具与 stub、失败修复建议链接、附件保留策略被吸收进接口自动化（浏览器驱动/Time Travel/组件测试/云并行一概不做） |
+| [SDV](https://github.com/sdv-dev/SDV) | 表格合成数据（统计模型生成仿真数据） | 高（ML 依赖 + 建模） | 要大量高仿真表格数据、且能接受模型训练 | 「生成 → 评估」闭环与字段 metadata 思路被吸收进造数质量体检和字段模板；ML 合成模型本身不做 |
+| [Faker](https://github.com/fzaninotto/Faker) | 假数据生成库 | 低（pip） | 程序里批量造假数据 | `unique()` / `optional()` / `valid()` 三个修饰符被吸收进造数据三件套（声明式白名单，正则限长防 ReDoS） |
+| [audiocraft](https://github.com/facebookresearch/audiocraft) | 音频生成模型集合（MusicGen 等） | 高（GPU + 权重） | 音频/音乐生成 | 每模型独立文档、安装坑前置、代码与权重授权分开的做法被吸收进文档组织（音频生成不做） |
+| [distilabel](https://github.com/argilla-io/distilabel) | 合成数据 + AI 反馈管线 | 中（要接 LLM 供应商） | 构造偏好数据集、LLM 评测集 | LLM 评测导出格式（Alpaca / ShareGPT / JSONL）与案例墙写法被吸收；LLM 管线本身不做 |
+| [easy-dataset](https://github.com/ConardLi/easy-dataset) | LLM 数据集标注工具 | 低-中（桌面/NPM/Docker） | 大模型数据集整理与标注 | 徽章墙 / News / 视频 Demo 的推广位、按场景分组的功能表被吸收进 README（桌面客户端打包不做） |
 | **QA Toolkit** | 测试工程师的本地工具箱 | 低（pip / Docker） | 个人或小团队产出完整交付物 | — |
 
 **怎么选**：
@@ -425,6 +434,9 @@ register_workflow(WorkflowSpec(
 - 想要 Postman 的本地开源替代（调接口为主） → Bruno 更对口
 - 需要团队级 Web/移动 BDD 平台、可视化 AI 步骤 → Cometa 更对口（前提是能扛 Docker/K8s 部署）
 - 要写 Web UI 的端到端测试 → Playwright / Cypress 才是正解（我们不碰浏览器引擎，只借鉴它们的确定性机制）
+- 程序里批量造假数据 → Faker 直接当库用最顺手；要「不重复 / 按比例留空 / 按规则过滤」再回到数据生成工具
+- 造完数据还想知道这批质量如何 → SDV 会给 0–100 分但需 ML 建模；这里给的是零依赖的轻量体检
+- 构造 LLM 偏好数据集 / 评测集 → distilabel、easy-dataset 更对口；这里只做评测集格式导出这一环
 - 需要「需求 → 用例 → 执行 → 报告 → 签字」一条龙、数据不出本机 → 这种场景才轮到 QA Toolkit
 
 这些项目里好的设计我们尽量吸收（取舍记录在 `DESIGN.md`），但边界也清楚：QA Toolkit 不做多租户、不做托管 Mock、不做重型脚本引擎——单机工具的确定性和低门槛优先。
@@ -554,6 +566,10 @@ flowchart TB
 | ✅ 已完成 | 对标 Cometa：jq 统一查询、用例级控制、随机数据入变量、响应快照、webhook 通知、敏感变量加密 |
 | ✅ 已完成 | 对标 Playwright：轮询断言、执行过程留痕、标签筛选、环境矩阵、HAR 回放、报告 zip、xfail |
 | ✅ 已完成 | 对标 Cypress：用例级状态隔离、断言级可重试、请求级断言、响应夹具/stub、认证态自愈、修复建议链接、附件保留策略 |
+| ✅ 已完成 | 对标 Faker：造数据三件套修饰符 unique / optional / valid（8 种规则全放开） |
+| ✅ 已完成 | 对标 SDV：造完数据质量体检（唯一性/空值率/分布）+ 字段模板与主键约束 |
+| ✅ 已完成 | 对标 distilabel：LLM 评测集导出 JSONL / Alpaca / ShareGPT |
+| ✅ 已完成 | 对标 audiocraft / easy-dataset：复杂工具独立深度文档 + README 徽章墙 / News / 案例墙 |
 | ✅ 已完成 | TypeScript 交互式报告查看器（单文件离线）、`report-viewer` 子命令、架构审视与语言选型判断 |
 | ✅ 已完成 | 依赖分层（删 13 个零引用包）、`pyproject.toml` + `qa-toolkit` 命令、CI 全量 pytest、CodeQL 双语言矩阵 |
 | 进行中 | 更多工具页的浏览器回归覆盖 |
@@ -578,7 +594,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（972 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（984 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
