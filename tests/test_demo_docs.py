@@ -74,3 +74,64 @@ def test_contributing_documents_demo_asset_rules():
         text = (ROOT / name).read_text(encoding="utf-8")
         assert "docs/images/demo-" in text, f"{name} 没写明动图存放位置"
         assert "webp" in text.lower(), f"{name} 没写明动图格式"
+
+
+# 每个小节该配哪张动图。批量插图时最容易犯的错就是插串到相邻章节，
+# 尤其是 `##` 二级标题会被误并进上一个 `###` 的正文。
+SECTION_IMAGE_MAP = {
+    "2.1 数据生成工具": "demo-data-generator.webp",
+    "2.2 测试用例生成器": "demo-case-generator.webp",
+    "2.3 缺陷绩效分析": "demo-defect-performance.webp",
+    "3.1 接口自动化测试": "demo-api-automation.webp",
+    "3.2 接口研发辅助": "demo-api-dev-tools.webp",
+    "3.3 接口性能测试": "demo-api-performance.webp",
+    "3.4 接口安全测试": "demo-api-security.webp",
+    "4.1 日志分析": "demo-log-analysis.webp",
+    "4.2 JSON 处理": "demo-json-tools.webp",
+    "4.3 BI 数据分析": "demo-bi-analysis.webp",
+    "5.1 文本对比": "demo-text-diff.webp",
+    "5.2 正则测试": "demo-regex-tester.webp",
+    "5.3 字数统计": "demo-word-counter.webp",
+    "6.1 时间处理": "demo-time-tools.webp",
+    "6.2 加密 / 解密": "demo-crypto-tools.webp",
+    "6.3 IP / 域名查询": "demo-ip-lookup.webp",
+    "6.4 图片处理": "demo-image-tools.webp",
+    "8.1 单文件离线报告查看器": "demo-special-report-viewer.webp",
+}
+
+
+def _section_images(text: str) -> dict:
+    """按 `###` 小节收集动图引用；遇到 `##` 立即结束当前小节。"""
+    sections = {}
+    current = None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            current = None
+        elif line.startswith("### "):
+            current = line[4:].strip()
+            sections.setdefault(current, [])
+        elif current:
+            for match in re.finditer(r"images/(demo-[^)\s]+\.webp)", line):
+                sections[current].append(match.group(1))
+    return sections
+
+
+def test_each_section_shows_its_own_animation():
+    sections = _section_images(_doc_text())
+    problems = []
+    for title, expected in SECTION_IMAGE_MAP.items():
+        assert title in sections, f"文档里找不到小节「{title}」"
+        if expected not in sections[title]:
+            problems.append(f"「{title}」应有 {expected}，实际 {sections[title] or '无'}")
+    assert not problems, "动图插串了：\n" + "\n".join(problems)
+
+
+def test_no_animation_is_reused_across_sections():
+    sections = _section_images(_doc_text())
+    seen = {}
+    for title, images in sections.items():
+        for image in images:
+            if image in seen:
+                raise AssertionError(f"{image} 同时出现在「{seen[image]}」和「{title}」")
+            seen[image] = title
+

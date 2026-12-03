@@ -63,7 +63,7 @@
 
 **看什么**：下图演示「选类别和类型 → 填数量 → 点生成 → 出 5 条姓名 → 复制或下载」。橙色圆点是点击位置。
 
-![数据生成演示](images/demo-data-generator.webp)
+![数据生成：把数量改为 8 后生成 8 条姓名](images/demo-data-generator.webp)
 
 <details>
 <summary>静态截图：数据生成工具整页</summary>
@@ -88,7 +88,9 @@
 
 **看什么**：结果导出页能看到按模块归类的用例表，追踪页能看到需求条目和用例的对应关系、以及哪些需求还没有用例覆盖。
 
-![测试用例生成器演示](images/demo-case-generator.webp)
+![测试用例生成器：载入示例需求并切到生成配置](images/demo-case-generator.webp)
+
+> 动图演示到「载入示例 → 生成配置」。点「开始生成测试用例」后才会产出用例表，这一步需要模型额度。
 
 <details>
 <summary>静态截图：测试用例生成器</summary>
@@ -109,7 +111,9 @@
 
 **看什么**：核心看三列——平均处理时长、超时单数、人均吞吐。同一份数据换分组维度再看一遍，通常能定位到卡在哪个环节。
 
-![缺陷绩效分析界面](images/demo-defect-performance.webp)
+![缺陷绩效分析：展开数据源连接配置](images/demo-defect-performance.webp)
+
+> 动图演示到「数据源连接配置」。真正出结果要先连上 JIRA / TAPD / 云效 / 禅道其中之一。
 
 <details>
 <summary>静态截图：缺陷绩效分析</summary>
@@ -137,7 +141,9 @@
 
 **看什么**：下图演示「点内置 JSONPlaceholder 示例 → 自动导入 4 个接口 → 预览接口清单 → 看到保存集合和导出 YAML 两个出口」。
 
-![接口自动化测试演示](images/demo-api-automation.webp)
+![接口自动化：导入 JSONPlaceholder 并预览 4 个接口](images/demo-api-automation.webp)
+
+> 动图演示到「导入并预览接口清单」。生成脚本、执行、看报告是后续步骤。
 
 <details>
 <summary>静态截图：接口自动化测试</summary>
@@ -159,7 +165,7 @@
 
 **看什么**：体检报告的问题清单，以及变更分析里新增 / 删除 / 修改的接口对照。
 
-![接口文档体检演示](images/demo-api-dev-tools.webp)
+![接口研发辅助：上传 OpenAPI 并体检出 7 个问题](images/demo-api-dev-tools.webp)
 
 <details>
 <summary>静态截图：接口研发辅助</summary>
@@ -180,7 +186,9 @@
 
 **看什么**：分位数曲线 + 事务聚合表。P99 明显翘起来的位置，通常就是瓶颈所在。
 
-![接口性能测试界面](images/demo-api-performance.webp)
+![接口性能测试：载入 Test Plan 与线程组配置](images/demo-api-performance.webp)
+
+> 动图演示到「测试计划树与线程组配置」。分位数报告要导入接口并试跑之后才有。
 
 <details>
 <summary>静态截图：接口性能测试</summary>
@@ -203,7 +211,9 @@
 
 > **边界说明**：这个工具只做**主动式**基线检查（缺安全头、弱 TLS、明文凭据这类），不做渗透、不做漏洞利用。详见 [安全策略](security.zh-CN.md)。
 
-![接口安全测试演示](images/demo-api-security.webp)
+![接口安全测试：载入示例并解析出 2 个接口](images/demo-api-security.webp)
+
+> 动图演示到「解析接口 + 选择扫描范围」。风险清单要点「开始扫描」并连真实目标才会产出。
 
 <details>
 <summary>静态截图：接口安全测试</summary>
@@ -229,7 +239,7 @@
 
 **看什么**：先看级别统计确定问题严重程度，再看状态码和接口分布定位到具体模块，最后用异常洞察看堆栈归并后的重复项——同一个异常出现 3000 次和出现 3 次，处理优先级完全不同。
 
-![日志分析演示](images/demo-log-analysis.webp)
+![日志分析：载入示例后切换概览与洞察](images/demo-log-analysis.webp)
 
 <details>
 <summary>静态截图：日志分析</summary>
@@ -251,7 +261,7 @@
 
 **看什么**：校验失败时错误信息会带行号和列号；对比视图里新增和删除分开标色。
 
-![JSON 处理演示](images/demo-json-tools.webp)
+![JSON 处理：粘贴 JSON 后解析](images/demo-json-tools.webp)
 
 <details>
 <summary>静态截图：JSON 处理</summary>
@@ -272,7 +282,7 @@
 
 **看什么**：字段识别对不对——日期被识别成字符串、数值被识别成文本，后面的图全是错的。先看这一步。
 
-![BI 数据分析演示](images/demo-bi-analysis.webp)
+![BI 分析：上传数据并加载出图表](images/demo-bi-analysis.webp)
 
 <details>
 <summary>静态截图：BI 数据分析</summary>
@@ -300,7 +310,7 @@
 
 **看什么**：下图演示「载入示例 → 右侧自动填入改动后的文本 → 切到行级差异 → 看到 3 条差异，含行号、原文、对比文和行内相似度（0.867 / 0.923 / 0.571）」。
 
-![文本对比演示](images/demo-text-diff.webp)
+![文本对比：行级差异与词级高亮](images/demo-text-diff.webp)
 
 <details>
 <summary>静态截图：文本对比</summary>
@@ -324,7 +334,7 @@
 
 **看什么**：下图演示「选 QA 场景示例 → 载入示例 → 运行 → 出结果」。运行结果给的是六个数字：匹配数、唯一值、捕获组、命名组、耗时、模式；下面还有高亮预览，能看到具体命中在哪。
 
-![正则测试演示](images/demo-regex-tester.webp)
+![正则测试：载入示例、运行并查看统计与高亮](images/demo-regex-tester.webp)
 
 <details>
 <summary>静态截图：正则测试 / 字段提取向导</summary>
@@ -348,7 +358,7 @@
 
 **看什么**：重复行诊断最有用——文案里复制粘贴留下的重复段落，人眼很难发现，这里一列就出来了。
 
-![字数统计演示](images/demo-word-counter.webp)
+![字数统计：载入示例后的统计与明细](images/demo-word-counter.webp)
 
 <details>
 <summary>静态截图：字数统计</summary>
@@ -375,7 +385,7 @@
 
 **看什么**：结果会同时给出可读时间和原始值。批量转换时先看前两条对不对，再往下复制。
 
-![时间处理演示](images/demo-time-tools.webp)
+![时间处理：填入当前时间并转换为日期时间](images/demo-time-tools.webp)
 
 ![时间处理](../assets/images/screenshots/14_time_processor.png)
 
@@ -391,7 +401,7 @@
 
 **看什么**：对照结果长度判断是否成功——Base64 输出长度约为原文的 4/3，MD5 固定 32 位十六进制。长度不对基本是编码或换行问题。
 
-![加密解密演示](images/demo-crypto-tools.webp)
+![加密解密：输入文本并得到 Base64 结果](images/demo-crypto-tools.webp)
 
 ![加密 / 解密](../assets/images/screenshots/16_crypto_tools.png)
 
@@ -407,7 +417,7 @@
 
 **看什么**：URL 拆解会给出协议、主机、端口、路径、查询参数五段。参数里出现多余的 `&` 或编码字符，通常说明上游拼接有问题。
 
-![IP 域名查询演示](images/demo-ip-lookup.webp)
+![IP 查询：IPv4 转十进制 / 十六进制 / 二进制](images/demo-ip-lookup.webp)
 
 ![IP / 域名查询](../assets/images/screenshots/15_ip_lookup.png)
 
@@ -422,6 +432,10 @@
 3. 处理完直接下载，原图不会被覆盖。
 
 **看什么**：转换后先看一眼文件大小和实际尺寸。WebP 转 PNG 体积会明显变大，PNG 转 JPEG 透明区域会变黑——这两点最常被忽略。
+
+![图片处理：上传后配置格式转换参数](images/demo-image-tools.webp)
+
+> 动图演示到「配置转换参数」。点「开始格式转换」后才出结果文件与体积对比。
 
 ![图片处理](../assets/images/screenshots/17_image_processor.png)
 
@@ -440,8 +454,6 @@
 5. 需要反悔就点「撤销签字」，审计记录仍然保留，不会凭空消失。
 
 **看什么**：每条验收报告都带**产物指纹**（结果文本的 SHA-256 前 16 位）。几个月后回头看，能确认当时签的就是这份产物，没被替换过。
-
-![图片处理演示](images/demo-image-tools.webp)
 
 <details>
 <summary>静态截图：运行记录与验收绩效</summary>
@@ -478,14 +490,9 @@ qa-toolkit report-viewer results.json --output report.html --attachments traces/
 
 **看什么**：下图演示「按状态筛出失败 → 展开用例 → 看四阶段执行轨迹」。展开后能看到错误原因、逐条断言，以及 setup / request / assertion / teardown 四个阶段的耗时和摘要——接口测试也能像 UI 测试那样回放"当时到底发生了什么"。
 
-![离线报告查看器](images/demo-special-report-viewer.webp)
+![离线报告查看器：筛出失败并展开四阶段轨迹](images/demo-special-report-viewer.webp)
 
-<details>
-<summary>静态截图：完整报告列表</summary>
-
-![报告查看器列表](../assets/images/screenshots/05_api_automation.png)
-
-</details>
+> 动图里的数据来自一次真实执行的集合；查看器本身是纯静态 HTML，打开时不连任何服务。
 
 ### 8.2 验收签字与产物指纹
 
