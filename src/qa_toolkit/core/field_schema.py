@@ -113,7 +113,7 @@ def validate_record(record: Dict[str, Any], specs: List[FieldSpec]) -> List[str]
             problems.append(f"{spec.name}: 不是 11 位手机号")
         elif spec.kind == "email" and "@" not in text:
             problems.append(f"{spec.name}: 不是合法邮箱")
-        elif spec.kind == "choice" and spec.choices and text not in spec.choices:
+        elif spec.kind == "choice" and spec.choices and text not in {str(c) for c in spec.choices}:
             problems.append(f"{spec.name}: 不在候选项内")
     return problems
 
