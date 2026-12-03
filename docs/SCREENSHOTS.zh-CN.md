@@ -93,6 +93,8 @@
 ![测试用例生成器：载入示例需求并切到生成配置](images/demo-case-generator.webp)
 
 > 动图演示到「载入示例 → 生成配置」。点「开始生成测试用例」后才会产出用例表，这一步需要模型额度。
+>
+> 本轮新增的「模板参数（JSON）」和「生成质量体检」没有重录动图：前者在「生成配置」tab 的折叠区，后者在「结果导出」tab，详细步骤见 [MANUAL.md](../MANUAL.md#模板参数与生成质量体检本轮新增)。
 
 <details>
 <summary>静态截图：测试用例生成器</summary>
@@ -146,6 +148,8 @@
 ![接口自动化：导入 JSONPlaceholder 并预览 4 个接口](images/demo-api-automation.webp)
 
 > 动图演示到「导入并预览接口清单」。生成脚本、执行、看报告是后续步骤。
+>
+> 本轮新增的「回放噪声字段」没有重录动图：它在 Step 3 的折叠区，用于让 HAR 回放忽略时间戳 / 随机 ID，详见 [接口自动化深度文档](tools/api-automation.zh-CN.md)。
 
 <details>
 <summary>静态截图：接口自动化测试</summary>

@@ -227,6 +227,8 @@ docker run --rm -v "$PWD/workspace:/app/workspace" qa-toolkit:cli run cases.json
 | 追踪矩阵 | 从需求提取可验证条目，与用例双向映射，算出覆盖率并列出漏测需求 |
 | 需求变更 Diff | 对比新旧需求，识别新增/修改/删除条目，标注受影响的用例 |
 | 提示词可配置 | 提示词写在 `config/prompts/*.yaml`，改完即生效、不用改代码（见 [提示词配置说明](docs/prompt-configuration.md)） |
+| 模板参数（JSON） | 把行业、断言风格等附加约束写成 JSON 注入提示词，不用改 YAML 或代码 |
+| 生成质量体检 | 每次生成后给重复、必填字段、分布和 0–100 评分；失败也留 JSON 尝试记录 |
 | 灵活导出 | Excel、CSV、Markdown、JSON 格式导出 |
 | 历史追溯 | 完整记录生成历史，支持快速重新加载和对比 |
 
@@ -276,6 +278,23 @@ Step 8  追踪与 Diff（结果页第 4 个 tab）
         说明：没配 API Key 时走本地关键词规则 + SequenceMatcher，照样能用；
               配了 Key 会额外做 AI 语义映射，结果更准但非必需
 ```
+
+### 模板参数与生成质量体检（本轮新增）
+
+模板参数借鉴 gotests 的 `-template_params`，解决的是「每次都要改提示词 YAML」这件事：
+
+1. 在「生成配置」tab 展开「模板参数（JSON，可选）」。
+2. 填入 JSON 对象，例如 `{"行业": "电商", "断言风格": "给出可核对的数字"}`。
+3. 参数会作为附加约束出现在提示词的 `{template_params_text}` 段落里；键名不能覆盖 `requirement` / `style` 等内置变量，最多 20 项、单值 500 字符，非法输入会直接报错。
+4. 参数只在本次生成调用内生效，失败或下次生成都会清空，不会串到别的批次。
+
+生成质量体检借鉴 qodo-cover 的「生成后校验 + 留痕」，但不采集代码覆盖率、不调用模型复跑：
+
+- 看什么：评分（0–100）、唯一用例占比、用例数 / 目标数、重复 ID / 名称、必填字段缺失、优先级与测试类型分布。
+- 怎么用：结果 tab 的「生成质量体检」展开后看问题列表；点「下载尝试记录」拿到 `test_case_generation_attempt.json`，含状态、原因、质量指标与用例指纹。
+- 失败也会留档：模型额度不足、JSON 解析失败等场景会写 `status=failed`，便于回看是配置问题还是模型问题。
+
+注意：这是**静态体检**，评分高不等于用例一定能发现缺陷；真正执行验证要靠接口自动化、验收签字和人工评审。
 
 ### 多模型选择指南
 
@@ -601,6 +620,29 @@ Step 3 的「断言与提取」折叠区接受两个 JSON 数组，点「填入�
 ```
 
 **提取参数**字段：`name`（变量名）、`source`（`json_path` / `regex`）、`expression`、`default`（可选默认值）。提取结果写入变量池，后续请求可用 `{{name}}` 引用。执行顺序是：环境前置 → 集合前置 → 提取 → 发请求 → 环境后置 → 结构化断言 → 集合后置。
+
+### 回放噪声字段（本轮新增）
+
+HAR 回放最容易假失败的地方是时间戳、随机 ID、traceId 这类每次都变的字段。这里借鉴 Keploy 的 noisy field 思路，但**不抓流量、不自动猜字段**，由你显式声明：
+
+1. 在 Step 3 展开「回放噪声字段（可选）」。
+2. 每行写一个点号路径，支持 `*` 通配，例如：
+   ```
+   data.createdAt
+   data.items.*.id
+   ```
+3. 生成时命中的值会被替换成哨兵，响应比对只要求**字段存在**，不再比较取值。没命中的路径会给出告警，方便发现写错的路径。
+4. 配置会写进 `interface_manifest.json` 并纳入产物签名；改了噪声字段就会让旧产物过期，必须重新生成。
+
+CLI 同样支持：
+
+```bash
+qa-toolkit replay demo.har --base-url https://dev.example.com \
+  --noise-field data.createdAt --noise-field data.items.*.id
+qa-toolkit run collection.json --noise-field data.createdAt --junit out.xml
+```
+
+注意：噪声字段是「故意少断言」的取舍，不要把业务关键字段放进去。只在确认该字段确实不可控时使用，并在用例说明里写清楚。
 
 ### 三层变量作用域
 

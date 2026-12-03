@@ -24,7 +24,7 @@
 
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
-> **📢 News · v1.5.1**：17 个工具全部配上操作动图，新增数据修饰符（不重复 / 按比例留空 / 满足条件）与质量体检，场景数据支持 JSONL / Alpaca / ShareGPT 导出。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.5.1)。
+> **📢 News · v1.5.3**：中英文档、路线图与工具内嵌「使用说明 / 注意事项」全局对齐，补齐英文深度文档，并修复数据生成结果区多条数据被折叠成一行的问题。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.5.3)。
 
 <img src="docs/images/demo-navigate.webp" alt="QA Toolkit 操作演示：浏览 17 个工具并切换到其中一个" width="100%" />
 
@@ -54,7 +54,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-995%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1011%20passed-blue)](#测试)
 [![license](https://img.shields.io/badge/license-联系作者-lightgrey)](#许可与致谢)
 
 </div>
@@ -282,10 +282,10 @@ flowchart LR
 | 工具 | 什么时候会用到 | 输出 |
 | --- | --- | --- |
 | 🧬 数据生成工具 | 联调造数、表单校验、边界值设计；支持不重复/按比例留空/按规则过滤、生成后质量体检、字段模板与主键约束校验 | 文本、CSV、JSON、JSONL / Alpaca / ShareGPT |
-| 📑 测试用例生成器 | 需求文本或截图转用例初稿，OCR + 多模型；需求-用例追踪矩阵、覆盖缺口与变更 Diff、6 种测试方法 | Excel、CSV、Markdown、JSON |
+| 📑 测试用例生成器 | 需求文本或截图转用例初稿，OCR + 多模型；需求-用例追踪矩阵、覆盖缺口与变更 Diff、6 种测试方法；模板参数注入附加约束，生成后质量体检与失败留痕 | Excel、CSV、Markdown、JSON |
 | 📊 缺陷绩效分析 | 统计缺陷处理时效与 SLA，接禅道 / JIRA / TAPD / 云效 | CSV |
 | 🔧 接口研发辅助 | 文档标准化、版本对比、Mock 和调试代码（7 种语言）、断言模板 | JSON、Markdown、脚本 |
-| 🤖 接口自动化测试 | 按文档或粘贴 Curl 生成脚本并执行，三层变量作用域 + 前后置脚本打通依赖链，结构化断言/提取选择器，集合可保存复用，JUnit XML 导出，失败归类 + 回归/Flaky + 历史趋势，JSON Schema 契约断言，jq 统一查询，集合目录 YAML 导出，CSV 数据驱动，用例级控制与随机数据，响应快照回归，轮询断言与执行过程留痕，标签筛选与环境矩阵，HAR 回放，CLI/webhook 通知 | 脚本 + HTML / JUnit / CSV 报告 |
+| 🤖 接口自动化测试 | 按文档或粘贴 Curl 生成脚本并执行，三层变量作用域 + 前后置脚本打通依赖链，结构化断言/提取选择器，集合可保存复用，JUnit XML 导出，失败归类 + 回归/Flaky + 历史趋势，JSON Schema 契约断言，jq 统一查询，集合目录 YAML 导出，CSV 数据驱动，用例级控制与随机数据，响应快照回归，轮询断言与执行过程留痕，标签筛选与环境矩阵，HAR 回放与噪声字段，CLI/webhook 通知 | 脚本 + HTML / JUnit / CSV 报告 |
 | 🚀 接口性能测试 | 轻量压测，多接口顺序执行、CSV 参数化、事务聚合、P50/P90/P95/P99 分位数 | HTML、JSON、CSV |
 | 🛡️ 接口安全测试 | API 基线、APK/IPA/APPX 静态扫描、Web 扫描、Nuclei 模板 | Markdown、JSON、CSV、PDF |
 | 📜 日志分析工具 | 级别统计、状态码/IP/接口分布、异常洞察 | 统计表、CSV |
@@ -399,6 +399,9 @@ register_workflow(WorkflowSpec(
 | 造完数据自带质量体检（唯一性/空值/分布） | — | ◐ | — | ✓ |
 | 字段模板先行 + 主键约束校验 | — | ◐ | — | ✓ |
 | LLM 评测集导出（JSONL / Alpaca / ShareGPT） | ◐ | ◐ | — | ✓ |
+| 回放噪声字段：动态值只校验字段存在 | — | ◐ | — | ✓ |
+| 模板参数注入（JSON 附加约束，不改代码） | — | ◐ | ◐ | ✓ |
+| 生成质量体检 + 失败尝试记录 | — | ◐ | — | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -425,6 +428,9 @@ register_workflow(WorkflowSpec(
 | [audiocraft](https://github.com/facebookresearch/audiocraft) | 音频生成模型集合（MusicGen 等） | 高（GPU + 权重） | 音频/音乐生成 | 每模型独立文档、安装坑前置、代码与权重授权分开的做法被吸收进文档组织（音频生成不做） |
 | [distilabel](https://github.com/argilla-io/distilabel) | 合成数据 + AI 反馈管线 | 中（要接 LLM 供应商） | 构造偏好数据集、LLM 评测集 | LLM 评测导出格式（Alpaca / ShareGPT / JSONL）与案例墙写法被吸收；LLM 管线本身不做 |
 | [easy-dataset](https://github.com/ConardLi/easy-dataset) | LLM 数据集标注工具 | 低-中（桌面/NPM/Docker） | 大模型数据集整理与标注 | 徽章墙 / News / 视频 Demo 的推广位、按场景分组的功能表被吸收进 README（桌面客户端打包不做） |
+| [Keploy](https://github.com/keploy/keploy) | 真实流量录制 / 回放与依赖 mock 平台 | 高（eBPF 或系统 hook） | 零侵入录制真实 API 流量 | 噪声字段归一化与严格作用域思路被吸收进 HAR 回放（不抓包、不做托管 mock） |
+| [gotests](https://github.com/cweill/gotests) | Go 表驱动测试生成器 | 低（go install） | 批量生成 Go 测试脚手架 | 模板参数注入、模板集外置与 golden 回归思路被吸收进用例生成器（不生成 Go 代码） |
+| [qodo-cover](https://github.com/qodo-ai/qodo-cover) | 覆盖率驱动的 AI 单测生成（已停维） | 中（要接 LLM 与覆盖率工具） | 单元测试覆盖率补齐 | 生成—校验—留痕闭环与失败原因回灌思路被吸收（不用其 AGPL 代码、不在 CI 跑真实模型） |
 | **QA Toolkit** | 测试工程师的本地工具箱 | 低（pip / Docker） | 个人或小团队产出完整交付物 | — |
 
 **怎么选**：
@@ -439,6 +445,9 @@ register_workflow(WorkflowSpec(
 - 程序里批量造假数据 → Faker 直接当库用最顺手；要「不重复 / 按比例留空 / 按规则过滤」再回到数据生成工具
 - 造完数据还想知道这批质量如何 → SDV 会给 0–100 分但需 ML 建模；这里给的是零依赖的轻量体检
 - 构造 LLM 偏好数据集 / 评测集 → distilabel、easy-dataset 更对口；这里只做评测集格式导出这一环
+- 要录制真实流量并自动 mock 依赖 → Keploy 更对口；这里只导入 HAR，用声明式噪声字段让回放稳定
+- 要给 Go 函数批量生成表驱动测试骨架 → gotests 更对口；这里借鉴的是模板参数机制，不生成 Go 代码
+- 想让覆盖率驱动单测补齐 → qodo-cover 是思路参考（已停维且 AGPL）；这里只做静态质量体检与尝试留痕
 - 需要「需求 → 用例 → 执行 → 报告 → 签字」一条龙、数据不出本机 → 这种场景才轮到 QA Toolkit
 
 这些项目里好的设计我们尽量吸收（取舍记录在 `DESIGN.md`），但边界也清楚：QA Toolkit 不做多租户、不做托管 Mock、不做重型脚本引擎——单机工具的确定性和低门槛优先。
@@ -576,6 +585,9 @@ flowchart TB
 | ✅ 已完成 | 对标 SDV：造完数据质量体检（唯一性/空值率/分布）+ 字段模板与主键约束 |
 | ✅ 已完成 | 对标 distilabel：LLM 评测集导出 JSONL / Alpaca / ShareGPT |
 | ✅ 已完成 | 对标 audiocraft / easy-dataset：复杂工具独立深度文档 + README 徽章墙 / News / 案例墙 |
+| ✅ 已完成 | 对标 Keploy：HAR / 接口回放噪声字段（动态值只校验存在，CLI/UI/产物三处贯通） |
+| ✅ 已完成 | 对标 gotests：用例生成模板参数（JSON 附加约束）+ 提示词占位符与回归锁 |
+| ✅ 已完成 | 对标 qodo-cover：生成质量体检（重复/缺字段/分布/评分）+ 失败尝试 JSON 留痕 |
 | ✅ 已完成 | TypeScript 交互式报告查看器（单文件离线）、`report-viewer` 子命令、架构审视与语言选型判断 |
 | ✅ 已完成 | 依赖分层（删 13 个零引用包）、`pyproject.toml` + `qa-toolkit` 命令、CI 全量 pytest、CodeQL 双语言矩阵 |
 | 进行中 | 更多工具页的浏览器回归覆盖 |
@@ -600,7 +612,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（995 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1011 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |

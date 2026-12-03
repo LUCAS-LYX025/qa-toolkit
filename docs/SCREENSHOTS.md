@@ -94,6 +94,8 @@ This page walks through all 17 tools of QA Toolkit using **real screenshots and 
 ![Test case generator: sample requirement loaded and switched to generation config](images/demo-case-generator.webp)
 
 > The animation goes up to "load sample → generation config". Clicking **Generate test cases** is what actually produces the case table, and that step needs model credits.
+>
+> The new "template parameters (JSON)" and "generation quality check" are not re-recorded: the former lives in the Generation config tab, the latter in Result export. See the [MANUAL](../MANUAL.md) for the exact steps.
 
 <details>
 <summary>Static screenshot: test case generator</summary>
@@ -147,6 +149,8 @@ This page walks through all 17 tools of QA Toolkit using **real screenshots and 
 ![API automation: JSONPlaceholder imported and 4 endpoints previewed](images/demo-api-automation.webp)
 
 > The animation goes up to "import and preview the endpoint list". Generating scripts, executing and reading the report are later steps.
+>
+> The new "replay noise fields" are not re-recorded: they live in Step 3 and tell HAR replay to ignore timestamps / random IDs. See the [API automation deep dive](tools/api-automation.md).
 
 <details>
 <summary>Static screenshot: API automation testing</summary>

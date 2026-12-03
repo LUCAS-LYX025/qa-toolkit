@@ -25,6 +25,7 @@ from qa_toolkit.core import assertion_rules as assertion_rule_sb
 from qa_toolkit.core import failure_categories
 from qa_toolkit.core import notification
 from qa_toolkit.core import run_history
+from qa_toolkit.core import noise_fields as noise_fields_sb
 
 
 SUBPROCESS_TIMEOUT_SECONDS = 300  # 兼容旧引用；实际超时由 auto_reg.AutomationLimits 提供
@@ -532,6 +533,7 @@ class InterfaceAutoTestCore:
         auth_validate: Optional[str] = None,
         auth_retry: int = 1,
         state_isolation: bool = True,
+        noise_fields: Any = None,
     ) -> Dict[str, str]:
         """生成测试文件（上限、安全默认值、鉴权与凭据脱敏全部走注册式扩展点）。"""
         self.warnings = []
@@ -548,6 +550,22 @@ class InterfaceAutoTestCore:
             self.last_truncation["interfaces"] = {"total": raw_count, "kept": len(effective_interfaces)}
         cases = self._prepare_cases(effective_interfaces)
         cases = self._expand_data_iterations(cases, csv_rows)
+
+        # 回放噪声字段（对标 Keploy noisy field）：把时间戳/随机 ID 这类路径
+        # 替换成哨兵，生成脚本比对时只校验字段存在、不校验取值。
+        noise_paths = noise_fields_sb.normalize_noise_paths(noise_fields)
+        matched_noise_paths = set()
+        for case in cases:
+            masked_response, matched, _ = noise_fields_sb.apply_noise_paths(
+                case.get("expected_response"), noise_paths
+            )
+            case["expected_response"] = masked_response
+            matched_noise_paths.update(matched)
+        if noise_paths and not matched_noise_paths:
+            self._warn("噪声字段未在任何用例的期望响应中命中，请检查路径写法")
+        elif len(matched_noise_paths) < len(noise_paths):
+            unmatched = [p for p in noise_paths if p not in matched_noise_paths]
+            self._warn("噪声字段部分用例未命中: " + ", ".join(unmatched))
 
         safe_timeout = auto_reg.clamp_int(
             timeout, limits.default_timeout_seconds, limits.min_timeout_seconds, limits.max_timeout_seconds
@@ -693,6 +711,8 @@ class InterfaceAutoTestCore:
                 "priority": "临时(set) > 集合 > 环境",
             },
             "state_isolation": bool(state_isolation),
+            "noise_fields": noise_paths,
+            "noise_placeholder": noise_fields_sb.NOISE_PLACEHOLDER,
             "fixtures": fixture_payloads,
             "auth_validate": auth_validate_expr,
             "auth_retry": safe_auth_retry,
@@ -2364,6 +2384,9 @@ def compare_response(expected, actual, strategy, prefix="response"):
     counter = [0]
 
     def walk(exp, act, path, depth, strict):
+        # 噪声字段哨兵：字段本身仍要存在，但取值不参与比对。
+        if exp == "__QA_TOOLKIT_NOISE__":
+            return
         counter[0] += 1
         if counter[0] > max_paths:
             if not failures:

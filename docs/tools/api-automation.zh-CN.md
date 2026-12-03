@@ -35,6 +35,7 @@
 
 - **认证态自愈**：配置 `auth_validate`（受限 DSL 表达式，能读变量池）配 `auth_retry: 1`，前置脚本跑完校验登录态，失效自动重跑一次，避免 token 过期导致整批挂掉。
 - **失败附件保留**：失败用例会把完整请求头、参数、响应头与响应体落盘到 `workspace/api_cases/attachments/<用例>_attachment.json`（报告里的响应体是截断版，附件是完整版）。
+- **回放噪声字段**：HAR 回放里遇到时间戳、随机 ID 这类每次都变的字段，在 Step 3 的「回放噪声字段」里写点号路径（支持 `*`），生成时会把命中值替换成哨兵；比对只要求字段存在，不再比取值。CLI 用 `--noise-field data.createdAt`，可重复。别把业务关键字段放进去。
 
 ## 4. 看报告
 
@@ -44,6 +45,8 @@
 
 ```bash
 python -m qa_toolkit.cli run collection.yaml --json-out results.json --junit out.xml
+python -m qa_toolkit.cli replay demo.har --base-url https://dev.example.com \
+  --noise-field data.createdAt --junit replay.xml
 ```
 
 `--junit out.xml` 直接给 CI 消费。
@@ -63,6 +66,7 @@ python -m qa_toolkit.cli run collection.yaml --json-out results.json --junit out
 - **导入后接口数为 0**：格式没识别出来。先确认文件不是带 BOM 的伪 JSON，HAR 文件要是标准导出的。
 - **执行全 401**：先看认证态自愈有没有开；再看变量池里的 token 是不是过期了。
 - **报告响应体被截断**：这是设计如此，完整版在附件里，见上面第 3 点。
+- **噪声字段写了没生效**：路径要按期望响应里的实际嵌套写，例如 `data.items.*.id`；生成时没命中的路径会给告警。配置写进 `interface_manifest.json`，改完要重新生成用例。
 
 ## 相关文档
 

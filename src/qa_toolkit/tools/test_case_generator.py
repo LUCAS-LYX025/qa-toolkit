@@ -94,6 +94,8 @@ class TestCaseGenerator:
             "英文优先": "eng"
         }
         self.ocr_preprocess_modes = ["增强文本", "高对比度", "黑白文档", "原图"]
+        # gotests 式模板参数：只在一次生成调用内生效，调用结束即清空，避免串扰。
+        self._template_params: Dict[str, str] = {}
         self.pytesseract = None
         self.ocr_available = False
         self.tesseract_cmd = ""
@@ -179,7 +181,8 @@ class TestCaseGenerator:
                            case_style: str = "标准格式",
                            language: str = "中文",
                            target_case_count: int = 12,
-                           coverage_focus: Optional[List[str]] = None) -> List[Dict]:
+                           coverage_focus: Optional[List[str]] = None,
+                           template_params: Any = None) -> List[Dict]:
         """
         生成测试用例的主方法
 
@@ -192,6 +195,7 @@ class TestCaseGenerator:
             language: 输出语言
             target_case_count: 期望生成的用例数量
             coverage_focus: 重点覆盖维度
+            template_params: 模板参数（JSON 对象/字符串），作为附加约束进入提示词
 
         Returns:
             List[Dict]: 测试用例列表
@@ -227,15 +231,21 @@ class TestCaseGenerator:
             "glm": self._call_glm_api
         }
 
-        return platform_methods[platform](
-            requirement,
-            api_config,
-            id_prefix,
-            case_style,
-            language,
-            _coerce_target_case_count(target_case_count),
-            normalized_focus
-        )
+        previous_params = self._template_params
+        self._template_params = prompt_registry.normalize_template_params(template_params)
+        try:
+            return platform_methods[platform](
+                requirement,
+                api_config,
+                id_prefix,
+                case_style,
+                language,
+                _coerce_target_case_count(target_case_count),
+                normalized_focus
+            )
+        finally:
+            # 模板参数只作用于本次调用，异常路径也不能留给下一次生成。
+            self._template_params = previous_params
 
     def _call_ali_api(self, requirement: str, api_config: Dict, id_prefix: str,
                       case_style: str, language: str, target_case_count: int,
@@ -590,6 +600,7 @@ class TestCaseGenerator:
             "id_prefix": id_prefix,
             "language_instruction": lang_instruction,
             "case_style": case_style,
+            "template_params_text": prompt_registry.format_template_params(self._template_params),
         }
         template_key = "en" if is_en else "zh"
         return prompt_registry.render(PROMPT_NAMESPACE, template_key, **variables)

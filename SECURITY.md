@@ -12,7 +12,7 @@ Include the affected version or commit, operating system, how you run the app (l
 
 ## How reports are handled
 
-After confirming impact, maintainers fix the issue on a private branch and run the relevant regressions — currently 749 `pytest` cases plus browser end-to-end checks for key flows. Impact and upgrade guidance are published with the release once the fix ships. This policy does not promise a response deadline or long-term support for old versions.
+After confirming impact, maintainers fix the issue on a private branch and run the relevant regressions — currently 1011 `pytest` cases plus browser end-to-end checks for key flows. Impact and upgrade guidance are published with the release once the fix ships. This policy does not promise a response deadline or long-term support for old versions.
 
 ## Deployment guidance
 
@@ -23,10 +23,13 @@ This is a local-first Streamlit application with no backend service:
 - The Cloud demo uses ephemeral instances; don't upload sensitive data there, and download outputs when done.
 - The security-testing tools (API baseline, mobile package static scan, web scan) are baseline self-checks. Use them only against targets you're authorized to test; automated scans don't replace manual security testing.
 - Generated test cases are drafts — review business rules and edge cases yourself. Don't start high-concurrency load tests in Streamlit; verify a small run first.
+- Template parameters and replay noise fields are pure declarative data: template parameters are injected as prompt text and never executed; noise fields only affect response comparison and never trigger extra requests. Both are validated by allow-lists (reserved keys rejected, regular expressions capped at 128 characters), so they don't become a code-execution path.
 
 ## Dependency audit record
 
-`requirements.txt` pins 37 of 38 dependencies to exact versions; `Pillow` and `regex` use minimum-version constraints (`>=`) for compatibility. The Streamlit stack is pinned to `streamlit==1.50.0`, `pandas==2.1.4`, `numpy==1.26.3`, `pyarrow==17.0.0` to avoid component/table compatibility issues.
+Dependencies are managed in three layers (`requirements-core.txt` / `requirements-ui.txt` / `requirements.txt`), and `pyproject.toml` keeps its default deps plus `ui` / `dev` extras in sync with those lists. All are pinned to exact versions except `Pillow` / `regex`, which use minimum-version constraints (`>=`). The Streamlit stack is pinned to `streamlit==1.54.0`, `pandas==2.1.4`, `numpy==1.26.3` and `pyarrow==23.0.1`, which avoids component/table incompatibilities and covers published security advisories.
+
+On 2026-12-02 we handled 26 Dependabot alerts: 8 packages still in the lists were upgraded to the highest patched version for their advisory (`requests` / `urllib3` / `cryptography` / `pycryptodome` / `streamlit` / `pyarrow` / `pymysql` / `pytest`), and the 2 packages behind other alerts (`mysql-connector-python` / `tqdm`) had already been removed. `SECURITY_VERSION_FLOORS` in `tests/test_engineering_baseline.py` locks the minimum versions so a downgrade can't reintroduce a vulnerability; `.github/dependabot.yml` opens weekly PRs for dependencies and GitHub Actions.
 
 Every tool went through a dedicated audit covering correctness, security, robustness, usability and extensibility (ReDoS, timeout protection, Unicode correctness, sensitive-field masking and more). Findings and fixes are recorded in [QA_AUDIT_REPORT.md](QA_AUDIT_REPORT.md).
 
