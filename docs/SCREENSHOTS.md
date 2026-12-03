@@ -1,0 +1,519 @@
+# Interface and feature demos
+
+This page walks through all 17 tools of QA Toolkit using **real screenshots and animations captured from a running instance**. Each entry answers three questions: **what it does, how to use it, what to look at**.
+
+> All material was captured from a locally running instance, not from mockups.
+> Animations are WebP — they play directly in a browser or Markdown preview, no plugin needed.
+> Assets live in two places: animations in [`images/`](images/), historical screenshots in [`../assets/images/screenshots/`](../assets/images/screenshots/).
+> To reproduce, start the app with [README quick start](../README.en.md#quick-start) and follow the steps below.
+> 中文版见 [界面与功能演示](SCREENSHOTS.zh-CN.md)。
+
+---
+
+## Contents
+
+- [1. Getting in: find and switch tools](#1-getting-in-find-and-switch-tools)
+- [2. Test design](#2-test-design)
+- [3. API-related](#3-api-related)
+- [4. Logs and data](#4-logs-and-data)
+- [5. Text and content](#5-text-and-content)
+- [6. Everyday engineering tasks](#6-everyday-engineering-tasks)
+- [7. Verification workflow and human sign-off](#7-verification-workflow-and-human-sign-off)
+- [8. Special features in depth](#8-special-features-in-depth)
+- [About the demos](#about-the-demos)
+
+---
+
+## 1. Getting in: find and switch tools
+
+**What it does**: All 17 tools live behind one entry point. No commands to memorize, no dozen browser tabs — switching tools takes one click.
+
+**How to use it**:
+
+1. On startup you land in the **Data generator** workspace.
+2. Two ways to switch:
+   - **Card switch**: in the **🚀 Available tools** area, click any card to jump straight into that tool.
+   - **List switch**: click **Expand tool list** to lay out all 17 cards; click **Collapse tool list** to show only the current tool again.
+3. To see just the current workspace without the cards, click **Show current workspace only**.
+4. The top-left sidebar switches the UI language (Simplified Chinese / English); tool behaviour is unaffected.
+5. The **⚡ Quick actions** bubble at the bottom right is always available, no matter where you've scrolled.
+
+**What to look at**: The animation shows "browse the 17 tool cards → enter a tool → expand the tool list". Once you enter a tool the page switches to workspace mode and the cards collapse automatically, so you don't have to keep scrolling back down.
+
+![Entering the platform and switching tools](images/demo-navigate-en.webp)
+
+> Same flow in the Chinese UI: [`demo-navigate.webp`](images/demo-navigate.webp).
+
+---
+
+## 2. Test design
+
+### 2.1 Data generator
+
+**What it does**: Generates test data — names, phone numbers, ID numbers, addresses, emails, UUIDs, orders, employee records — so you don't have to hand-write it or copy random values off the web.
+
+**How to use it**:
+
+1. Pick a **locale** (Simplified Chinese / Traditional Chinese / English); it decides the corpus for names and addresses.
+2. Pick a **generation mode**:
+   - **Faker advanced generator** — realistic structured data. First choose a **data category** (person, address, internet, …), then a **concrete type** (random name, phone number, ID number…), then the **count**.
+   - **Basic data generator** — individual fields such as random strings, passwords, UUIDs, emails, phone numbers and addresses.
+3. Leave the **random seed** empty for a different result every time; set a fixed seed to reproduce the same batch — useful for regression.
+4. Click **🎯 Generate data**.
+5. Click **📋 Copy result** to paste straight into a case, or **⬇️ Download result** to save a file.
+
+**What to look at**: The animation shows "choose category and type → set count → generate → five names appear → copy or download". The orange dot marks the click position.
+
+![Data generator: count changed to 8 and 8 names generated](images/demo-data-generator.webp)
+
+<details>
+<summary>Static screenshot: full data generator page</summary>
+
+![Data generator](../assets/images/screenshots/02_data_generator.png)
+
+</details>
+
+### 2.2 Test case generator
+
+**What it does**: Turns requirement text, requirement screenshots and API docs into a first draft of test cases, with requirement-to-case tracing and change diffing. It removes the "type each case into Excel by hand" step.
+
+**How to use it**:
+
+1. There are four tabs; follow them in order: **Requirement input → Generation config → Result export → Trace & Diff**.
+2. On **Requirement input**, paste the raw requirement, or upload a screenshot and click **Start OCR** to extract the text from the image.
+3. Fill in **Module / page**, **Business rules / field constraints** and **Acceptance criteria / success conditions** — the more specific these are, the less generic the generated cases.
+4. Not sure how to write them? Click **Load sample** to see a complete requirement input.
+5. On **Generation config**, pick a model. Without an API key choose the **free demo** tier: it runs the whole flow so you can decide whether to bring your own model.
+6. Click **Generate test cases**. When it finishes, go to **Result export** to download Excel / CSV / Markdown / JSON.
+7. If the requirement changes, return to **Trace & Diff**, click **Analyse changes**, and see only the new and affected cases.
+
+**What to look at**: The export tab shows cases grouped by module; the trace tab shows the mapping from requirement items to cases, and which requirements have no coverage yet.
+
+![Test case generator: sample requirement loaded and switched to generation config](images/demo-case-generator.webp)
+
+> The animation goes up to "load sample → generation config". Clicking **Generate test cases** is what actually produces the case table, and that step needs model credits.
+
+<details>
+<summary>Static screenshot: test case generator</summary>
+
+![Test case generator](../assets/images/screenshots/03_test_case_generator.png)
+
+</details>
+
+### 2.3 Defect performance analysis
+
+**What it does**: Computes defect turnaround time and SLA. Who reported it, who fixed it, how long it sat, how many times it breached — all on one consistent basis instead of someone counting rows in Excel.
+
+**How to use it**:
+
+1. Choose a source: ZenTao database, ZenTao proxy, JIRA, TAPD or Yunxiao, and fill in the connection details.
+2. Choose the period and the grouping dimension (by person / project / priority).
+3. Run the analysis and export the result to CSV.
+
+**What to look at**: Three columns matter most — average handling time, overdue count, throughput per person. Re-run the same data with a different grouping to find which stage is the bottleneck.
+
+![Defect performance analysis: data source connection config expanded](images/demo-defect-performance.webp)
+
+> The animation goes up to "data source connection config". Real results require connecting to one of JIRA / TAPD / Yunxiao / ZenTao.
+
+<details>
+<summary>Static screenshot: defect performance analysis</summary>
+
+![Defect performance analysis](../assets/images/screenshots/08_defect_performance.png)
+
+</details>
+
+---
+
+## 3. API-related
+
+### 3.1 API automation testing
+
+**What it does**: Turns API documentation into runnable test scripts, then executes them and produces a report. This is the longest chain in the toolkit: import → generate → execute → report → archive.
+
+**How to use it**:
+
+1. Import an API document. Drag-and-drop upload is supported, 50 MB per file, formats including XLSX / XLS / JSON / HAR / BRU / TXT / MD / YAML / YML; you can also paste a Curl command directly.
+2. If you have no document and just want to try it, click **🧬 JSONPlaceholder** or **👥 ReqRes** for a built-in example. Three numbers update immediately: **current endpoint count**, **source**, **execution mode**.
+3. In **Step 2: preview endpoint list**, expand each endpoint and check the method, path, request body and expected status code. Don't skip this — the quality of the generated cases depends entirely on how carefully you check here.
+4. Once the list looks right, continue to generation and execution. After the run, read the report: status codes, response times, assertion results, failure categories.
+5. To reuse it later, click **💾 Save collection**; to version it in Git, click **📦 Export collection directory (YAML, Git-friendly)**.
+6. From the CLI: `qa-toolkit run collection.json --junit out.xml`, and CI consumes the JUnit file directly.
+
+**What to look at**: The animation shows "click the built-in JSONPlaceholder example → 4 endpoints imported automatically → preview the endpoint list → see the two exits, save collection and export YAML".
+
+![API automation: JSONPlaceholder imported and 4 endpoints previewed](images/demo-api-automation.webp)
+
+> The animation goes up to "import and preview the endpoint list". Generating scripts, executing and reading the report are later steps.
+
+<details>
+<summary>Static screenshot: API automation testing</summary>
+
+![API automation testing](../assets/images/screenshots/05_api_automation.png)
+
+</details>
+
+### 3.2 API development helpers
+
+**What it does**: A seven-piece set for developers — standardized doc export, API health check, version change analysis, regression checklist, assertion templates, a mock service, and debug snippets in multiple languages.
+
+**How to use it**:
+
+1. Import an API document (XLSX / JSON / YAML and more).
+2. Click the function you need. The most used is **API health check** — it flags missing field descriptions, uncovered status codes, parameters without examples, and similar problems.
+3. **Assertion template generation** offers presence / standard / strict levels; pick by how critical the endpoint is.
+4. **Debug snippet generation** supports seven languages — copy and go.
+
+**What to look at**: The issue list in the health-check report, and the added / removed / modified endpoint comparison in change analysis.
+
+![API dev tools: OpenAPI uploaded and 7 issues found](images/demo-api-dev-tools.webp)
+
+<details>
+<summary>Static screenshot: API development helpers</summary>
+
+![API development helpers](../assets/images/screenshots/04_api_dev_tools.png)
+
+</details>
+
+### 3.3 API performance testing
+
+**What it does**: Lightweight load testing. It doesn't replace JMeter — it lets you get a credible set of percentiles within five minutes when you have no load-test environment.
+
+**How to use it**:
+
+1. Check the **pre-test status dashboard** first: target address, concurrency and duration must be correct.
+2. Follow three steps: configure the endpoints → set concurrency and duration → run. Multiple endpoints can run sequentially and be parameterized from CSV.
+3. Read the report afterwards, focusing on P50 / P90 / P95 / P99 rather than the average — an average of 200 ms with a P99 of 3 s is far more common than people think.
+
+**What to look at**: The percentile curve plus the transaction aggregation table. Where P99 clearly spikes is usually where the bottleneck is.
+
+![API performance: test plan and thread group config loaded](images/demo-api-performance.webp)
+
+> The animation goes up to "test plan tree and thread group config". The percentile report appears only after importing endpoints and doing a trial run.
+
+<details>
+<summary>Static screenshot: API performance testing</summary>
+
+![API performance testing](../assets/images/screenshots/06_api_performance.png)
+
+</details>
+
+### 3.4 API security testing
+
+**What it does**: A pre-release baseline check in four parts: API documentation security baseline, static scanning of mobile packages (APK / IPA / APPX), MobSF integration (advanced), and web-site baseline scanning.
+
+**How to use it**:
+
+1. Choose the check type. For an API baseline import an API document; for a mobile scan upload the install package.
+2. Start the scan and wait for the result.
+3. Export the report as Markdown / JSON / CSV / PDF and paste it straight into your release checklist.
+
+**What to look at**: The risk list grouped by severity, with a reproduction suggestion for each item.
+
+> **Scope note**: This tool performs **active baseline checks only** (missing security headers, weak TLS, plaintext credentials, …). It does no penetration testing and no vulnerability exploitation. See the [security policy](security.zh-CN.md) (Chinese).
+
+![API security: sample loaded and 2 endpoints parsed](images/demo-api-security.webp)
+
+> The animation goes up to "parse endpoints + choose scan scope". The risk list requires clicking **Start scan** and connecting to a real target.
+
+<details>
+<summary>Static screenshot: API security testing</summary>
+
+![API security testing](../assets/images/screenshots/07_api_security.png)
+
+</details>
+
+---
+
+## 4. Logs and data
+
+### 4.1 Log analysis
+
+**What it does**: Turns tens of thousands of log lines into something readable — level distribution, status-code distribution, IP origins, top-N slow endpoints, deduplicated exception stacks.
+
+**How to use it**:
+
+1. Import a log (common formats are detected automatically), or paste a snippet directly.
+2. Use combined filters to narrow to what matters, e.g. "level = ERROR and path contains /order".
+3. For finer filtering, open **Advanced filters** or the CSV / JSON filter.
+4. Export the result to CSV for a second pass of analysis.
+
+**What to look at**: Start with level statistics to judge severity, then status codes and endpoint distribution to locate the module, then exception insights for deduplicated stacks — the same exception appearing 3,000 times and 3 times are completely different priorities.
+
+![Log analysis: sample loaded and overview / insights switched](images/demo-log-analysis.webp)
+
+<details>
+<summary>Static screenshot: log analysis</summary>
+
+![Log analysis](../assets/images/screenshots/12_log_analysis.png)
+
+</details>
+
+### 4.2 JSON tools
+
+**What it does**: Formatting, validation, comparison and JSONPath extraction — four high-frequency actions on one page.
+
+**How to use it**:
+
+1. **Parse JSON** validates syntax; strict mode rejects NaN / Infinity; JSONL can be parsed line by line.
+2. **✨ Format** reflows with 2- or 4-space indentation, with optional key sorting and Chinese-to-`\uXXXX` conversion.
+3. To compare two documents, use **JSON data compare**; the numeric-equivalence switch treats `1` and `1.0` as equal.
+4. To get one field, use **JSONPath query**.
+
+**What to look at**: Validation errors include line and column numbers; in the comparison view, additions and deletions are coloured separately.
+
+![JSON tools: JSON pasted and parsed](images/demo-json-tools.webp)
+
+<details>
+<summary>Static screenshot: JSON tools</summary>
+
+![JSON tools](../assets/images/screenshots/10_json_tools.png)
+
+</details>
+
+### 4.3 BI data analysis
+
+**What it does**: Chart support for data-analysis testing — turn a result set into a chart quickly to see trends and distributions.
+
+**How to use it**:
+
+1. Upload CSV / Excel; field types are detected automatically.
+2. Switch among the six analysis tabs: overview, distribution, trend, comparison, and so on.
+3. Pick a suitable chart and export it.
+
+**What to look at**: Whether field detection is right — if a date is read as a string or a number as text, every downstream chart is wrong. Check this first.
+
+![BI analysis: data uploaded and charts loaded](images/demo-bi-analysis.webp)
+
+<details>
+<summary>Static screenshot: BI data analysis</summary>
+
+![BI data analysis](../assets/images/screenshots/18_bi_analysis.png)
+
+</details>
+
+---
+
+## 5. Text and content
+
+### 5.1 Text diff
+
+**What it does**: Compares two versions of a config, two response bodies, two revisions of a document — line by line and word by word. It also computes **inline similarity**, telling you how much of a line changed.
+
+**How to use it**:
+
+1. Paste text into the left and right panes, or upload files on each side (TXT / MD / JSON / CSV / LOG / YAML / YML / DOC / DOCX, 50 MB per file).
+2. Don't have data ready? Click **Load sample** and the right side is filled with a modified API response.
+3. Results refresh **in real time** — there's no "start comparison" button.
+4. Four tabs on top: **Overview** (characters, lines, words), **Line diff** (side-by-side table), **Word highlight** (fine-grained inline changes), **Export** (Markdown / unified diff / diff CSV / JSON).
+5. **Diff type** lets you keep only additions or only deletions — when changing a config you usually care only about what was added.
+6. Click **⇄ Swap sides** to exchange the baseline and comparison text.
+
+**What to look at**: The animation shows "load sample → right side auto-filled with modified text → switch to line diff → three differences with line numbers, original text, comparison text and inline similarity (0.867 / 0.923 / 0.571)".
+
+![Text diff: line diff and word-level highlight](images/demo-text-diff.webp)
+
+<details>
+<summary>Static screenshot: text diff</summary>
+
+![Text diff](../assets/images/screenshots/09_text_compare.png)
+
+</details>
+
+### 5.2 Regex tester
+
+**What it does**: The place to tune regular expressions — live matches, groups and replacement previews. It also works backwards: give it a few examples to generate an expression, or translate an expression into code in seven languages.
+
+**How to use it**:
+
+1. Four tabs on entry: **Expression test**, **Code generation**, **Example inference**, **Field extraction wizard**.
+2. In **Expression test**, the top **Predefined patterns** area has common expressions — pick one and click **Load pattern** to fill the input.
+3. If you have a concrete scenario, choose **QA scenario example** (e.g. "extract fields from an API response") and click **Load sample** to fill both the expression and the test text.
+4. Tick the run options: global match, ignore case, multiline, dot matches newline. For a quick replacement check, tick **Enable replacement preview** and fill in the replacement text.
+5. Click **Run regex test**.
+6. **Recent expressions** remembers what you've tuned — click **Apply recent** to bring it back.
+
+**What to look at**: The animation shows "choose a QA scenario example → load sample → run → read the results". Six numbers are reported: match count, unique values, capture groups, named groups, elapsed time, pattern; below them a highlight preview shows exactly where each match landed.
+
+![Regex tester: sample loaded, run, stats and highlights](images/demo-regex-tester.webp)
+
+<details>
+<summary>Static screenshots: regex tester / field extraction wizard</summary>
+
+| Regex tester | Field extraction wizard |
+| --- | --- |
+| ![Regex tester](../assets/images/screenshots/11_regex_tester.png) | ![Field extraction wizard](../assets/images/screenshots/19_regex_field_extractor.png) |
+
+</details>
+
+### 5.3 Word counter
+
+**What it does**: Character, word and paragraph counts, word-frequency analysis and duplicate-line diagnosis. Useful for writing docs, proofreading copy and spotting repeated content.
+
+**How to use it**:
+
+1. Paste text or upload a file.
+2. Read the core metrics: total characters, characters without spaces, words, lines, paragraphs.
+3. For detail, look at top-N word frequencies and the duplicate-line list.
+4. Export the result in the format you need.
+
+**What to look at**: Duplicate-line diagnosis is the most useful part — copy-pasted repeated paragraphs are hard to spot by eye, and here they're listed in one go.
+
+![Word counter: stats and details after loading a sample](images/demo-word-counter.webp)
+
+<details>
+<summary>Static screenshot: word counter</summary>
+
+![Word counter](../assets/images/screenshots/13_word_counter.png)
+
+</details>
+
+---
+
+## 6. Everyday engineering tasks
+
+These four tools have one thing in common: none is individually complex, but every time you need one you have to go hunting for a website — and then worry about whether your data was uploaded there.
+
+### 6.1 Time processor
+
+**What it does**: Timestamp ↔ date conversion, interval calculation and date arithmetic, 11 sub-tools in total. Cross-timezone conversion and questions like "the third working day of next month" are answered in one place.
+
+**How to use it**:
+
+1. Pick a sub-tool from the list at the top (timestamp conversion, date arithmetic, interval calculation, …).
+2. Fill in the inputs. For timestamps, check seconds vs milliseconds — being off by three orders of magnitude is the most common mistake.
+3. For a fixed timezone, select it explicitly rather than relying on the machine's local timezone.
+
+**What to look at**: Results give both a human-readable time and the raw value. For bulk conversions, check the first two rows before copying the rest.
+
+![Time processor: current time entered and converted to date-time](images/demo-time-tools.webp)
+
+![Time processor](../assets/images/screenshots/14_time_processor.png)
+
+### 6.2 Crypto tools
+
+**What it does**: Base64, MD5, SHA, RSA, URL encoding, HTML escaping, Unicode and Hex — nine categories. **Everything is computed locally**; keys and plaintext never leave your machine.
+
+**How to use it**:
+
+1. Choose the algorithm, then the direction (encrypt / decrypt, encode / decode).
+2. Paste the input. Hashes are one-way — there's no decryption.
+3. For RSA, fill in the public or private key, keeping the line breaks intact.
+
+**What to look at**: Judge success by the output length — Base64 is roughly 4/3 of the input, MD5 is a fixed 32-character hex string. A wrong length usually means an encoding or line-break problem.
+
+![Crypto tools: text entered and Base64 result produced](images/demo-crypto-tools.webp)
+
+![Crypto tools](../assets/images/screenshots/16_crypto_tools.png)
+
+### 6.3 IP / domain lookup
+
+**What it does**: IP geolocation, domain information and URL parsing, with bulk support. When diagnosing a production issue, querying a batch of IPs at once is far faster than one by one.
+
+**How to use it**:
+
+1. Choose the query type: single IP, bulk IP, domain, URL parsing.
+2. In bulk mode, one entry per line — paste and query.
+3. Export the result table.
+
+**What to look at**: URL parsing returns five parts: scheme, host, port, path and query parameters. A stray `&` or encoded characters in the parameters usually means the upstream concatenation is broken.
+
+![IP lookup: IPv4 converted to decimal / hex / binary](images/demo-ip-lookup.webp)
+
+![IP / domain lookup](../assets/images/screenshots/15_ip_lookup.png)
+
+### 6.4 Image processor
+
+**What it does**: Format conversion, resize, crop, rotate and watermark — seven operations. Blurring a screenshot or batch-converting formats shouldn't require opening Photoshop.
+
+**How to use it**:
+
+1. Upload an image.
+2. Pick an operation and adjust the parameters. Watermarks support position, opacity and font size.
+3. Download the result directly; the original isn't overwritten.
+
+**What to look at**: After conversion, check the file size and actual dimensions. WebP → PNG grows noticeably; PNG → JPEG turns transparent areas black. These two are the easiest things to miss.
+
+![Image processor: format conversion parameters configured after upload](images/demo-image-tools.webp)
+
+> The animation goes up to "configure conversion parameters". Clicking **Start format conversion** produces the result file and the size comparison.
+
+![Image processor](../assets/images/screenshots/17_image_processor.png)
+
+---
+
+## 7. Verification workflow and human sign-off
+
+**What it does**: A tool producing a result is only the first step — you still have to decide whether it can be delivered. The **📚 Run History** on every tool page contains a verification panel: **the machine checks what it can, then a person signs off on the semantic items**.
+
+**How to use it**:
+
+1. Run a tool; the result is recorded automatically in Run History.
+2. Open Run History and pick a workflow (general delivery acceptance / test case delivery acceptance / structured data acceptance / API case delivery acceptance).
+3. Click **Run verification** to see the evidence — each check item says pass or fail, and why it failed.
+4. Fill in the signer and a note, then click **Sign off delivery**.
+5. To undo, click **Revoke sign-off** — the audit record remains, it doesn't disappear.
+
+**What to look at**: Every verification report carries an **artifact fingerprint** — the first 16 characters of the SHA-256 of the result text. Months later you can confirm that what you signed is exactly this artifact, not a replacement.
+
+---
+
+## 8. Special features in depth
+
+The sections above go tool by tool. This one singles out two things you don't see everywhere — their value isn't "one more page", it's a different way of doing things.
+
+### 8.1 Single-file offline report viewer
+
+**Why it's special**: The report is **one HTML file** with all test data inlined. Send it to a group chat, copy it to a USB stick, attach it to an email — double-click and it opens, with no server, no external resources and no network. The rendering layer is written in TypeScript (`web/report-viewer/`); the build output ships with the package, so users don't need Node installed.
+
+**How to use it**:
+
+1. When running API automation, add `--json-out` to save the result:
+
+```bash
+qa-toolkit run collection.json --json-out results.json
+```
+
+2. Generate the viewer. To include the execution trace for failed cases, inline the trace directory too:
+
+```bash
+qa-toolkit report-viewer results.json --output report.html --attachments traces/
+```
+
+3. Double-click `report.html`. `bundle-report` also includes it automatically when packaging.
+
+**What to look at**: The animation shows "filter to failed cases → expand a case → read the four-stage execution trace". The expanded view gives the error reason, each assertion, and the duration and summary of the setup / request / assertion / teardown stages — API tests can be replayed "what actually happened at the time", just like UI tests.
+
+![Offline report viewer: failed cases filtered and four-stage trace expanded](images/demo-special-report-viewer.webp)
+
+> The data in the animation comes from a real execution of a collection; the viewer itself is pure static HTML and connects to no service when opened.
+
+### 8.2 Verification sign-off and artifact fingerprint
+
+**Why it's special**: A tool producing a result is only the first step — **whether it can be delivered is a separate question**. This splits "machine checks" from "human sign-off": the machine checks the criteria one by one (non-empty result, no placeholders, no plaintext credentials, …), while the person is responsible only for the semantic items. Signing leaves a trace and can be revoked.
+
+**How to use it**:
+
+1. After any tool finishes, open **📚 Run History** at the bottom of the page.
+2. Pick a workflow: general delivery acceptance / test case delivery acceptance / structured data acceptance / API case delivery acceptance.
+3. Click **Run verification** and check each item — did it pass, and if not, why.
+4. Fill in the signer and a note, then click **Sign off delivery**. To undo, click **Revoke sign-off** — the audit record remains.
+
+**What to look at**: Every verification report carries an **artifact fingerprint** — the first 16 characters of the SHA-256 of the result text. Checking back months later, you can confirm that what you signed is exactly this artifact, not a replacement.
+
+---
+
+## About the demos
+
+| Item | Detail |
+| --- | --- |
+| Runtime | Local `streamlit run streamlit_app.py`, 1180 px-wide Chromium viewport, Simplified Chinese UI |
+| Data source | All built-in examples or locally generated fake data; no real business systems were connected |
+| Animation spec | WebP animation, 3–8 frames, 5–13 seconds per loop, infinite loop, no audio, ≤300 KB each |
+| Screenshot scope | Sidebar collapsed, top bar and floating buttons hidden, workspace only |
+| Animation location | `docs/images/demo-*.webp` |
+| Screenshot location | `assets/images/screenshots/*.png` |
+| Orange dot | The orange ring in animations marks a click position; it isn't a UI element |
+| Reproduction | Start the app with [README quick start](../README.en.md#quick-start) and follow the steps above |
+
+> Want to add or update demo material? See "Demo asset spec" in the [contributing guide](CONTRIBUTING.md). Note the written demo entries currently live in the [Chinese page](SCREENSHOTS.zh-CN.md).

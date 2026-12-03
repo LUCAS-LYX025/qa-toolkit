@@ -62,7 +62,7 @@ pytest --basetemp=/tmp/qa-pytest-<your-name>
 
 ## 演示素材规范
 
-功能演示比纯文字更有说服力,但随手截一张整屏往往说不清「怎么用」。新增工具、或已有流程有变化时,建议一并补演示素材,并写进 [界面与功能演示](SCREENSHOTS.zh-CN.md)。
+功能演示比纯文字更有说服力,但随手截一张整屏往往说不清「怎么用」。新增工具、或已有流程有变化时,建议一并补演示素材,并写进 [界面与功能演示](SCREENSHOTS.zh-CN.md) 和 [English version](SCREENSHOTS.md)。
 
 **每个演示条目写清三件事**
 
@@ -85,7 +85,7 @@ pytest --basetemp=/tmp/qa-pytest-<your-name>
 | --- | --- |
 | 动图 | `docs/images/demo-*.webp` |
 | 静态截图 | `assets/images/screenshots/*.png` |
-| 条目正文 | [`docs/SCREENSHOTS.zh-CN.md`](SCREENSHOTS.zh-CN.md) |
+| 条目正文 | [`docs/SCREENSHOTS.zh-CN.md`](SCREENSHOTS.zh-CN.md) / [`docs/SCREENSHOTS.md`](SCREENSHOTS.md) |
 
 **采集方式**
 

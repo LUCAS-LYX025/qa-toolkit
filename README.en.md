@@ -275,7 +275,7 @@ Switch tools from the sidebar. Every tool page has its own docs and run history.
 
 </details>
 
-> Curious what each tool actually looks like and where to click? See [Interface and feature demos](docs/SCREENSHOTS.zh-CN.md) — a per-tool "what it does / how to use it / what to look at" walkthrough, with 4 recorded flows and full-page screenshots.
+> Curious what each tool actually looks like and where to click? See [Interface and feature demos](docs/SCREENSHOTS.md) — a per-tool "what it does / how to use it / what to look at" walkthrough, with animated flows for every tool and full-page screenshots. (Also available in [中文](docs/SCREENSHOTS.zh-CN.md).)
 
 ## Verification workflows and human sign-off
 
