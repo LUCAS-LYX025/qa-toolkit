@@ -221,3 +221,19 @@ class TestUiValidRules:
         for label in labels:
             assert t(label, locale="en") != label, f"{label} 缺少英译"
             assert t(label, locale="ko-KR") != label, f"{label} 缺少韩语译文"
+
+
+class TestResultRendering:
+    def test_multiline_result_renders_one_div_per_line(self):
+        """DG-20：Streamlit markdown 会折叠 \\n，必须逐行 div 才能保住换行。"""
+        from qa_toolkit.ui.pages.data_generator_page import _result_html
+
+        rendered = _result_html("张三\n李四\n\n王五")
+        assert rendered == "<div>张三</div><div>李四</div><div></div><div>王五</div>"
+
+    def test_result_html_escapes_injection(self):
+        from qa_toolkit.ui.pages.data_generator_page import _result_html
+
+        rendered = _result_html("<img src=x onerror=alert(1)>")
+        assert "<img" not in rendered
+        assert "&lt;img" in rendered

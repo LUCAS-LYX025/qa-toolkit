@@ -54,7 +54,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.54.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-984%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-995%20passed-blue)](#tests)
 [![license](https://img.shields.io/badge/license-contact%20author-lightgrey)](#license-and-acknowledgements)
 
 </div>
@@ -302,6 +302,8 @@ Switch tools from the sidebar. Every tool page has its own docs and run history.
 </details>
 
 > Curious what each tool actually looks like and where to click? See [Interface and feature demos](docs/SCREENSHOTS.md) — a per-tool "what it does / how to use it / what to look at" walkthrough, with animated flows for every tool and full-page screenshots. (Also available in [中文](docs/SCREENSHOTS.zh-CN.md).)
+>
+> Longer chains have their own deep-dive docs: [API automation](docs/tools/api-automation.md) ([中文](docs/tools/api-automation.zh-CN.md)) · [Single-file offline report viewer](docs/tools/report-viewer.md) ([中文](docs/tools/report-viewer.zh-CN.md)).
 
 ## Verification workflows and human sign-off
 
@@ -598,7 +600,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (984 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (995 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |

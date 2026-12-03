@@ -1,0 +1,127 @@
+"""工具内嵌说明（使用说明 / 注意事项）的一致性回归锁。
+
+get_tool_doc() 会用译文整体替换源文，所以新增能力必须同时写进
+support/documentation.py 的源文和四种语言的 tool_docs 词条。
+只改一边，切语言后用户看到的就是旧说明。
+"""
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+LOCALES = ("zh-CN", "en-US", "zh-TW", "ko-KR")
+LOCALE_DIR = ROOT / "src" / "qa_toolkit" / "config" / "locales"
+
+
+def _source_docs() -> dict:
+    from qa_toolkit.support.documentation import ToolDocumentationManager
+
+    return ToolDocumentationManager().tool_docs
+
+
+def _locale_docs(locale: str) -> dict:
+    path = LOCALE_DIR / f"{locale}.json"
+    return json.loads(path.read_text(encoding="utf-8"))["tool_docs"]
+
+
+def _text(doc: dict) -> str:
+    return doc["usage"] + doc["notes"]
+
+
+class TestToolDocsStructure:
+    def test_source_and_all_locales_share_tool_keys(self):
+        expected = set(_source_docs())
+        for locale in LOCALES:
+            actual = set(_locale_docs(locale))
+            assert actual == expected, (
+                f"{locale} 工具说明词条与源文不一致：缺 {expected - actual}，多 {actual - expected}"
+            )
+
+
+class TestDataGeneratorDocs:
+    SOURCE_NEEDLES = (
+        "造数据修饰符",
+        "质量体检",
+        "JSONL",
+        "Alpaca",
+        "ShareGPT",
+        "正则规则上限 128 字符",
+    )
+    LOCALE_NEEDLES = {
+        "zh-CN": ("修饰符", "质量体检", "Alpaca", "ShareGPT", "128 字符"),
+        "en-US": ("Modifiers", "Quality check", "Alpaca", "ShareGPT", "128"),
+        "zh-TW": ("修飾詞", "品質健檢", "Alpaca", "ShareGPT", "128"),
+        "ko-KR": ("수식어", "품질 검사", "Alpaca", "ShareGPT", "128"),
+    }
+    FAKER_INSTALLED = {
+        "zh-CN": "已随 requirements.txt",
+        "en-US": "ships with requirements.txt",
+        "zh-TW": "已隨 requirements.txt",
+        "ko-KR": "requirements.txt에 포함",
+    }
+
+    def test_source_mentions_new_capabilities(self):
+        text = _text(_source_docs()["data_generator"])
+        for needle in self.SOURCE_NEEDLES:
+            assert needle in text, f"源文数据生成说明缺「{needle}」"
+
+    def test_every_locale_mentions_new_capabilities(self):
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["data_generator"])
+            for needle in self.LOCALE_NEEDLES[locale]:
+                assert needle in text, f"{locale} 数据生成说明缺「{needle}」"
+
+    def test_faker_is_no_longer_described_as_extra_install(self):
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["data_generator"])
+            assert self.FAKER_INSTALLED[locale] in text, (
+                f"{locale} 仍把 Faker 写成需要单独安装"
+            )
+
+
+class TestInterfaceAutomationDocs:
+    SOURCE_NEEDLES = ("HAR", "BRU", "Curl", "JUnit XML", "认证态自愈", "受限 DSL")
+    LOCALE_NEEDLES = {
+        "zh-CN": ("HAR", "BRU", "Curl", "JUnit XML", "认证态自愈", "受限 DSL"),
+        "en-US": ("HAR", "BRU", "Curl", "JUnit XML", "auth self-healing", "restricted DSL"),
+        "zh-TW": ("HAR", "BRU", "Curl", "JUnit XML", "認證態自癒", "受限 DSL"),
+        "ko-KR": ("HAR", "BRU", "Curl", "JUnit XML", "인증 자동 복구", "제한적 DSL"),
+    }
+
+    def test_source_reflects_current_capabilities(self):
+        text = _text(_source_docs()["interface_auto_test"])
+        for needle in self.SOURCE_NEEDLES:
+            assert needle in text, f"源文接口自动化说明缺「{needle}」"
+
+    def test_every_locale_reflects_current_capabilities(self):
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["interface_auto_test"])
+            for needle in self.LOCALE_NEEDLES[locale]:
+                assert needle in text, f"{locale} 接口自动化说明缺「{needle}」"
+
+
+class TestRegexDocs:
+    def test_no_stale_three_module_claim(self):
+        assert "三大功能模块" not in _text(_source_docs()["regex_tester"])
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["regex_tester"])
+            assert "三大" not in text, f"{locale} 正则工具仍写「三大模块」，实际有四个"
+
+
+class TestDependencyHints:
+    def test_croniter_is_not_described_as_missing_dependency(self):
+        """croniter 已在 requirements-ui.txt，说明里不该再叫用户单独装。"""
+        stale = (
+            "需要安装croniter",
+            "需要安裝croniter",
+            "depends on the `croniter`",
+            "라이브러리에 의존합니다",
+        )
+        docs = [("source", _source_docs()["time_processor"])]
+        docs += [(loc, _locale_docs(loc)["time_processor"]) for loc in LOCALES]
+        for label, doc in docs:
+            text = _text(doc)
+            for needle in stale:
+                assert needle not in text, f"{label} 仍把 croniter 写成需要单独安装"

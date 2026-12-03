@@ -164,10 +164,19 @@ def create_copy_button(text, button_text=None, key=None):
     components.html(button_html + copy_script, height=60)
 
 
+def _result_html(content) -> str:
+    """把多行结果渲染成逐行 div。
+
+    Streamlit 的 markdown 会把 HTML 里的 \\n 和 &#10; 都折叠成空格，
+    逐行 div 既能保住视觉换行，也让 DOM 能按行读取结果。
+    """
+    return "".join(f"<div>{html.escape(line)}</div>" for line in str(content).split("\n"))
+
+
 def display_generated_results(title, content, filename_prefix):
     """统一展示生成结果 + 复制 + 下载"""
     st.markdown(f'<div class="category-card">{th(t("📋 生成结果 - {title}", title=title))}</div>', unsafe_allow_html=True)
-    st.markdown(f'<div class="result-box">{html.escape(str(content))}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="result-box">{_result_html(content)}</div>', unsafe_allow_html=True)
 
     col1, col2 = st.columns(2)
     with col1:
@@ -401,7 +410,7 @@ def render_data_generator_page() -> None:
                         st.text_area(t("生成结果"), st.session_state.faker_result, height=300, key="profile_result")
                     else:
                         st.markdown(
-                            f'<div class="result-box">{html.escape(str(st.session_state.faker_result))}</div>',
+                            f'<div class="result-box">{_result_html(st.session_state.faker_result)}</div>',
                             unsafe_allow_html=True,
                         )
                     create_copy_button(st.session_state.faker_result, button_text=t("📋 复制结果"), key="copy_faker_result")

@@ -42,7 +42,7 @@ QA Toolkit 把上面这些活收进一个本地可运行的工具平台。启动
 
 > 想看每个工具的界面和完整操作步骤（带动图），见 [界面与功能演示](docs/SCREENSHOTS.zh-CN.md)（[English](docs/SCREENSHOTS.md)）。
 >
-> 链路较长的工具有独立深度文档：[接口自动化测试](docs/tools/api-automation.zh-CN.md) · [单文件离线报告查看器](docs/tools/report-viewer.zh-CN.md)。
+> 链路较长的工具有独立深度文档：[接口自动化测试](docs/tools/api-automation.zh-CN.md)（[English](docs/tools/api-automation.md)） · [单文件离线报告查看器](docs/tools/report-viewer.zh-CN.md)（[English](docs/tools/report-viewer.md)）。
 
 平台首页以「测试工程师常用工具集」为核心定位，覆盖六大能力域：
 
