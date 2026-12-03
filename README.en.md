@@ -558,6 +558,10 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 | ✅ Shipped | Verification workflows, human sign-off and audit trail |
 | ✅ Shipped | First-paint performance work and cloud keep-awake |
 | ✅ Shipped | Browser-based end-to-end regression framework |
+| ✅ Shipped | Demo animations for every tool (20) + bilingual demo docs + sidebar collapsed by default |
+| ✅ Shipped | Repository SEO: Description and Topics tuned to real search intent |
+| ✅ Shipped | Security baseline and multi-stage containers (CLI / UI images), CodeQL triage |
+| ✅ Shipped | Dependency floor lock semantics fixed: safety floor separated from selected version |
 | ✅ Shipped | ai_test_agent inspired: prompt config, traceability matrix, AI diff, 6 test methods |
 | ✅ Shipped | hoppscotch inspired: sandboxed DSL variables, collections, JUnit XML, multi-language snippets |
 | ✅ Shipped | MeterSphere inspired: structured assertions, three-scope variables, sign-off re-verification |
