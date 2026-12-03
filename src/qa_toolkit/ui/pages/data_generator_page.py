@@ -9,6 +9,7 @@ import html
 import json
 import random
 import uuid
+from typing import Any, Dict
 
 import pandas as pd
 import streamlit as st
@@ -26,6 +27,8 @@ from qa_toolkit.config.constants import (
     RANDOM_STRING_TYPES,
 )
 from qa_toolkit.core.data_generator_registry import get_locales, get_registry_summary
+from qa_toolkit.core.dataset_formats import export_records
+from qa_toolkit.core.field_schema import field_spec_from_dict, validate_dataset
 from qa_toolkit.core.i18n import t, th
 from qa_toolkit.support.documentation import show_doc
 from qa_toolkit.tools.data_generator import DataGenerator
@@ -39,6 +42,23 @@ try:
 except ImportError:
     FAKER_AVAILABLE = False
     st.warning("Faker库未安装，部分高级功能将受限。请运行: pip install faker")
+
+# valid 规则的界面文案 → 核心规则名；空串表示不启用。
+# 与 core.data_quality._VALIDATORS 保持一致，由测试锁住，避免核心加了规则 UI 没跟上。
+VALID_RULE_LABELS: Dict[str, str] = {
+    "不限制": "",
+    "以指定文本开头": "startswith",
+    "以指定文本结尾": "endswith",
+    "包含指定文本": "contains",
+    "正则匹配": "regex",
+    "最短长度": "min_length",
+    "最长长度": "max_length",
+    "仅为数字": "numeric",
+    "非空": "nonempty",
+}
+# 这两类规则不显示「规则参数」输入框：前者不需要参数，后者要按整数解析。
+NO_PARAM_RULES = frozenset({"numeric", "nonempty"})
+INT_PARAM_RULES = frozenset({"min_length", "max_length"})
 
 
 def escape_js_string(text):
@@ -161,8 +181,11 @@ def display_generated_results(title, content, filename_prefix):
         )
 
 
-def display_structured_results(title, records, filename_prefix):
-    """统一展示结构化结果，支持预览和多格式导出。"""
+def display_structured_results(title, records, filename_prefix, llm_formats=False):
+    """统一展示结构化结果，支持预览和多格式导出。
+
+    llm_formats=True 时追加 JSONL / Alpaca / ShareGPT 三种 LLM 评测导出。
+    """
     if not records:
         st.warning(t("暂无可展示的数据。"))
         return
@@ -204,6 +227,22 @@ def display_structured_results(title, records, filename_prefix):
             file_name=f"{filename_prefix}_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}.json",
             mime="application/json"
         )
+
+    if llm_formats:
+        st.markdown("---")
+        st.caption(t("LLM 评测导出：把每条测试记录当作一组问答，用于 RAG 召回或模型生成数据的评测集。"))
+        fmt_col1, fmt_col2, fmt_col3 = st.columns(3)
+        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        for col, fmt_name in zip((fmt_col1, fmt_col2, fmt_col3), ("JSONL", "Alpaca", "ShareGPT")):
+            with col:
+                content, mime, ext = export_records(records, fmt_name)
+                st.download_button(
+                    label=t("下载 {fmt}", fmt=fmt_name),
+                    data=content.encode("utf-8"),
+                    file_name=f"{filename_prefix}_{stamp}.{ext}",
+                    mime=mime,
+                    key=f"export_{fmt_name}_{filename_prefix}_{stamp}",
+                )
 
 
 def render_data_generator_page() -> None:
@@ -283,7 +322,52 @@ def render_data_generator_page() -> None:
                 if faker_seed is not None:
                     extra_params['seed'] = faker_seed
 
-                current_faker_key = f"{locale_key}|{selected_category}|{selected_subcategory}|{faker_seed}|{extra_params.get('length')}"
+                # 造数据三件套修饰符（借鉴 Faker 的 unique/optional/valid）
+                st.markdown(f'<div class="category-card">{th(t("🎛️ 数据修饰符（可选）"))}</div>', unsafe_allow_html=True)
+                mod_col1, mod_col2 = st.columns(2)
+                with mod_col1:
+                    use_unique = st.checkbox(t("值不重复"), key="mod_unique",
+                                             help=t("开启后同一批数据里不会出现重复值；候选耗尽时会明确报错。"))
+                    use_optional = st.checkbox(t("按比例留空"), key="mod_optional",
+                                               help=t("模拟真实脏数据：按设定概率把字段置为空。"))
+                with mod_col2:
+                    optional_weight = st.slider(t("留空比例"), 0.0, 0.9, 0.2, 0.1,
+                                                key="mod_optional_weight", disabled=not use_optional)
+                    valid_rule = st.selectbox(
+                        t("值需满足"),
+                        list(VALID_RULE_LABELS),
+                        key="mod_valid_rule",
+                        format_func=lambda label: t(label),
+                    )
+
+                rule = VALID_RULE_LABELS[valid_rule]
+                valid_value = ""
+                if rule and rule not in NO_PARAM_RULES:
+                    valid_value = st.text_input(
+                        t("规则参数"), value="6" if rule in INT_PARAM_RULES else "",
+                        key="mod_valid_value",
+                        help=t("正则上限 128 字符，防止灾难性回溯。") if rule == "regex" else None,
+                    )
+
+                modifiers: Dict[str, Any] = {}
+                if use_unique:
+                    modifiers["unique"] = True
+                if use_optional:
+                    modifiers["optional"] = {"weight": optional_weight, "default": ""}
+                if rule:
+                    if rule in NO_PARAM_RULES:
+                        modifiers["valid"] = {"rule": rule, "value": ""}
+                    elif rule in INT_PARAM_RULES:
+                        try:
+                            modifiers["valid"] = {"rule": rule, "value": int(valid_value or 6)}
+                        except ValueError:
+                            st.warning(t("长度阈值需为整数，当前忽略该规则。"))
+                    elif valid_value.strip():
+                        modifiers["valid"] = {"rule": rule, "value": valid_value}
+                if modifiers:
+                    extra_params['modifiers'] = modifiers
+
+                current_faker_key = f"{locale_key}|{selected_category}|{selected_subcategory}|{faker_seed}|{extra_params.get('length')}|{modifiers}"
                 if st.session_state.get("faker_result_key") != current_faker_key:
                     st.session_state.pop("faker_result", None)
                     st.session_state.pop("last_category", None)
@@ -299,6 +383,19 @@ def render_data_generator_page() -> None:
                             st.session_state.last_category = f"{selected_category} - {selected_subcategory}"
 
                 if 'faker_result' in st.session_state:
+                    # SDV 式「生成→评估」闭环：造完数据立即给个体检分
+                    quality = generator.assess_data_quality(st.session_state.faker_result.splitlines())
+                    with st.expander(t("📊 数据质量体检"), expanded=False):
+                        qc1, qc2, qc3 = st.columns(3)
+                        with qc1:
+                            st.metric(t("综合评分"), f"{quality['score']}/100")
+                        with qc2:
+                            st.metric(t("唯一值占比"), f"{quality['uniqueness'] * 100:.1f}%")
+                        with qc3:
+                            st.metric(t("空值占比"), f"{quality['empty_ratio'] * 100:.1f}%")
+                        st.caption(quality["verdict"])
+                        st.json(quality)
+
                     title = st.session_state.get("last_category", "")
                     if title.endswith("完整个人信息"):
                         st.text_area(t("生成结果"), st.session_state.faker_result, height=300, key="profile_result")
@@ -702,10 +799,28 @@ def render_data_generator_page() -> None:
                         st.rerun()
 
                 if st.session_state.get("scenario_dataset_records"):
+                    # schema 先行：用场景声明的字段做必填与主键校验
+                    scenario_fields = scenario_templates[st.session_state.get(
+                        "scenario_dataset_title", selected_scenario)]["fields"]
+                    specs = [field_spec_from_dict({"name": name, "kind": "text",
+                                                   "primary_key": idx == 0})
+                             for idx, name in enumerate(scenario_fields)]
+                    check = validate_dataset(st.session_state["scenario_dataset_records"], specs)
+                    with st.expander(t("✅ 字段约束校验"), expanded=False):
+                        if check["passed"]:
+                            st.success(t("全部 {count} 条记录通过字段与主键校验。", count=check["checked"]))
+                        else:
+                            st.warning(t("{count} 条记录存在 {problems} 项问题：",
+                                         count=check["checked"], problems=check["problem_count"]))
+                            for problem in check["problems"]:
+                                st.caption(f"- {problem}")
+                        st.caption(t("主键字段: {keys}", keys=", ".join(check["primary_keys"]) or "无"))
+
                     display_structured_results(
                         t(st.session_state.get("scenario_dataset_title", "测试场景数据")),
                         st.session_state["scenario_dataset_records"],
-                        "scenario_dataset"
+                        "scenario_dataset",
+                        llm_formats=True,
                     )
 
             elif data_gen_tool == "边界值/异常值生成器":

@@ -9,6 +9,7 @@ from qa_toolkit.config.constants import PROVINCE_CITY_AREA_CODES, LOWERCASE, UPP
     MOBILE_PREFIXES, UNICON_PREFIXES, TELECON_PREFIXES, BROADCAST_PREFIXES, OPERATOR_PREFIXES, PASSWORD_OPTIONS, \
     CATEGORIES
 from qa_toolkit.core import data_generator_registry as dg_reg
+from qa_toolkit.core.data_quality import apply_modifiers, assess_quality
 
 
 COMMON_LAST_NAMES = ["王", "李", "张", "刘", "陈", "杨", "黄", "赵", "周", "吴"]
@@ -320,9 +321,12 @@ class DataGenerator:
 
         seed = kwargs.get("seed")
         fake = self._build_fake(seed) if seed is not None else self.fake
+        modifiers = kwargs.get("modifiers")
+        # unique/valid 会消耗候选，按 3 倍超采样再过滤；无修饰符时保持原行为
+        attempts = count * 3 if modifiers else count
         results = []
         try:
-            for i in range(count):
+            for i in range(attempts):
                 if category == "人物信息":
                     if subcategory == "随机姓名":
                         results.append(fake.name())
@@ -431,7 +435,13 @@ class DataGenerator:
         except Exception as exc:
             raise RuntimeError(f"生成数据时出错: {exc}") from exc
 
+        if modifiers:
+            return apply_modifiers(results, modifiers, count=count)
         return results
+
+    def assess_data_quality(self, values: List[Any]) -> Dict[str, Any]:
+        """对生成结果做轻量质量体检（唯一性 / 空值率 / 长度分布 / 综合分）。"""
+        return assess_quality(values)
 
     def generate_random_string(self, length: int, chars_type: List[str], rng=None) -> str:
         """生成随机字符串

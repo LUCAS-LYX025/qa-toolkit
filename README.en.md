@@ -8,11 +8,23 @@
 
 # QA Toolkit
 
+<div align="center">
+
+[![Stars](https://img.shields.io/github/stars/LUCAS-LYX025/qa-toolkit?style=flat-square)](https://github.com/LUCAS-LYX025/qa-toolkit/stargazers)
+[![Downloads](https://img.shields.io/github/downloads/LUCAS-LYX025/qa-toolkit/total?style=flat-square)](https://github.com/LUCAS-LYX025/qa-toolkit/releases)
+[![Release](https://img.shields.io/github/v/release/LUCAS-LYX025/qa-toolkit?style=flat-square)](https://github.com/LUCAS-LYX025/qa-toolkit/releases/latest)
+[![Last commit](https://img.shields.io/github/last-commit/LUCAS-LYX025/qa-toolkit?style=flat-square)](https://github.com/LUCAS-LYX025/qa-toolkit/commits/master)
+[![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
+
+</div>
+
 ## 17 testing tools in one local app
 
 **A script solves one task. QA Toolkit takes a task from data creation through execution to verified, signed-off delivery.**
 
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
+
+> **📢 News · v1.5.1**: All 17 tools now have animated walkthroughs. New data modifiers (unique / optional / valid) and a quality check, plus JSONL / Alpaca / ShareGPT export for scenario datasets. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.5.1).
 
 <img src="docs/images/demo-navigate-en.webp" alt="QA Toolkit demo: browse all 17 tools and switch into one" width="100%" />
 
@@ -42,7 +54,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.54.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-935%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-972%20passed-blue)](#tests)
 [![license](https://img.shields.io/badge/license-contact%20author-lightgrey)](#license-and-acknowledgements)
 
 </div>
@@ -213,6 +225,20 @@ Giving everyone a digital tool is only the first step. **Making its output trust
 | **AI is fast, review is slow** — checking generated content line by line by hand | **Verification has criteria** — 10 deterministic checks run first, then people sign off on semantic items |
 | **Work leaves no trace** — how last week's data was made and who confirmed it cannot be reproduced | **Runs carry records** — every input, artifact fingerprint, verification report and signature stored in JSONL |
 | **The tools are in English** — non-technical teammates cannot use them | **The UI follows the user** — Simplified Chinese / Traditional Chinese / English / Korean, auto-detected on first visit and switchable anytime |
+
+### What people build with it
+
+A few typical workflows — all supported out of the box, no code changes needed:
+
+| Scenario | How | Tools used |
+| --- | --- | --- |
+| **Create messy data before API integration** | Turn on "unique + 20% empty + phone starts with 138" and generate a batch of edge-case accounts in one click | Data generator (modifiers + quality check) |
+| **Regression triage after a requirement change** | Feed the requirement doc into the case generator, re-run Trace & Diff, review only affected cases | Test case generator |
+| **Pre-release security baseline** | Import an OpenAPI doc, run the API health check, paste the report into the release checklist | API security testing |
+| **Signed-off deliverables** | After a run, open Run History — machine checks first, then the owner signs, with an artifact fingerprint locking the version | Verification sign-off |
+| **Offline test reports** | Package API execution results into a single HTML file; email it and the recipient just double-clicks | Offline report viewer |
+
+See the [Interface and feature demos](docs/SCREENSHOTS.md) for animated walkthroughs of these flows.
 
 ## How it works
 
@@ -552,7 +578,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (935 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (972 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
