@@ -487,7 +487,7 @@ No. One command runs it locally, with no account system or team setup. Use Run H
 <details>
 <summary><b>How do I switch the UI language? Does it reset?</b></summary>
 
-Use the "UI language" dropdown at the top of the sidebar — switching is instant, no restart. The URL gains a parameter like `?lang=en-US` and the choice is stored in the browser, so you can also share a link with the parameter. Without a parameter, the browser language is detected automatically (including `Accept-Language` weights); if that fails, Simplified Chinese is used. Priority: manual choice > saved browser preference > auto-detection > default Simplified Chinese.
+Use the "UI language" dropdown at the top of the sidebar (the sidebar starts collapsed — click `»` in the top-left to open it) — switching is instant, no restart. The URL gains a parameter like `?lang=en-US` and the choice is stored in the browser, so you can also share a link with the parameter. Without a parameter, the browser language is detected automatically (including `Accept-Language` weights); if that fails, Simplified Chinese is used. Priority: manual choice > saved browser preference > auto-detection > default Simplified Chinese.
 
 </details>
 

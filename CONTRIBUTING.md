@@ -77,7 +77,7 @@ A short animation explains a feature faster than a paragraph, but a single full-
 **Animation requirements**
 
 - WebP, 3–8 frames, one loop in 5–13 seconds, infinite loop, no audio, under 300 KB per file.
-- Viewport width 1180px. Before capturing, collapse the sidebar, hide the top toolbar and the floating quick-actions button, leaving only the working area.
+- Viewport width 1180px. The sidebar starts collapsed, so confirm it is closed before capturing; hide the top toolbar and the floating quick-actions button, leaving only the working area.
 - Each frame should be a distinct state change (filled in → clicked → result). Keep the pixel difference between adjacent frames above ~2%, otherwise playback looks frozen.
 - Mark the click target with an orange ring. It is a post-processing annotation, not part of the UI.
 

@@ -21,7 +21,9 @@ st.set_page_config(
     page_title=t("测试工程师常用工具集"),
     page_icon="🔧",
     layout="wide",
-    initial_sidebar_state="expanded"
+    # 默认收起侧栏：侧栏主要是作者入口与资源链接，首次进入时优先把宽度留给工具本身，
+    # 需要时点左上角 » 展开。
+    initial_sidebar_state="collapsed"
 )
 
 

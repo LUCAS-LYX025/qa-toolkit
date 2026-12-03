@@ -118,7 +118,7 @@
 <details>
 <summary>静态截图：缺陷绩效分析</summary>
 
-![缺陷绩效分析](../assets/images/screenshots/08_zentao.png)
+![缺陷绩效分析](../assets/images/screenshots/08_defect_performance.png)
 
 </details>
 
@@ -455,12 +455,6 @@
 
 **看什么**：每条验收报告都带**产物指纹**（结果文本的 SHA-256 前 16 位）。几个月后回头看，能确认当时签的就是这份产物，没被替换过。
 
-<details>
-<summary>静态截图：运行记录与验收绩效</summary>
-
-![运行记录与验收](../assets/images/screenshots/20_tracking_performance.png)
-
-</details>
 
 ---
 
@@ -507,12 +501,6 @@ qa-toolkit report-viewer results.json --output report.html --attachments traces/
 
 **看什么**：每条验收报告都带**产物指纹**——结果文本的 SHA-256 前 16 位。几个月后回查，能确认当时签的就是这份产物，没被替换过。
 
-<details>
-<summary>静态截图：运行记录与验收</summary>
-
-![运行记录与验收](../assets/images/screenshots/20_tracking_performance.png)
-
-</details>
 
 ---
 

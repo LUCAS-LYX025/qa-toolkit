@@ -135,3 +135,30 @@ def test_no_animation_is_reused_across_sections():
                 raise AssertionError(f"{image} 同时出现在「{seen[image]}」和「{title}」")
             seen[image] = title
 
+
+def test_all_screenshot_links_resolve():
+    """所有 Markdown 里引用的截图都必须真实存在。
+
+    删图或改名时最容易漏改引用，这条能直接把死链拦下来。
+    """
+    missing = []
+    for md in ROOT.glob("**/*.md"):
+        if {"node_modules", ".git", "output"} & set(md.parts):
+            continue
+        text = md.read_text(encoding="utf-8", errors="ignore")
+        for match in re.finditer(r"!\[[^\]]*\]\((?:\.\./)?(assets/images/screenshots/[^)\s]+\.png)\)", text):
+            if not (ROOT / match.group(1)).exists():
+                missing.append(f"{md.relative_to(ROOT)} -> {match.group(1)}")
+    assert not missing, "引用了不存在的截图：\n" + "\n".join(sorted(set(missing)))
+
+
+def test_tool_screenshots_share_one_viewport():
+    """同一批工具截图应当同尺寸，避免文档里一高一矮。"""
+    Image = pytest.importorskip("PIL.Image")
+    shots = sorted((ROOT / "assets" / "images" / "screenshots").glob("*.png"))
+    sizes = {}
+    for path in shots:
+        sizes.setdefault(Image.open(path).size, []).append(path.name)
+    assert len(sizes) == 1, f"截图尺寸不统一：{ {k: len(v) for k, v in sizes.items()} }"
+
+
