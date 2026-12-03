@@ -354,4 +354,4 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 4. **LLM 导出做成纯转换函数**。`core/dataset_formats.py` 只做「记录列表 → 目标格式字符串」，不碰 UI 和生成逻辑，三种格式（JSONL / Alpaca / ShareGPT）都是确定性映射。
 5. **界面规则与核心白名单同源**。规则映射提成模块级 `VALID_RULE_LABELS`，下拉项走 `format_func` 翻译（此前硬编码中文，英文界面下选项不翻译）；回归锁断言 UI 暴露集合 == 核心 `_VALIDATORS`，以后核心加了规则 UI 漏了直接 CI 失败。
 
-**验证**：全量 993 passed（累计新增 49 条回归锁：功能 / 文档一致性 / 工具内嵌说明）。文档四件套（README 中英对照表 / 怎么选 / 能力表 / 已完成清单）与对标表同步补齐；中英演示文档、MANUAL、CONTRIBUTING、security 文档的数量口径一致。
+**验证**：全量 995 passed（累计新增 51 条回归锁：功能 / 文档一致性 / 工具内嵌说明）。文档四件套（README 中英对照表 / 怎么选 / 能力表 / 已完成清单）与对标表同步补齐；中英演示文档、MANUAL、CONTRIBUTING、security 文档的数量口径一致。

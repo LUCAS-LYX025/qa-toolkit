@@ -94,11 +94,14 @@ def test_dg09_generated_html_content_is_escaped():
 
     page_src = (ROOT / "src/qa_toolkit/ui/pages/data_generator_page.py").read_text(encoding="utf-8")
     snippet = page_src[page_src.index("def display_generated_results"):page_src.index("def display_structured_results")]
-    assert "html.escape(str(content))" in snippet
+    # DG-20：换行改由 _result_html 逐行 div 渲染，转义仍在每一行上做
+    assert "html.escape(line)" in page_src
+    assert "def _result_html" in page_src
+    assert "_result_html(content)" in snippet
     # 标题经 i18n 的 th() 输出：先翻译再转义，安全性不弱于直接 html.escape
     assert 'th(t("📋 生成结果 - {title}", title=title))' in snippet
     assert th("<script>alert(1)</script>") == "&lt;script&gt;alert(1)&lt;/script&gt;"
-    assert "html.escape(str(st.session_state.faker_result))" in page_src
+    assert "_result_html(st.session_state.faker_result)" in page_src
 
 
 def test_dg10_scenarios_and_boundary_fields_are_registry_driven():
