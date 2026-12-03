@@ -64,7 +64,7 @@ For UI strings, edit `src/qa_toolkit/config/locales/{zh-CN,zh-TW,en-US,ko-KR}.js
 
 ## Demo assets
 
-A short animation explains a feature faster than a paragraph, but a single full-screen screenshot usually leaves people asking "so what do I click?". When you add a tool, or change an existing flow, please include demo material and add it to [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md).
+A short animation explains a feature faster than a paragraph, but a single full-screen screenshot usually leaves people asking "so what do I click?". When you add a tool, or change an existing flow, please include demo material and add it to [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) and its [中文版](docs/SCREENSHOTS.zh-CN.md).
 
 **Every demo entry answers three questions**
 
@@ -87,7 +87,7 @@ A short animation explains a feature faster than a paragraph, but a single full-
 | --- | --- |
 | Animations | `docs/images/demo-*.webp` |
 | Static screenshots | `assets/images/screenshots/*.png` |
-| Written entries | [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md) |
+| Written entries | [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) / [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md) |
 
 **How to capture**
 

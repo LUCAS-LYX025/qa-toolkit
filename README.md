@@ -275,7 +275,7 @@ flowchart LR
 
 </details>
 
-> 每个工具实际长什么样、具体点哪里，见 [界面与功能演示](docs/SCREENSHOTS.zh-CN.md)——17 个工具逐一的「做什么 / 怎么用 / 看什么」，配 4 个操作动图和完整截图。
+> 每个工具实际长什么样、具体点哪里，见 [界面与功能演示](docs/SCREENSHOTS.zh-CN.md)——17 个工具逐一的「做什么 / 怎么用 / 看什么」，每个工具都配了操作动图和完整截图。（[English version](docs/SCREENSHOTS.md)）
 
 ## 验收工作流与人工签字
 
