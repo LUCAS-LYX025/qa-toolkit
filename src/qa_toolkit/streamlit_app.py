@@ -21,6 +21,7 @@ from qa_toolkit.ui.components.author_profile import AuthorProfile
 from qa_toolkit.ui.components.feedback_panel import FeedbackSection
 from qa_toolkit.ui.components.locale_switcher import render_locale_switcher
 from qa_toolkit.ui.components.version_panel import render_version_panel
+from qa_toolkit.ui.state import init_shared_state
 
 # 设置页面
 st.set_page_config(
@@ -222,7 +223,12 @@ RECENT_TOOLS_LIMIT = 3
 
 
 def remember_recent_tool(tool_name: str) -> None:
-    """把工具记入最近使用列表（session 级，去重，最多保留 N 个）。"""
+    """把工具记入最近使用列表（session 级，去重，最多保留 N 个）。
+
+    注：此处保留对 st.session_state 的直接读写，以维持 AST 抽取式单测
+    （test_ux_improvements）的隔离执行能力；门面 AppState.remember_tool
+    提供等价逻辑供新代码使用，两者共用 RECENT_TOOLS_KEY / RECENT_TOOLS_LIMIT。
+    """
     recent = [name for name in st.session_state.get(RECENT_TOOLS_KEY, []) if name != tool_name]
     recent.insert(0, tool_name)
     st.session_state[RECENT_TOOLS_KEY] = recent[:RECENT_TOOLS_LIMIT]
@@ -768,21 +774,11 @@ def render_client_scripts():
     components.html(combined, height=0)
 
 
-# 初始化session state
-if 'selected_tool' not in st.session_state:
-    st.session_state.selected_tool = "数据生成工具"
-if 'tool_picker_compact' not in st.session_state:
-    st.session_state.tool_picker_compact = False
-if 'hero_expanded' not in st.session_state:
-    # 默认折叠装饰 hero：高频用户直达工作区（#577）
-    st.session_state.hero_expanded = False
-if 'scroll_to_tool_workspace' not in st.session_state:
-    st.session_state.scroll_to_tool_workspace = False
-if st.session_state.selected_tool not in TOOL_CATEGORIES:
-    st.session_state.selected_tool = "数据生成工具"
-    st.session_state.tool_picker_compact = False
-if RECENT_TOOLS_KEY not in st.session_state:
-    st.session_state[RECENT_TOOLS_KEY] = []
+# 初始化 session state（#584：跨页共享 key 经 typed store 统一初始化）
+app_state = init_shared_state()
+if app_state.selected_tool not in TOOL_CATEGORIES:
+    app_state.selected_tool = "数据生成工具"
+    app_state.tool_picker_compact = False
 apply_hero_tool_query_selection()
 apply_tool_query_selection()
 # 首次进入时当前工具也记入最近使用，避免最近列表初始为空。
