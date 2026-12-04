@@ -38,8 +38,8 @@ def filter_profile_by_keyword(profile: pd.DataFrame, keyword: str) -> pd.DataFra
     return profile[profile["列名"].str.contains(keyword, case=False, na=False, regex=False)]
 
 
-def safe_csv_bytes(frame: pd.DataFrame) -> bytes:
-    """导出 CSV 时把公式注入载荷降级为普通文本。"""
+def sanitize_excel_frame(frame: pd.DataFrame) -> pd.DataFrame:
+    """#554: Excel 导出前把公式注入载荷前缀为单引号，openpyxl 才不会写成公式单元格。"""
     sanitized = frame.copy()
     for column in sanitized.columns:
         series = sanitized[column]
@@ -49,6 +49,12 @@ def safe_csv_bytes(frame: pd.DataFrame) -> bytes:
                 if isinstance(value, str) and value.startswith(EXCEL_FORMULA_PREFIXES)
                 else value
             )
+    return sanitized
+
+
+def safe_csv_bytes(frame: pd.DataFrame) -> bytes:
+    """导出 CSV 时把公式注入载荷降级为普通文本。"""
+    sanitized = sanitize_excel_frame(frame)
     return sanitized.to_csv(index=False).encode("utf-8-sig")
 
 
@@ -444,11 +450,19 @@ class BIAnalyzer:
         return float(parsed.notna().sum() / len(sample))
 
     def safe_to_datetime(self, series: pd.Series) -> pd.Series:
-        """统一处理 mixed datetime 字符串，避免推断格式时重复告警。"""
+        """统一处理 mixed datetime 字符串，避免推断格式时重复告警。
+
+        #553: 混合带时区/不带时区的时间戳解析后会出现 aware 与 naive datetime 混用，
+        后续 min/max 比较抛 TypeError；统一转 UTC 后再去掉 tzinfo，得到一致的 naive 时间。
+        """
         try:
-            return pd.to_datetime(series, errors="coerce", format="mixed")
-        except TypeError:
-            return pd.to_datetime(series, errors="coerce")
+            parsed = pd.to_datetime(series, errors="coerce", format="mixed", utc=True)
+        except (TypeError, ValueError):
+            parsed = pd.to_datetime(series, errors="coerce", utc=True)
+        try:
+            return parsed.dt.tz_localize(None)
+        except (AttributeError, TypeError):
+            return parsed
 
     def detect_json_columns(self, df: pd.DataFrame, threshold: float = 0.6) -> List[str]:
         columns: List[str] = []
@@ -699,8 +713,17 @@ class BIAnalyzer:
             raw_results = df[result_column]
             valid_mask = raw_results.notna() & (raw_results.astype(str).str.strip() != "")
             result_series = raw_results[valid_mask].astype(str).str.strip().str.lower()
-            pass_mask = result_series.str.contains("通过|pass|passed|success|成功", regex=True, na=False)
+            # #552: "未通过/不通过/未成功"含"通过/成功"子串，若先判通过会误判为通过，
+            # 导致通过率虚高。先识别否定语义并从通过判定中排除。
             fail_mask = result_series.str.contains("失败|fail|failed|error|阻塞|blocked", regex=True, na=False)
+            negative_mask = (
+                result_series.str.contains("未通过|不通过|没通过|未成功|不成功|未pass|not pass", regex=True, na=False)
+                | fail_mask
+            )
+            pass_mask = (
+                result_series.str.contains("通过|pass|passed|success|成功", regex=True, na=False)
+                & ~negative_mask
+            )
             pass_count = int(pass_mask.sum())
             fail_count = int(fail_mask.sum())
             total_count = max(len(result_series), 1)
@@ -1789,21 +1812,21 @@ class BIAnalyzer:
             if report_type == "Excel":
                 output = io.BytesIO()
                 with pd.ExcelWriter(output, engine="openpyxl") as writer:
-                    source_df.to_excel(writer, sheet_name="原始数据", index=False)
-                    source_context["column_profile"].to_excel(writer, sheet_name="字段画像", index=False)
+                    sanitize_excel_frame(source_df).to_excel(writer, sheet_name="原始数据", index=False)
+                    sanitize_excel_frame(source_context["column_profile"]).to_excel(writer, sheet_name="字段画像", index=False)
                     quality_issues = source_context["quality_report"]["issues"]
                     if not quality_issues.empty:
-                        quality_issues.to_excel(writer, sheet_name="质量问题", index=False)
+                        sanitize_excel_frame(quality_issues).to_excel(writer, sheet_name="质量问题", index=False)
                     numeric_columns = source_context["numeric_columns"]
                     if numeric_columns:
-                        source_df[numeric_columns].describe().to_excel(writer, sheet_name="统计信息")
+                        sanitize_excel_frame(source_df[numeric_columns].describe()).to_excel(writer, sheet_name="统计信息")
                         if len(numeric_columns) >= 2:
-                            source_df[numeric_columns].corr().to_excel(writer, sheet_name="相关性分析")
+                            sanitize_excel_frame(source_df[numeric_columns].corr()).to_excel(writer, sheet_name="相关性分析")
                     if insights["cards"]:
-                        pd.DataFrame(insights["cards"]).to_excel(writer, sheet_name="场景洞察", index=False)
+                        sanitize_excel_frame(pd.DataFrame(insights["cards"])).to_excel(writer, sheet_name="场景洞察", index=False)
                     if insights["tables"]:
                         for index, table in enumerate(insights["tables"][:2], start=1):
-                            table["data"].to_excel(
+                            sanitize_excel_frame(table["data"]).to_excel(
                                 writer,
                                 sheet_name=f"洞察明细{index}",
                                 index=False,
