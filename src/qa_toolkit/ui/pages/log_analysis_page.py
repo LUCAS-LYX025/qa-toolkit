@@ -9,6 +9,7 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from qa_toolkit.core.api_automation_registry import sanitize_export_rows
 from qa_toolkit.core.i18n import t
 from qa_toolkit.support.documentation import show_doc
 from qa_toolkit.ui.components.status_feedback import (
@@ -644,7 +645,9 @@ def _render_filter_tab(source_lines: List[str]):
 
     if filtered_df is not None:
         st.dataframe(filtered_df.head(500), use_container_width=True, height=360)
-        export_data = filtered_df.to_csv(index=False)
+        # #551: 结构化日志单元格经统一清洗，防止日志内容在 Excel 中形成公式注入。
+        cleaned_records = sanitize_export_rows(filtered_df.to_dict("records"))
+        export_data = pd.DataFrame(cleaned_records).to_csv(index=False)
         export_mime = "text/csv"
         export_name = "filtered_logs.csv"
     else:
