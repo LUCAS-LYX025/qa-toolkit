@@ -2004,7 +2004,7 @@
         "image_processor": {
             "title": "🖼️ Image Toolkit",
             "usage": "### Image Toolkit\n\n**Modules**\n- Format conversion and quality compression: JPG, PNG, GIF, BMP, WEBP.\n- Target file size: compress to an exact KB/MB value, useful for upload boundary tests.\n- Resize: custom pixels, percentage or presets.\n- Flip, rotate, crop and text watermark (Chinese supported).\n\n**How to use**\n1. Upload one or more images.\n2. Pick the operation and parameters.\n3. Preview the result.\n4. Download single files or a ZIP package.",
-            "notes": "### Notes\n\n- JPG has no alpha channel; transparent areas become white.\n- GIF animation may be lost after conversion.\n- Upscaling can blur or pixelate an image.\n- Quality 85-100 suits photos, 70-85 suits web images, 50-70 suits thumbnails."
+            "notes": "### Notes\n\n- JPG has no alpha channel; transparent areas become white.\n- GIF animation may be lost after conversion.\n- Upscaling can blur or pixelate an image.\n- Quality 85-100 suits photos, 70-85 suits web images, 50-70 suits thumbnails.\n- The interactive cropper is disabled by default (issue #598): it can inflate the page height on some Cloud runtimes. Numeric adjust is the default; the drag-to-crop component loads only if you pick it explicitly — switch back if the page grows abnormally."
         },
         "crypto_tools": {
             "title": "🔐 Crypto Toolkit",

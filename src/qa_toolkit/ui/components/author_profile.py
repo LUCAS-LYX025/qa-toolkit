@@ -1375,14 +1375,37 @@ class AuthorProfile:
                 (function() {{
                     var scheduled = false;
 
+                    // issue #598：不要用 documentElement/body 的 scrollHeight —— 把 iframe
+                    // 自身高度设大后，它们会跟着变大，ResizeObserver 再触发，形成
+                    // 「+8px → 变高 → 再 +8px」的正反馈，高度能涨到几万像素，把功能按钮
+                    // 顶出视口。改为只量内容根容器 .author-deck 的高度，并设硬上限。
+                    var MAX_FRAME_HEIGHT = 1200;
+                    var lastHeight = 0;
+
                     function updateFrameHeight() {{
                         scheduled = false;
-                        var bodyHeight = document.body ? document.body.scrollHeight : 0;
-                        var docHeight = document.documentElement ? document.documentElement.scrollHeight : 0;
-                        var nextHeight = Math.max(bodyHeight, docHeight) + 8;
-                        if (!nextHeight) {{
+                        var deck = document.querySelector(".author-deck");
+                        // 取正常文档流里最后一个区块（.cards）的底部作为内容高度。
+                        // 不要用 deck.getBoundingClientRect()：绝对定位的 .curtain
+                        // 动画层（top/bottom:-8%）会把它虚撑到 2500px+（issue #598）。
+                        var contentHeight = 0;
+                        if (deck) {{
+                            var cards = deck.querySelector(".cards");
+                            if (cards) {{
+                                contentHeight = Math.ceil(cards.offsetTop + cards.offsetHeight);
+                            }} else {{
+                                contentHeight = Math.ceil(deck.offsetHeight);
+                            }}
+                        }}
+                        if (!contentHeight || !isFinite(contentHeight)) {{
                             return;
                         }}
+                        // 只取内容高度并 clamp；避免 scrollHeight 受 iframe 自身高度影响。
+                        var nextHeight = Math.min(MAX_FRAME_HEIGHT, contentHeight + 16);
+                        if (nextHeight === lastHeight) {{
+                            return;
+                        }}
+                        lastHeight = nextHeight;
 
                         if (window.frameElement) {{
                             window.frameElement.style.height = nextHeight + "px";
@@ -1426,9 +1449,11 @@ class AuthorProfile:
 
                     if (window.ResizeObserver) {{
                         var resizeObserver = new ResizeObserver(scheduleHeightUpdate);
-                        resizeObserver.observe(document.documentElement);
-                        if (document.body) {{
-                            resizeObserver.observe(document.body);
+                        // 只观察内容根容器，不观察 documentElement / body：
+                        // 后者会随 iframe 自身高度变化而触发，形成正反馈（issue #598）。
+                        var deckRoot = document.querySelector(".author-deck");
+                        if (deckRoot) {{
+                            resizeObserver.observe(deckRoot);
                         }}
                     }}
 

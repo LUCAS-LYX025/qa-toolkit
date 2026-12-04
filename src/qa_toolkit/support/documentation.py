@@ -1232,12 +1232,14 @@ class ToolDocumentationManager:
         """获取可用的工具列表"""
         return list(self.tool_docs.keys())
 
-    def display_tool_documentation(self, tool_name):
+    def display_tool_documentation(self, tool_name, *, usage_expanded=True):
         """
         显示指定工具的文档
 
         Args:
             tool_name (str): 工具名称
+            usage_expanded (bool): 使用说明是否默认展开。功能区较长时传 False，
+                避免说明把操作按钮顶出首屏（详见 issue #598）。
         """
         if tool_name not in self.tool_docs:
             st.warning(t("未找到工具 '{name}' 的文档", name=tool_name))
@@ -1253,7 +1255,7 @@ class ToolDocumentationManager:
                     unsafe_allow_html=True)
 
         # 显示使用说明
-        with st.expander(t("📋 使用说明"), expanded=True):
+        with st.expander(t("📋 使用说明"), expanded=usage_expanded):
             st.markdown(tool_info["usage"])
 
         # 显示注意事项
@@ -1370,9 +1372,12 @@ _doc_manager = ToolDocumentationManager()
 
 
 # 模块级便捷函数
-def show_doc(tool_name):
-    """显示工具文档 - 主要调用接口"""
-    _doc_manager.display_tool_documentation(tool_name)
+def show_doc(tool_name, *, usage_expanded=True):
+    """显示工具文档 - 主要调用接口
+
+    usage_expanded=False 用于功能区较长的页面，避免说明把操作按钮顶出首屏。
+    """
+    _doc_manager.display_tool_documentation(tool_name, usage_expanded=usage_expanded)
 
 
 def show_general_guidelines():

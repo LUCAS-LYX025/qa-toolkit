@@ -144,6 +144,25 @@ class TestTrackingPerformanceDocs:
                 assert needle in text, f"{locale} 缺陷绩效说明缺「{needle}」"
 
 
+class TestImageProcessorDocs:
+    def test_source_and_all_locales_mention_numeric_adjust_default(self):
+        """issue #598：交互裁剪默认关闭，源文与四语都必须写清数值微调是默认方式。"""
+        needles = {
+            "source": "数值微调",
+            "zh-CN": "数值微调",
+            "en-US": "Numeric adjust",
+            "zh-TW": "數值微調",
+            "ko-KR": "수치 조정",
+        }
+        for label, doc in [("source", _source_docs()["image_processor"])] + [
+            (loc, _locale_docs(loc)["image_processor"]) for loc in LOCALES
+        ]:
+            text = _text(doc)
+            assert needles[label].lower() in text.lower(), (
+                f"{label} 图片工具说明缺「{needles[label]}」（issue #598 默认数值微调）"
+            )
+
+
 class TestRegexDocs:
     def test_no_stale_three_module_claim(self):
         assert "三大功能模块" not in _text(_source_docs()["regex_tester"])

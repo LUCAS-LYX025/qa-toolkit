@@ -787,10 +787,15 @@ def _render_crop_tab(
     preserve_metadata: bool,
 ) -> None:
     crop_method = st.radio("裁剪方式", ["自由裁剪", "按比例裁剪"], horizontal=True, key="image_tool_crop_method")
-    crop_interaction_options = ["拖拽裁剪框", "数值微调"] if INTERACTIVE_CROP_AVAILABLE else ["数值微调"]
+    # 数值微调优先：交互裁剪组件（streamlit-cropper）在部分 Streamlit Cloud 环境下
+    # iframe 高度会失控膨胀（issue #598），把功能区按钮顶出视口，表现为"点了没反应"。
+    # 默认走零依赖的数值微调，只有用户主动选择"拖拽裁剪框"时才加载该组件。
+    crop_interaction_options = ["数值微调", "拖拽裁剪框"] if INTERACTIVE_CROP_AVAILABLE else ["数值微调"]
     crop_interaction = st.radio("裁剪交互", crop_interaction_options, horizontal=True, key="image_tool_crop_interaction")
     if not INTERACTIVE_CROP_AVAILABLE:
         st.caption("当前环境未安装交互裁剪组件，已自动回退为数值微调模式。")
+    elif crop_interaction == "拖拽裁剪框":
+        st.caption("拖拽裁剪依赖交互组件，若页面被撑高或按钮错位，请切回「数值微调」。")
 
     aspect_ratio_tuple = None
     if crop_method == "按比例裁剪":
@@ -981,7 +986,8 @@ def _render_watermark_tab(
 
 
 def render_image_processor_page() -> None:
-    show_doc("image_processor")
+    # 8 个 tab 的功能区较长，使用说明默认收起，避免操作按钮被顶出首屏（issue #598）。
+    show_doc("image_processor", usage_expanded=False)
     render_tool_page_hero(
         "🖼️",
         "图片处理工具",
