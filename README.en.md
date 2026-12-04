@@ -601,6 +601,8 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 | ✅ Shipped | MantisBT inspired: layered settings (built-in defaults + user override) with upgrade backup |
 | ✅ Shipped | TypeScript interactive report viewer (offline single file), `report-viewer` command, architecture review and language trade-offs |
 | ✅ Shipped | Layered dependencies (13 unused packages removed), `pyproject.toml` + `qa-toolkit` command, CI pytest suite, CodeQL dual-language matrix |
+| ✅ Shipped | Six UI engineering fixes: three-tier responsive breakpoints, focus ring and skip link, `html lang` synced to UI language, core-only decoupled Zentao adapters, honest feedback copy, version panel with single source of truth |
+| ✅ Shipped | Three core refactors: generated-script runtime extracted to a real module, typed store facade for cross-page `session_state`, cancellable/streaming subprocess handle |
 | In progress | Browser regression coverage for more tool pages |
 | Planned | More languages and tools (requests welcome in Issues) |
 

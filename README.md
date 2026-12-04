@@ -601,6 +601,8 @@ flowchart TB
 | ✅ 已完成 | 对标 MantisBT：分层配置（内置默认 + 用户覆盖）、写入前备份 |
 | ✅ 已完成 | TypeScript 交互式报告查看器（单文件离线）、`report-viewer` 子命令、架构审视与语言选型判断 |
 | ✅ 已完成 | 依赖分层（删 13 个零引用包）、`pyproject.toml` + `qa-toolkit` 命令、CI 全量 pytest、CodeQL 双语言矩阵 |
+| ✅ 已完成 | UI 工程判断 6 项改进：响应式三级断点、无障碍焦点环与 skip link、`html lang` 随语言同步、禅道适配器 core-only 解耦、反馈文案诚实化、版本面板与单一版本来源 |
+| ✅ 已完成 | 内核整理三项：生成脚本运行时外置为真实模块、跨页 `session_state` typed store 门面、可取消/流式的子进程执行句柄 |
 | 进行中 | 更多工具页的浏览器回归覆盖 |
 | 计划中 | 更多语言与工具（欢迎在 Issues 提需求） |
 
