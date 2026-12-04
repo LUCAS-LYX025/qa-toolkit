@@ -129,3 +129,37 @@ def test_build_scenario_insights_for_development_logs():
     assert card_map["错误率"] == "50.0%"
     assert "状态码分布" in table_titles
     assert "慢接口 / 服务 Top 10" in table_titles
+
+
+def test_pass_rate_excludes_negative_phrases():
+    """#552: 未通过/不通过/失败不得计入通过。"""
+    from qa_toolkit.tools.bi_analysis import BIAnalyzer
+
+    analyzer = BIAnalyzer()
+    df = pd.DataFrame({"执行结果": ["通过", "未通过", "不通过", "通过", "失败", ""]})
+    ctx = analyzer.build_analysis_context(df)
+    report = analyzer.build_scenario_insights(df, ctx)
+    cards = {c["label"]: c for c in report["cards"]}
+    # 5 条有效：2 通过、3 未通过/失败 → 40%
+    assert cards["通过率"]["value"] == "40.0%"
+
+
+def test_safe_to_datetime_handles_mixed_timezones():
+    """#553: 混合时区时间戳统一为 naive，避免 min/max TypeError。"""
+    from qa_toolkit.tools.bi_analysis import BIAnalyzer
+
+    analyzer = BIAnalyzer()
+    series = pd.Series([
+        "2026-01-05T09:00:00+08:00", "2026-01-05 10:00:00", "2026-01-05T11:00:00Z",
+    ])
+    parsed = analyzer.safe_to_datetime(series)
+    assert min(parsed) < max(parsed)  # 不再抛 TypeError
+    assert all(getattr(v, "tzinfo", None) is None for v in parsed)
+
+
+def test_sanitize_excel_frame_neutralizes_formulas():
+    """#554: Excel 导出前公式前缀加单引号。"""
+    from qa_toolkit.tools.bi_analysis import sanitize_excel_frame
+
+    cleaned = sanitize_excel_frame(pd.DataFrame({"a": ["=1+1", "@SUM(A1)", "normal"]}))
+    assert cleaned["a"].tolist() == ["'=1+1", "'@SUM(A1)", "normal"]
