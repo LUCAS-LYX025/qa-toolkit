@@ -440,15 +440,8 @@ def analyze_text(
             if spec.predicate(char):
                 class_counts[spec.name] += 1
                 break
-    chinese_chars = class_counts.get("cjk_chars", 0)
-    latin_letters = class_counts.get("latin_letters", 0)
-    digits = class_counts.get("digits", 0)
-    punctuation = class_counts.get("punctuation", 0)
     spaces = class_counts.get("spaces", 0)
-    tabs = class_counts.get("tabs", 0)
-    newlines = class_counts.get("newlines", 0)
     invisible_count = class_counts.get("invisible", 0)
-    emoji_count = class_counts.get("emoji", 0)
     whitespace_chars = sum(1 for char in normalized_text if char.isspace())
     blank_lines = sum(1 for line in lines if not line.strip())
     lines_with_leading_spaces = sum(1 for line in lines if line.startswith((" ", "\t")) and line.strip())

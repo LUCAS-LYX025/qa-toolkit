@@ -141,7 +141,7 @@ def _normalize_rules(raw: Any) -> List[Dict[str, Any]]:
                 except json.JSONDecodeError as exc:
                     raise script_sandbox.ScriptValidationError(
                         f"第 {index} 条 Schema 断言不是合法 JSON: {str(exc)[:80]}"
-                    )
+                    ) from exc
             if not isinstance(raw_schema, dict) or not raw_schema:
                 raise script_sandbox.ScriptValidationError(
                     f"第 {index} 条 Schema 断言必须是非空 JSON 对象"
@@ -173,7 +173,7 @@ def _normalize_rules(raw: Any) -> List[Dict[str, Any]]:
                 except json.JSONDecodeError as exc:
                     raise script_sandbox.ScriptValidationError(
                         f"第 {index} 条快照断言不是合法 JSON: {str(exc)[:80]}"
-                    )
+                    ) from exc
             if not isinstance(raw_snapshot, (dict, list)) or not raw_snapshot:
                 raise script_sandbox.ScriptValidationError(
                     f"第 {index} 条快照断言必须是非空 JSON 对象或数组"
@@ -356,7 +356,7 @@ def compile_assertion_rules(
             except (TypeError, ValueError):
                 raise script_sandbox.ScriptValidationError(
                     f"响应时间断言的期望值必须是毫秒数值，实际: {str(expected)[:40]}"
-                )
+                ) from None
             line = f"expect response_time {operator} {round(number / 1000.0, 6)}"
         elif operator in ("==", "!=") and source in ("header", "variable", "status"):
             # 字符串来源按字符串字面量比较；status 的用户偶尔会填 "200"，统一转数值。
@@ -366,7 +366,7 @@ def compile_assertion_rules(
                 except (TypeError, ValueError):
                     raise script_sandbox.ScriptValidationError(
                         f"状态码断言的期望值必须是整数，实际: {str(expected)[:40]}"
-                    )
+                    ) from None
                 line = f"expect status {operator} {number}"
             else:
                 line = f"expect str({left}) {operator} {_literal(expected)}"
@@ -387,7 +387,7 @@ def compile_assertion_rules(
             except (TypeError, ValueError):
                 raise script_sandbox.ScriptValidationError(
                     f"断言 {source} {operator} 的期望值必须是数值，实际: {str(expected)[:40]}"
-                )
+                ) from None
             line = f"expect {left} {operator} {number}"
 
         description = item.get("description")
