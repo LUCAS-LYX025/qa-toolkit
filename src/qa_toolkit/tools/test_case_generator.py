@@ -18,6 +18,8 @@ from qa_toolkit.config import prompt_registry
 
 PROMPT_NAMESPACE = "test_case_generation"
 
+# #545: 需求文本长度上限，防止超大输入原样进入 prompt 造成不可控的 token 开销/超时。
+MAX_REQUIREMENT_CHARS = 50_000
 MAX_TARGET_CASE_COUNT = 60
 REQUEST_TIMEOUT_SECONDS = 60
 OCR_TIMEOUT_SECONDS = 120
@@ -200,6 +202,14 @@ class TestCaseGenerator:
         Returns:
             List[Dict]: 测试用例列表
         """
+        # #545: 入口即校验需求长度，超限快速失败并给出当前长度/上限。
+        requirement_length = len(str(requirement or ""))
+        if requirement_length > MAX_REQUIREMENT_CHARS:
+            raise ValueError(
+                f"需求文本过长（{requirement_length} 字符），上限 {MAX_REQUIREMENT_CHARS} 字符；"
+                "请拆分需求后分批生成。"
+            )
+
         if platform not in self.supported_platforms:
             raise ValueError(f"不支持的平台: {platform}，支持的平台: {list(self.supported_platforms.keys())}")
 
