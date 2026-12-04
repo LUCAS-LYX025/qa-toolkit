@@ -634,22 +634,9 @@ flowchart TB
 
 ### 贡献者
 
-感谢所有为 QA Toolkit 提交过代码的人。完整贡献记录见 [GitHub Contributors](https://github.com/LUCAS-LYX025/qa-toolkit/graphs/contributors)；下方头像由 [contrib.rocks](https://contrib.rocks) 动态生成，会自动过滤 Bot 类型账号。
-
 <a href="https://github.com/LUCAS-LYX025/qa-toolkit/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=LUCAS-LYX025/qa-toolkit" alt="Contributors" />
 </a>
-
-按 GitHub 官方贡献者名单（截至 2026-12）：
-
-| 贡献者 | 说明 |
-| --- | --- |
-| [LUCAS-LYX025](https://github.com/LUCAS-LYX025) | 项目维护者，核心功能与大部分工具页 |
-| [cloudgpuapp](https://github.com/cloudgpuapp) | 代码与配置贡献 |
-| [keepalive-bot](https://github.com/keepalive-bot) | 仓库保活自动化 |
-| `dependabot[bot]` | 依赖自动更新（Bot 账号，不显示在头像图中） |
-
-> 说明：GitHub 按提交邮箱关联账号统计贡献。本地历史中的 `lucas`、`lei`、`leiyuxing` 等多个提交身份均归属同一维护者账号；未关联 GitHub 账号的提交（如 `QA Bot`）不会出现在官方贡献者名单里。
 
 ## 安全
 
