@@ -254,3 +254,49 @@ def test_summarize_range_counts_calendar_days():
     result = rules.summarize_range([], date(2026, 1, 5), date(2026, 1, 11))
     assert result == {"natural_days": 7, "workdays": 5, "weekend_days": 2, "holiday_days": 0}
     assert rules.summarize_range([], None, None)["natural_days"] == 0
+
+
+def test_iso_timezone_timestamps_are_parsed_and_filtered():
+    """#546: HTTP 适配器返回的带时区 ISO 时间戳应可解析，日期过滤不再 AttributeError。"""
+    from datetime import date
+
+    item = _item(id="ISO1", opened_at="2026-01-05T09:00:00+08:00",
+                 resolved_at="2026-01-05T11:00:00+08:00")
+    # 日期过滤使用字符串 opened_at，不应崩溃
+    rows, _, warnings = rules.compute_performance(
+        [item], attribution_key="dev",
+        query=QuerySpec(start_date=date(2026, 1, 1), end_date=date(2026, 1, 31)))
+    assert len(rows) == 1
+
+
+def test_role_filter_matches_person_role_key():
+    """#548: 页面下发角色 value（role_key）时应能命中该角色成员。"""
+    person = Person(id="p1", display_name="张三", account="zhangsan",
+                    role_key="developers", role_label="开发工程师")
+    rows, _, _ = rules.compute_performance(
+        [_item(assignee="zhangsan", resolver="zhangsan")],
+        attribution_key="dev", people=[person],
+        query=QuerySpec(roles=("developers",)))
+    assert len(rows) == 1, "按 role_key 过滤应保留该成员"
+    empty = rules.compute_performance(
+        [_item(assignee="zhangsan", resolver="zhangsan")],
+        attribution_key="dev", people=[person],
+        query=QuerySpec(roles=("qa_team",)))[0]
+    assert empty == []
+
+
+def test_timeout_share_uses_grand_total_denominator():
+    """#547: 超时占比分母为全员超时合计，多人时各人占比应不同且和为100。"""
+    # 两人：甲 2 条超时，乙 1 条超时 -> 甲 66.7% / 乙 33.3%
+    items = [
+        _item(id="A1", assignee="甲", resolver="甲", severity=1),
+        _item(id="A2", assignee="甲", resolver="甲", severity=1),
+        _item(id="B1", assignee="乙", resolver="乙", severity=1),
+    ]
+    spec = QuerySpec(sla={"high_normal": 1, "normal": 200})
+    share_rows, _, _ = rules.compute_performance(
+        items, attribution_key="dev", performance_key="timeout_share", query=spec)
+    rates = {r.person.display_name: r.timeout_rate for r in share_rows}
+    assert set(rates) == {"甲", "乙"}
+    assert rates["甲"] == pytest.approx(66.67, abs=0.01)
+    assert rates["乙"] == pytest.approx(33.33, abs=0.01)
