@@ -52,6 +52,8 @@ def test_roadmap_records_this_round(readme):
             "演示动图", "仓库 SEO", "容器多阶段构建", "回归锁语义修复",
             "对标 Keploy", "对标 gotests", "对标 qodo-cover",
             "对标 DevPulse", "对标 coverity_metrics", "对标 MantisBT",
+            "UI 工程判断 6 项改进", "响应式三级断点", "反馈文案诚实化", "版本面板",
+            "内核整理三项", "typed store", "执行句柄",
         )
     else:
         needles = (
@@ -59,6 +61,8 @@ def test_roadmap_records_this_round(readme):
             "Demo animations", "Repository SEO", "multi-stage containers", "lock semantics fixed",
             "Keploy inspired", "gotests inspired", "qodo-cover inspired",
             "DevPulse inspired", "coverity_metrics inspired", "MantisBT inspired",
+            "Six UI engineering fixes", "responsive breakpoints", "skip link", "honest feedback copy", "version panel",
+            "Three core refactors", "typed store", "streaming subprocess",
         )
     for needle in needles:
         assert needle in roadmap, f"{readme} 路线图缺「{needle}」"
