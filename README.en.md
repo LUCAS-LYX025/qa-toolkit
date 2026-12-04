@@ -425,29 +425,61 @@ The 5 most recently added comparison projects:
 <details>
 <summary>Show the full comparison table (20 projects) and how to choose</summary>
 
-**Full comparison table**
+**Full comparison table** (grouped by category, 20 projects)
+
+> API debugging & traffic
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
 | --- | --- | --- | --- | --- |
 | [Hoppscotch](https://github.com/hoppscotch/hoppscotch) / Postman | API debugging client | Low | Everyday API calls and integration | Collection management, multi-language snippets and pre/post scripts inspired our API automation |
-| [MeterSphere](https://github.com/metersphere/metersphere) | Team-level continuous testing platform (case library / reviews / test plans / defects) | High (deploy + middleware) | Platform-based team management | Assertion selectors, pass-rate thresholds and the "re-verify after change" state design were adopted in sign-off |
-| [ai_test_agent](https://github.com/ywq2019/ai_test_agent) | AI test case generation | Mid | Drafting test cases | Prompt configuration and the requirement-to-case traceability matrix were adopted in AI test design |
-| [Allure Report](https://github.com/allure-framework/allure2) | Multi-language test report engine | Mid (adapters required) | Test result insight and reporting | Failure categories, failed/broken attribution, history trends and regression/flaky marks, link templates were adopted in reports and sign-off |
 | [Bruno](https://github.com/usebruno/bruno) | Open-source API client (Postman alternative) | Low-Mid | Everyday API calls, Git-based collection collaboration | "Collections as plain-text folders", JSON Schema contract assertions, CSV data-driven runs and the CLI approach were adopted in API automation |
+| [Keploy](https://github.com/keploy/keploy) | Real-traffic record/replay and dependency mocking platform | High (eBPF or host hooks) | Zero-instrumentation capture of real API traffic | Noise-field normalization and strict scoping informed HAR replay (no traffic capture, no hosted mocks) |
+
+> Test platforms & defect management
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [MeterSphere](https://github.com/metersphere/metersphere) | Team-level continuous testing platform (case library / reviews / test plans / defects) | High (deploy + middleware) | Platform-based team management | Assertion selectors, pass-rate thresholds and the "re-verify after change" state design were adopted in sign-off |
 | [Cometa](https://github.com/cometa-rocks/cometa) | Enterprise test platform (BDD + multi-engine + AI) | High (Docker/K8s) | Team-scale Web/API/mobile automation | jq-style unified queries, step-level controls, random data into variables, and response snapshot regression were adopted (platform shell excluded) |
+| [MantisBT](https://github.com/mantisbt/mantisbt) | Classic bug tracker (PHP + DB) | High (deploy + database) | Team-wide defect lifecycle management | Defaults/user override split and upgrade-backup discipline informed layered settings (no bug tracker, no database) |
+
+> Test design & case generation
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [ai_test_agent](https://github.com/ywq2019/ai_test_agent) | AI test case generation | Mid | Drafting test cases | Prompt configuration and the requirement-to-case traceability matrix were adopted in AI test design |
+| [gotests](https://github.com/cweill/gotests) | Go table-driven test generator | Low (`go install`) | Generating Go test scaffolding in bulk | Template parameter injection, external templates and golden tests informed the case generator (no Go code emitted) |
+| [qodo-cover](https://github.com/qodo-ai/qodo-cover) | Coverage-driven AI unit-test generation (unmaintained) | Mid (LLM + coverage tooling) | Closing unit-test coverage gaps | The generate → validate → log loop and failure feedback informed this project (no AGPL code, no live model calls in CI) |
+
+> Reporting & engineering metrics
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [Allure Report](https://github.com/allure-framework/allure2) | Multi-language test report engine | Mid (adapters required) | Test result insight and reporting | Failure categories, failed/broken attribution, history trends and regression/flaky marks, link templates were adopted in reports and sign-off |
+| [DevPulse](https://github.com/scalefirstai/DevPulse) | Outcome-based engineering health metrics (KPIs + health score) | High (GitHub / Jira / PagerDuty hooks) | Continuous team delivery health monitoring | Outcome KPIs + 0–100 health score + four bands + cross-period shift guardrails informed defect performance (no DORA collectors, no always-on server) |
+| [coverity_metrics](https://github.com/lejouni/coverity_metrics) | Coverity static-analysis metrics export (offline HTML / ZIP) | Mid (needs a Coverity DB) | Offline reports and trends for large static scans | Portable ZIP reverse-render, anonymized stable mapping and large-table cap informed the report chain (no Coverity integration, no Plotly) |
+
+> E2E automation frameworks
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
 | [Playwright](https://github.com/microsoft/playwright) | Cross-browser E2E test framework | Mid (Node + browser binaries) | Web UI automation and E2E suites | Polling assertions, execution traces, tag filtering, environment matrix, HAR replay and self-contained reports were adopted (no browser engine) |
 | [Cypress](https://github.com/cypress-io/cypress) | Browser E2E framework (command queue + time travel) | Mid (Node + browser) | Stable, diagnosable Web E2E | Per-case state isolation, declarative retryable assertions, request-level assertions, response fixtures/stubs, auth revalidation, fix-hint links and attachment retention were adopted (no browser driver, Time Travel UI, component testing or cloud service) |
+
+> Data & synthetic data
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
 | [SDV](https://github.com/sdv-dev/SDV) | Tabular synthetic data (statistical models) | High (ML deps + training) | Large high-fidelity tabular datasets | The "generate → evaluate" loop and field-metadata idea were adopted in the quality check and field templates; ML synthesis itself is out of scope |
 | [Faker](https://github.com/fzaninotto/Faker) | Fake-data generation library | Low (pip) | Generating fake data inside code | `unique()` / `optional()` / `valid()` modifiers were adopted as the three data modifiers (declarative allowlist, regex length-capped against ReDoS) |
 | [audiocraft](https://github.com/facebookresearch/audiocraft) | Audio generation models (MusicGen, etc.) | High (GPU + weights) | Audio / music generation | One-doc-per-model, install pitfalls up front, and split code/weight licensing informed our docs (audio generation is out of scope) |
 | [distilabel](https://github.com/argilla-io/distilabel) | Synthetic data + AI feedback pipelines | Mid (LLM providers needed) | Preference datasets, LLM eval sets | LLM eval export formats (Alpaca / ShareGPT / JSONL) and the use-case wall were adopted; the LLM pipeline itself is out of scope |
 | [easy-dataset](https://github.com/ConardLi/easy-dataset) | LLM dataset annotation tool | Low-Mid (desktop/NPM/Docker) | Dataset curation and labeling | Badge wall / News / demo video slots and scenario-grouped feature tables were adopted in the README (desktop packaging is out of scope) |
-| [Keploy](https://github.com/keploy/keploy) | Real-traffic record/replay and dependency mocking platform | High (eBPF or host hooks) | Zero-instrumentation capture of real API traffic | Noise-field normalization and strict scoping informed HAR replay (no traffic capture, no hosted mocks) |
-| [gotests](https://github.com/cweill/gotests) | Go table-driven test generator | Low (`go install`) | Generating Go test scaffolding in bulk | Template parameter injection, external templates and golden tests informed the case generator (no Go code emitted) |
-| [qodo-cover](https://github.com/qodo-ai/qodo-cover) | Coverage-driven AI unit-test generation (unmaintained) | Mid (LLM + coverage tooling) | Closing unit-test coverage gaps | The generate → validate → log loop and failure feedback informed this project (no AGPL code, no live model calls in CI) |
-| [DevPulse](https://github.com/scalefirstai/DevPulse) | Outcome-based engineering health metrics (KPIs + health score) | High (GitHub / Jira / PagerDuty hooks) | Continuous team delivery health monitoring | Outcome KPIs + 0–100 health score + four bands + cross-period shift guardrails informed defect performance (no DORA collectors, no always-on server) |
-| [coverity_metrics](https://github.com/lejouni/coverity_metrics) | Coverity static-analysis metrics export (offline HTML / ZIP) | Mid (needs a Coverity DB) | Offline reports and trends for large static scans | Portable ZIP reverse-render, anonymized stable mapping and large-table cap informed the report chain (no Coverity integration, no Plotly) |
-| [MantisBT](https://github.com/mantisbt/mantisbt) | Classic bug tracker (PHP + DB) | High (deploy + database) | Team-wide defect lifecycle management | Defaults/user override split and upgrade-backup discipline informed layered settings (no bug tracker, no database) |
+
+> This tool
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
 | **QA Toolkit** | Local toolbox for test engineers | Low (pip / Docker) | Producing complete deliverables for individuals or small teams | — |
 
 **How to choose:**
@@ -588,7 +620,7 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 
 ## Roadmap
 
-Listed newest version first; the 5 most recent versions are expanded by default, older ones are collapsed below. Each version shows its release date.
+Listed newest version first; the 3 most recent versions are expanded by default, older ones are collapsed below. Each version shows its release date.
 
 ### In development (not yet released)
 
@@ -613,6 +645,9 @@ Listed newest version first; the 5 most recent versions are expanded by default,
 | ✅ Shipped | gotests inspired: case-generation template parameters (JSON constraints) with prompt placeholders and regression locks |
 | ✅ Shipped | qodo-cover inspired: generation quality check (duplicates / missing fields / distribution / score) plus failed-attempt JSON trail |
 
+<details>
+<summary>Show earlier versions (v1.5.2 → v1.0.0, 8 total)</summary>
+
 ### v1.5.2 · 2026-12-03
 
 | Status | Item |
@@ -627,9 +662,6 @@ Listed newest version first; the 5 most recent versions are expanded by default,
 | Status | Item |
 | --- | --- |
 | ✅ Shipped | Demo animations for every tool (20) + bilingual demo docs + sidebar collapsed by default |
-
-<details>
-<summary>Show earlier versions (v1.5.0 → v1.0.0, 6 total)</summary>
 
 ### v1.5.0 · 2026-12-02
 

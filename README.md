@@ -425,29 +425,61 @@ register_workflow(WorkflowSpec(
 <details>
 <summary>展开查看完整对照表（20 个项目）与选择指南</summary>
 
-**完整对照表**
+**完整对照表**（按类别分组，共 20 个项目）
+
+> 接口调试与流量
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
 | --- | --- | --- | --- | --- |
 | [Hoppscotch](https://github.com/hoppscotch/hoppscotch) / Postman | 接口调试客户端 | 低 | 日常调接口、联调 | 集合管理、多语言 snippet、前后置脚本的思路被吸收进接口自动化 |
-| [MeterSphere](https://github.com/metersphere/metersphere) | 团队级持续测试平台（用例库 / 评审 / 测试计划 / 缺陷） | 高（需部署 + 中间件） | 多人团队的平台化管理 | 断言选择器、通过率阈值、「变更后需重验」的状态设计被吸收进验收签字 |
-| [ai_test_agent](https://github.com/ywq2019/ai_test_agent) | AI 测试用例生成 | 中 | 用例初稿生成 | Prompt 配置化、需求-用例追踪矩阵被吸收进 AI 测试设计 |
-| [Allure Report](https://github.com/allure-framework/allure2) | 多语言测试报告引擎 | 中（要接适配器） | 测试结果洞察与汇报 | 失败归类、failed/broken 归因、历史趋势与回归/Flaky 标记、链接模板被吸收进报告与验收 |
 | [Bruno](https://github.com/usebruno/bruno) | 开源 API 客户端（Postman 替代品） | 低-中 | 日常调接口、集合 Git 协作 | 「集合即目录」纯文本、JSON Schema 契约断言、CSV 数据驱动、CLI 的思路被吸收进接口自动化 |
+| [Keploy](https://github.com/keploy/keploy) | 真实流量录制 / 回放与依赖 mock 平台 | 高（eBPF 或系统 hook） | 零侵入录制真实 API 流量 | 噪声字段归一化与严格作用域思路被吸收进 HAR 回放（不抓包、不做托管 mock） |
+
+> 测试平台与缺陷管理
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [MeterSphere](https://github.com/metersphere/metersphere) | 团队级持续测试平台（用例库 / 评审 / 测试计划 / 缺陷） | 高（需部署 + 中间件） | 多人团队的平台化管理 | 断言选择器、通过率阈值、「变更后需重验」的状态设计被吸收进验收签字 |
 | [Cometa](https://github.com/cometa-rocks/cometa) | 企业级测试平台（BDD + 多引擎 + AI） | 高（Docker/K8s） | 团队级 Web/API/移动自动化 | jq 统一查询、步骤级控制、随机数据入变量、响应快照回归的思路被吸收进接口自动化（不做平台壳子） |
+| [MantisBT](https://github.com/mantisbt/mantisbt) | 经典缺陷跟踪系统（PHP + DB） | 高（部署 + 数据库） | 团队缺陷全流程管理 | 默认配置与用户覆盖分层、升级前备份纪律被吸收进分层配置（不做缺陷平台、不引数据库） |
+
+> 测试设计与用例生成
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [ai_test_agent](https://github.com/ywq2019/ai_test_agent) | AI 测试用例生成 | 中 | 用例初稿生成 | Prompt 配置化、需求-用例追踪矩阵被吸收进 AI 测试设计 |
+| [gotests](https://github.com/cweill/gotests) | Go 表驱动测试生成器 | 低（go install） | 批量生成 Go 测试脚手架 | 模板参数注入、模板集外置与 golden 回归思路被吸收进用例生成器（不生成 Go 代码） |
+| [qodo-cover](https://github.com/qodo-ai/qodo-cover) | 覆盖率驱动的 AI 单测生成（已停维） | 中（要接 LLM 与覆盖率工具） | 单元测试覆盖率补齐 | 生成—校验—留痕闭环与失败原因回灌思路被吸收（不用其 AGPL 代码、不在 CI 跑真实模型） |
+
+> 报告与研发度量
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [Allure Report](https://github.com/allure-framework/allure2) | 多语言测试报告引擎 | 中（要接适配器） | 测试结果洞察与汇报 | 失败归类、failed/broken 归因、历史趋势与回归/Flaky 标记、链接模板被吸收进报告与验收 |
+| [DevPulse](https://github.com/scalefirstai/DevPulse) | 结果型研发健康度指标平台（KPI + 健康分） | 高（要接 GitHub / Jira / PagerDuty） | 团队级交付健康度持续监测 | 结果型 KPI + 0–100 健康分 + 四档分层 + 跨期偏移护栏被吸收进缺陷绩效分析（不接 DORA 采集器、不做常驻服务） |
+| [coverity_metrics](https://github.com/lejouni/coverity_metrics) | Coverity 静态分析指标导出（离线 HTML / ZIP） | 中（要有 Coverity 数据库） | 大规模静态扫描的离线报表与趋势 | 可携带 ZIP 反向渲染、匿名化稳定映射、大表格上限被吸收进报告链（不接 Coverity、不引 Plotly） |
+
+> E2E 自动化框架
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
 | [Playwright](https://github.com/microsoft/playwright) | 跨浏览器 E2E 测试框架 | 中（Node + 浏览器内核） | Web UI 自动化与 E2E 套件 | 轮询断言、执行过程留痕、标签筛选、环境矩阵、HAR 回放、自包含报告的思路被吸收进接口自动化（不引入浏览器引擎） |
 | [Cypress](https://github.com/cypress-io/cypress) | 浏览器 E2E 框架（命令队列 + 时间旅行） | 中（Node + 浏览器） | 稳定、可诊断的 Web E2E | 用例级状态隔离、声明式可重试断言、请求级断言、响应夹具与 stub、失败修复建议链接、附件保留策略被吸收进接口自动化（浏览器驱动/Time Travel/组件测试/云并行一概不做） |
+
+> 数据与合成数据
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
 | [SDV](https://github.com/sdv-dev/SDV) | 表格合成数据（统计模型生成仿真数据） | 高（ML 依赖 + 建模） | 要大量高仿真表格数据、且能接受模型训练 | 「生成 → 评估」闭环与字段 metadata 思路被吸收进造数质量体检和字段模板；ML 合成模型本身不做 |
 | [Faker](https://github.com/fzaninotto/Faker) | 假数据生成库 | 低（pip） | 程序里批量造假数据 | `unique()` / `optional()` / `valid()` 三个修饰符被吸收进造数据三件套（声明式白名单，正则限长防 ReDoS） |
 | [audiocraft](https://github.com/facebookresearch/audiocraft) | 音频生成模型集合（MusicGen 等） | 高（GPU + 权重） | 音频/音乐生成 | 每模型独立文档、安装坑前置、代码与权重授权分开的做法被吸收进文档组织（音频生成不做） |
 | [distilabel](https://github.com/argilla-io/distilabel) | 合成数据 + AI 反馈管线 | 中（要接 LLM 供应商） | 构造偏好数据集、LLM 评测集 | LLM 评测导出格式（Alpaca / ShareGPT / JSONL）与案例墙写法被吸收；LLM 管线本身不做 |
 | [easy-dataset](https://github.com/ConardLi/easy-dataset) | LLM 数据集标注工具 | 低-中（桌面/NPM/Docker） | 大模型数据集整理与标注 | 徽章墙 / News / 视频 Demo 的推广位、按场景分组的功能表被吸收进 README（桌面客户端打包不做） |
-| [Keploy](https://github.com/keploy/keploy) | 真实流量录制 / 回放与依赖 mock 平台 | 高（eBPF 或系统 hook） | 零侵入录制真实 API 流量 | 噪声字段归一化与严格作用域思路被吸收进 HAR 回放（不抓包、不做托管 mock） |
-| [gotests](https://github.com/cweill/gotests) | Go 表驱动测试生成器 | 低（go install） | 批量生成 Go 测试脚手架 | 模板参数注入、模板集外置与 golden 回归思路被吸收进用例生成器（不生成 Go 代码） |
-| [qodo-cover](https://github.com/qodo-ai/qodo-cover) | 覆盖率驱动的 AI 单测生成（已停维） | 中（要接 LLM 与覆盖率工具） | 单元测试覆盖率补齐 | 生成—校验—留痕闭环与失败原因回灌思路被吸收（不用其 AGPL 代码、不在 CI 跑真实模型） |
-| [DevPulse](https://github.com/scalefirstai/DevPulse) | 结果型研发健康度指标平台（KPI + 健康分） | 高（要接 GitHub / Jira / PagerDuty） | 团队级交付健康度持续监测 | 结果型 KPI + 0–100 健康分 + 四档分层 + 跨期偏移护栏被吸收进缺陷绩效分析（不接 DORA 采集器、不做常驻服务） |
-| [coverity_metrics](https://github.com/lejouni/coverity_metrics) | Coverity 静态分析指标导出（离线 HTML / ZIP） | 中（要有 Coverity 数据库） | 大规模静态扫描的离线报表与趋势 | 可携带 ZIP 反向渲染、匿名化稳定映射、大表格上限被吸收进报告链（不接 Coverity、不引 Plotly） |
-| [MantisBT](https://github.com/mantisbt/mantisbt) | 经典缺陷跟踪系统（PHP + DB） | 高（部署 + 数据库） | 团队缺陷全流程管理 | 默认配置与用户覆盖分层、升级前备份纪律被吸收进分层配置（不做缺陷平台、不引数据库） |
+
+> 本工具
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
 | **QA Toolkit** | 测试工程师的本地工具箱 | 低（pip / Docker） | 个人或小团队产出完整交付物 | — |
 
 **怎么选**：
@@ -588,7 +620,7 @@ flowchart TB
 
 ## 路线图
 
-按版本倒序排列，最近 5 个版本默认展开，更早版本折叠在下方。每个版本标注发布日期。
+按版本倒序排列，最近 3 个版本默认展开，更早版本折叠在下方。每个版本标注发布日期。
 
 ### 开发中（尚未发布）
 
@@ -613,6 +645,9 @@ flowchart TB
 | ✅ 已完成 | 对标 gotests：用例生成模板参数（JSON 附加约束）+ 提示词占位符与回归锁 |
 | ✅ 已完成 | 对标 qodo-cover：生成质量体检（重复/缺字段/分布/评分）+ 失败尝试 JSON 留痕 |
 
+<details>
+<summary>展开查看更早版本（v1.5.2 → v1.0.0，共 8 个）</summary>
+
 ### v1.5.2 · 2026-12-03
 
 | 状态 | 事项 |
@@ -627,9 +662,6 @@ flowchart TB
 | 状态 | 事项 |
 | --- | --- |
 | ✅ 已完成 | 全工具演示动图（20 个）+ 中英演示文档 + 侧栏默认收起 |
-
-<details>
-<summary>展开查看更早版本（v1.5.0 → v1.0.0，共 6 个）</summary>
 
 ### v1.5.0 · 2026-12-02
 
