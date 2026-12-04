@@ -24,15 +24,25 @@ from qa_toolkit.integrations.tracking.models import (
 
 def _as_datetime(value: Any) -> Optional[datetime]:
     if isinstance(value, datetime):
-        return value
+        # #546: aware/naive 混用比较会抛 TypeError；统一去掉 tzinfo，按原墙钟时间处理。
+        return value.replace(tzinfo=None) if value.tzinfo is not None else value
     if isinstance(value, date):
         return datetime.combine(value, time.min)
     if value is None or value == "":
         return None
-    text = str(value).strip().replace("T", " ")
+    text = str(value).strip()
+    # #546: 优先支持 ISO 8601（JIRA/TAPD/云效 HTTP 适配器常返回带时区时间戳），
+    # 如 2024-01-15T10:30:00+08:00 / 2024-01-15T02:30:00Z。
+    iso_text = text[:-1] + "+00:00" if text.endswith(("Z", "z")) else text
+    try:
+        parsed = datetime.fromisoformat(iso_text)
+        return parsed.replace(tzinfo=None) if parsed.tzinfo is not None else parsed
+    except ValueError:
+        pass
+    plain = text.replace("T", " ")
     for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%d", "%Y/%m/%d %H:%M:%S"):
         try:
-            return datetime.strptime(text, fmt)
+            return datetime.strptime(plain, fmt)
         except ValueError:
             continue
     return None
@@ -195,9 +205,12 @@ def compute_performance(
             continue
         if spec.exclude_types and item.item_type in spec.exclude_types:
             continue
-        if spec.start_date and item.opened_at and item.opened_at.date() < spec.start_date:
+        # #546: opened_at 可能来自 HTTP 适配器的 ISO 字符串，不能直接 .date()。
+        opened_dt = _as_datetime(getattr(item, "opened_at", None))
+        opened_date = opened_dt.date() if opened_dt else None
+        if spec.start_date and opened_date and opened_date < spec.start_date:
             continue
-        if spec.end_date and item.opened_at and item.opened_at.date() > spec.end_date:
+        if spec.end_date and opened_date and opened_date > spec.end_date:
             continue
 
         # 归因：按顺序取第一个非空的人员字段。
@@ -213,7 +226,10 @@ def compute_performance(
             id=person_name, display_name=person_name, account=person_name)
         if spec.roles:
             role_keys = {str(role) for role in spec.roles}
-            if not any(str(value) in role_keys for value in person.match_values):
+            # #548: 页面多选下发的是角色 API 的 value/key，需把 role_key/role_label
+            # 也纳入匹配候选，否则勾选角色后会把该角色成员全部过滤掉。
+            match_values = set(person.match_values) | {person.role_key, person.role_label}
+            if not any(str(value) in role_keys for value in match_values if value):
                 continue
         row = ensure_row(person)
 
@@ -250,11 +266,14 @@ def compute_performance(
             ))
 
     summary: List[PerformanceRow] = []
+    # #547: timeout_share（超时占比）的分母应为全员超时合计，
+    # 否则每人都是 total_timeout/total_timeout=100%，指标退化为布尔值、无区分度。
+    grand_total_timeout = sum(d["high"] + d["normal"] for d in rows.values())
     for data in rows.values():
         person = data["person"]
         total_timeout = data["high"] + data["normal"]
         if perf.rate_denominator == "timeout_only":
-            denom = total_timeout
+            denom = grand_total_timeout
         else:
             denom = data["count"]
         rate = (total_timeout / denom * 100) if denom else 0.0
