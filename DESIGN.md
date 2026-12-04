@@ -369,7 +369,7 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 3. **质量体检是静态判据，不是覆盖率代理**。`core/test_case_quality.py` 只算必填字段、重复 ID/名称、完全重复签名、优先级/类型分布与唯一值占比，给 0–100 分；失败也写 `status=failed` 的尝试记录，下载 JSON 可审计。没有引入 coverage.py / JaCoCo，也没有把“覆盖率必须提升”作为唯一门禁——那会诱发浅层测试，且和第 19 节「本地、确定性、零新增重依赖」的定位冲突。
 4. **AI 相关验证继续留在本地可选**。模板参数、质量体检、失败留痕都是确定性的，能进 CI；真实模型调用仍由用户在本机点按钮触发，CI 只跑假 API / 静态解析。qodo-cover 已停维且为 AGPL，只借思路不借代码。
 
-**验证**：全量 1074 passed（本轮新增 16 条回归锁：噪声路径归一化/通配与条数上限、产物哨兵、CLI flag、模板参数冲突与跨调用隔离、质量评分、失败留痕、覆盖维度多选框无默认值警告，以及文档一致性、News 版本、深度文档、安全策略与工具内嵌说明锁）。E2E 另补 8 条浏览器用例，覆盖噪声字段正反向、产物落地、配置过期、模板参数护栏、失败留痕与空态。回归锁在 `tests/test_benchmark_keploy_gotests_qodo.py`、`tests/test_docs_consistency.py` 与 `tests/test_tool_docs_consistency.py`。
+**验证**：全量 1088 passed（本轮新增 16 条回归锁：噪声路径归一化/通配与条数上限、产物哨兵、CLI flag、模板参数冲突与跨调用隔离、质量评分、失败留痕、覆盖维度多选框无默认值警告，以及文档一致性、News 版本、深度文档、安全策略与工具内嵌说明锁）。E2E 另补 8 条浏览器用例，覆盖噪声字段正反向、产物落地、配置过期、模板参数护栏、失败留痕与空态。回归锁在 `tests/test_benchmark_keploy_gotests_qodo.py`、`tests/test_docs_consistency.py` 与 `tests/test_tool_docs_consistency.py`。
 
 ## 42. 对标 DevPulse / coverity_metrics / MantisBT：只取结果指标、离线交付与配置纪律
 
@@ -384,4 +384,4 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 3. **大表格上限在前端，筛选仍覆盖全部**。查看器用例列表默认铺前 50 条，超出时给「展开全部」按钮；筛选状态作用于全部用例，避免「搜到第 60 条却看不到」。和 coverity_metrics 的 `--table-row-cap` 同源，但数据在内联 HTML 里，所以上限写进 TS 并随构建产物提交，使用者零安装。
 4. **配置分层走原子写 + 备份**。新增 `config/settings.py`，内置默认随代码升级、用户 JSON 单独放 `workspace/settings.json`，深合并只接受已知键、未知键告警；写入用临时文件 + `os.replace`，已有文件先备份成带时间戳的 `.bak`，权限收紧到 600。对应 MantisBT 的升级前备份纪律，但不引入数据库与 web 安装流程。
 
-**验证**：全量 1074 passed（本轮新增 22 条回归锁：KPI 归一/分层边界、偏移护栏、空集与除零、ZIP 回灌正反与体积护栏、CLI 反向渲染、匿名化幂等与 mapping 不出包、默认不匿名、表格上限、配置深合并/损坏回退/备份/CLI，以及四语 tool_docs 健康分说明锁）。E2E 另补 6 条浏览器/CLI 用例，覆盖缺陷绩效健康分空态、报告往返与损坏护栏、匿名化映射、分层配置。回归锁在 `tests/test_benchmark_devpulse_coverity_mantis.py`、`tests/test_docs_consistency.py` 与 `tests/test_tool_docs_consistency.py`。
+**验证**：全量 1088 passed（本轮新增 22 条回归锁：KPI 归一/分层边界、偏移护栏、空集与除零、ZIP 回灌正反与体积护栏、CLI 反向渲染、匿名化幂等与 mapping 不出包、默认不匿名、表格上限、配置深合并/损坏回退/备份/CLI，以及四语 tool_docs 健康分说明锁）。E2E 另补 6 条浏览器/CLI 用例，覆盖缺陷绩效健康分空态、报告往返与损坏护栏、匿名化映射、分层配置。回归锁在 `tests/test_benchmark_devpulse_coverity_mantis.py`、`tests/test_docs_consistency.py` 与 `tests/test_tool_docs_consistency.py`。
