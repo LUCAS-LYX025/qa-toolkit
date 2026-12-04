@@ -291,7 +291,7 @@ class TestCaseGenerator:
                 raise Exception("API响应格式错误")
 
         except Exception as e:
-            raise Exception(f"阿里通义千问API调用失败: {str(e)}")
+            raise Exception(f"阿里通义千问API调用失败: {str(e)}") from e
 
     def _call_openai_api(self, requirement: str, api_config: Dict, id_prefix: str,
                          case_style: str, language: str, target_case_count: int,
@@ -337,7 +337,7 @@ class TestCaseGenerator:
                 raise Exception("API响应格式错误")
 
         except Exception as e:
-            raise Exception(f"OpenAI API调用失败: {str(e)}")
+            raise Exception(f"OpenAI API调用失败: {str(e)}") from e
 
     def _call_baidu_api(self, requirement: str, api_config: Dict, id_prefix: str,
                         case_style: str, language: str, target_case_count: int,
@@ -397,7 +397,7 @@ class TestCaseGenerator:
                 raise Exception("API响应格式错误")
 
         except Exception as e:
-            raise Exception(f"百度文心一言API调用失败: {str(e)}")
+            raise Exception(f"百度文心一言API调用失败: {str(e)}") from e
 
     def _call_anthropic_api(self, requirement: str, api_config: Dict, id_prefix: str,
                             case_style: str, language: str, target_case_count: int,
@@ -446,7 +446,7 @@ class TestCaseGenerator:
                 raise Exception("API响应格式错误")
             return self._parse_testcases(result_text, id_prefix, language)
         except Exception as e:
-            raise Exception(f"Anthropic Claude API调用失败: {str(e)}")
+            raise Exception(f"Anthropic Claude API调用失败: {str(e)}") from e
 
     def _call_spark_api(self, requirement: str, api_config: Dict, id_prefix: str,
                         case_style: str, language: str, target_case_count: int,
@@ -500,9 +500,9 @@ class TestCaseGenerator:
                 raise Exception("API响应格式错误，未找到有效内容")
 
         except ImportError:
-            raise Exception("请安装openai库: pip install openai")
+            raise Exception("请安装openai库: pip install openai") from None
         except Exception as e:
-            raise Exception(f"讯飞星火API调用失败: {str(e)}")
+            raise Exception(f"讯飞星火API调用失败: {str(e)}") from e
 
     def _call_glm_api(self, requirement: str, api_config: Dict, id_prefix: str,
                       case_style: str, language: str, target_case_count: int,
@@ -710,7 +710,7 @@ class TestCaseGenerator:
         except subprocess.TimeoutExpired as exc:
             raise RuntimeError("图片 OCR 识别超时，请尝试更小的图片或原图模式。") from exc
         except Exception as e:
-            raise RuntimeError(f"图片 OCR 识别失败: {str(e)}")
+            raise RuntimeError(f"图片 OCR 识别失败: {str(e)}") from e
 
     def clean_requirement_text(self, requirement: str) -> str:
         """清洗需求文本，适配 OCR 或复制粘贴内容。"""
@@ -948,7 +948,7 @@ class TestCaseGenerator:
             return standardized_cases
 
         except Exception as e:
-            raise Exception(f"解析测试用例失败: {str(e)}")
+            raise Exception(f"解析测试用例失败: {str(e)}") from e
 
     def generate_markdown_report(self, test_cases: List[Dict], requirement: str,
                                  title: str = "测试用例文档") -> str:

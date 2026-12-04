@@ -115,12 +115,14 @@ def _check_text_size(value: str) -> None:
 # ---------- 编码/解码 ----------
 
 def base64_encode(text: str, encoding: str = "utf-8", *, urlsafe: bool = False) -> str:
+    """Base64 编码文本，urlsafe=True 时使用 URL 安全字母表。"""
     data = str(text).encode(encoding)
     codec = base64.urlsafe_b64encode if urlsafe else base64.b64encode
     return codec(data).decode("ascii")
 
 
 def base64_decode(text: str, encoding: str = "utf-8") -> str:
+    """Base64 解码为文本。"""
     data = _decode_base64_bytes(text)
     try:
         return data.decode(encoding)
@@ -132,27 +134,33 @@ def base64_decode(text: str, encoding: str = "utf-8") -> str:
 
 
 def url_encode(text: str) -> str:
+    """URL 百分号编码。"""
     return urllib.parse.quote(str(text), safe="")
 
 
 def url_decode(text: str, *, plus_as_space: bool = True) -> str:
+    """URL 百分号解码，plus_as_space 控制 + 是否还原为空格。"""
     decode = urllib.parse.unquote_plus if plus_as_space else urllib.parse.unquote
     return decode(str(text))
 
 
 def html_encode(text: str) -> str:
+    """HTML 实体编码（转义尖括号、引号等）。"""
     return html.escape(str(text))
 
 
 def html_decode(text: str) -> str:
+    """HTML 实体解码。"""
     return html.unescape(str(text))
 
 
 def unicode_encode(text: str) -> str:
+    """把文本转为 Unicode 码点转义序列（如 \u4e2d）。"""
     return str(text).encode("unicode_escape").decode("ascii")
 
 
 def unicode_decode(text: str) -> str:
+    """把 Unicode 码点转义序列还原为文本。"""
     raw = str(text)
     if raw and not _UNICODE_ESCAPE_PATTERN.search(raw):
         raise ValueError(
@@ -163,12 +171,14 @@ def unicode_decode(text: str) -> str:
 
 
 def hex_encode(text: str, encoding: str = "utf-8") -> str:
+    """把文本按指定编码转为十六进制字符串。"""
     if isinstance(text, (bytes, bytearray, memoryview)):
         return bytes(text).hex()
     return str(text).encode(encoding).hex()
 
 
 def hex_decode(text: str, encoding: str = "utf-8", *, output_format: str = "text") -> str:
+    """把十六进制字符串还原为文本或二进制输出。"""
     cleaned = "".join(str(text or "").split())
     try:
         data = bytes.fromhex(cleaned)
@@ -220,12 +230,14 @@ _register_default_encoders()
 # ---------- 摘要 / HMAC / KDF ----------
 
 def digest_text(text: str, algorithm: str, *, encoding: str = "utf-8") -> str:
+    """计算文本摘要（md5/sha1/sha256 等），返回十六进制字符串。"""
     digest = get_hash_spec(algorithm).factory()
     digest.update(str(text).encode(encoding))
     return digest.hexdigest()
 
 
 def hmac_text(text: str, key: str, algorithm: str, *, encoding: str = "utf-8") -> str:
+    """计算文本的 HMAC 摘要。"""
     digestmod = get_hash_spec(algorithm).factory
     return hmac.new(str(key).encode(encoding), str(text).encode(encoding), digestmod).hexdigest()
 
@@ -241,6 +253,7 @@ def pbkdf2_derive(
     salt_format: str = "text",
     encoding: str = "utf-8",
 ) -> str:
+    """用 PBKDF2 从口令派生密钥材料。"""
     normalized_algorithm = str(algorithm).upper()
     if normalized_algorithm not in KDF_HASH_ALGORITHMS:
         raise ValueError(f"不支持的 PBKDF2 算法: {algorithm}")
@@ -304,6 +317,7 @@ def symmetric_encrypt(
     output_format: str = "base64",
     text_encoding: str = "utf-8",
 ) -> str:
+    """对称加密文本，支持 AES/DES 等算法与多种模式。"""
     _check_text_size(plaintext)
     key_bytes = _normalize_binary_input(key, key_format, text_encoding=text_encoding)
     mode_spec = get_mode_spec(mode)
@@ -328,6 +342,7 @@ def symmetric_decrypt(
     input_format: str = "base64",
     text_encoding: str = "utf-8",
 ) -> str:
+    """对称解密文本，与 symmetric_encrypt 对应。"""
     key_bytes = _normalize_binary_input(key, key_format, text_encoding=text_encoding)
     mode_spec = get_mode_spec(mode)
     iv_bytes = (
@@ -341,6 +356,7 @@ def symmetric_decrypt(
 
 
 def describe_key_requirements(algorithm: str, mode: str) -> str:
+    """描述指定算法/模式对密钥与 IV 的长度要求。"""
     spec = get_symmetric_spec(algorithm)
     mode_spec = get_mode_spec(mode)
     lengths = sorted(spec.key_lengths)
@@ -357,6 +373,7 @@ def describe_key_requirements(algorithm: str, mode: str) -> str:
 
 def key_material_status(algorithm: str, mode: str, key: str, key_format: str,
                         iv: str = "", iv_format: str = "text") -> Dict[str, Any]:
+    """检查给定密钥材料是否满足算法/模式要求。"""
     spec = get_symmetric_spec(algorithm)
     mode_spec = get_mode_spec(mode)
     try:
@@ -382,6 +399,7 @@ def key_material_status(algorithm: str, mode: str, key: str, key_format: str,
 
 def generate_random_key_material(algorithm: str, mode: str, key_format: str = "base64",
                                  iv_format: str = "base64") -> Dict[str, str]:
+    """生成随机的对称密钥/IV 材料。"""
     spec = get_symmetric_spec(algorithm)
     mode_spec = get_mode_spec(mode)
     key_length = max(spec.key_lengths)
@@ -412,6 +430,7 @@ def _validate_rsa_key_size(key_size: int) -> int:
 
 
 def generate_rsa_keypair(key_size: int = 2048, passphrase: str = "") -> Dict[str, str]:
+    """生成 RSA 公私钥对，可设置密钥长度与口令。"""
     key_size = _validate_rsa_key_size(key_size)
     private_key = rsa.generate_private_key(public_exponent=65537, key_size=key_size)
     public_key = private_key.public_key()
@@ -446,6 +465,7 @@ def rsa_max_plaintext_bytes(public_key: Any) -> int:
 
 def rsa_encrypt_text(plaintext: str, public_key_pem: str, output_format: str = "base64",
                      *, encoding: str = "utf-8") -> str:
+    """用 RSA 公钥加密文本。"""
     public_key = serialization.load_pem_public_key(str(public_key_pem).encode("utf-8"))
     data = str(plaintext).encode(encoding)
     limit = rsa_max_plaintext_bytes(public_key)
@@ -471,6 +491,7 @@ def rsa_decrypt_text(
     passphrase: str = "",
     input_format: str = "base64",
 ) -> str:
+    """用 RSA 私钥解密文本。"""
     private_key = serialization.load_pem_private_key(
         str(private_key_pem).encode("utf-8"),
         password=str(passphrase).encode("utf-8") if passphrase else None,
@@ -512,6 +533,7 @@ def format_crypto_error(exc: Exception, operation: str = "操作") -> str:
 
 
 def build_output_filename(source: str, label: str = "", ext: str = "txt") -> str:
+    """根据来源与标签生成导出文件名。"""
     slug = re.sub(r"[^0-9A-Za-z\u4e00-\u9fff]+", "-", str(label or "")).strip("-")[:48]
     slug = slug or str(source or "result")
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -519,6 +541,7 @@ def build_output_filename(source: str, label: str = "", ext: str = "txt") -> str
 
 
 def build_crypto_signature(payload: Dict[str, Any]) -> str:
+    """为加密操作生成审计签名。"""
     serialized = json.dumps(payload, sort_keys=True, ensure_ascii=False, default=str)
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 

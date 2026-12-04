@@ -71,6 +71,7 @@ REDOS_RISK_PATTERNS = [
 
 
 def decode_log_bytes(raw_bytes: bytes) -> str:
+    """按 UTF-8/GBK 等编码回退解码日志字节。"""
     for encoding in ("utf-8-sig", "utf-8", "utf-16", "gb18030"):
         try:
             return raw_bytes.decode(encoding)
@@ -80,10 +81,12 @@ def decode_log_bytes(raw_bytes: bytes) -> str:
 
 
 def stringify_dataframe_row(row: pd.Series) -> str:
+    """把 DataFrame 一行按 | 拼接为文本，NaN 转空串。"""
     return " | ".join("" if pd.isna(value) else str(value) for value in row.tolist())
 
 
 def dataframe_to_lines(df: pd.DataFrame) -> List[str]:
+    """把结构化日志 DataFrame 转为日志文本行列表。"""
     if df.empty:
         return []
     return [stringify_dataframe_row(row) for _, row in df.iterrows()]
@@ -132,6 +135,7 @@ def detect_log_level(line: str) -> str:
 
 
 def parse_timestamp(text: str) -> datetime | None:
+    """从日志行解析时间戳，返回 naive datetime 或 None。"""
     if not text:
         return None
 
@@ -161,6 +165,7 @@ def parse_timestamp(text: str) -> datetime | None:
 
 
 def extract_timestamp(line: str) -> str:
+    """提取日志行时间并格式化为展示字符串。"""
     parsed = parse_timestamp(line)
     if parsed is None:
         return "未知时间"
@@ -170,6 +175,7 @@ def extract_timestamp(line: str) -> str:
 
 
 def extract_ip_addresses(line: str) -> List[str]:
+    """提取日志行中的 IPv4 地址列表。"""
     results: List[str] = []
     seen = set()
     candidates = list(IP_REGEX.findall(line or "")) + list(IPV6_REGEX.findall(line or ""))
@@ -185,6 +191,7 @@ def extract_ip_addresses(line: str) -> List[str]:
 
 
 def extract_status_codes(line: str) -> List[str]:
+    """提取日志行中的 HTTP 状态码列表。"""
     results: List[str] = []
     seen = set()
     for candidate in STATUS_CODE_REGEX.findall(line or ""):
@@ -196,6 +203,7 @@ def extract_status_codes(line: str) -> List[str]:
 
 
 def extract_http_path(line: str) -> str | None:
+    """提取日志行中的 HTTP 请求路径。"""
     match = HTTP_PATH_REGEX.search(line or "")
     if not match:
         return None
@@ -203,6 +211,7 @@ def extract_http_path(line: str) -> str | None:
 
 
 def extract_duration_ms(line: str) -> float | None:
+    """提取日志行中的耗时（毫秒）。"""
     for pattern in DURATION_PATTERNS:
         match = pattern.search(line or "")
         if match:
@@ -216,6 +225,7 @@ def extract_duration_ms(line: str) -> float | None:
 
 
 def extract_exception_name(line: str) -> str | None:
+    """提取日志行中的异常类名。"""
     match = EXCEPTION_REGEX.search(line or "")
     if match:
         return match.group(1)
@@ -237,6 +247,7 @@ def _percentile(values: List[float], percentile: float) -> float | None:
 
 
 def summarize_log_lines(lines: Iterable[str], *, slow_threshold_ms: float = 1000.0, top_n: int = 10) -> Dict[str, Any]:
+    """汇总日志行，产出级别/状态码/IP/异常/时间线等结构化洞察。"""
     line_list = list(lines or [])
     non_empty_lines = [line for line in line_list if str(line).strip()]
 
@@ -318,6 +329,7 @@ def summarize_log_lines(lines: Iterable[str], *, slow_threshold_ms: float = 1000
 
 
 def build_health_notes(summary: Dict[str, Any]) -> List[str]:
+    """基于日志汇总生成健康建议文案。"""
     notes: List[str] = []
     total_lines = int(summary.get("total_lines", 0) or 0)
     level_counts = summary.get("level_counts", {})
@@ -425,6 +437,7 @@ def apply_text_filters(
     logic_operator: str = "AND",
     csv_columns: List[str] | None = None,
 ) -> bool:
+    """按文本/IP/状态码等条件过滤日志行。"""
     if not text_filters:
         return True
 
@@ -498,6 +511,7 @@ def _load_json_cell(value: Any) -> Any:
 
 
 def apply_json_filters(df: pd.DataFrame, json_filters: List[Dict[str, Any]], logic_operator: str = "AND") -> pd.DataFrame:
+    """按 JSON 字段条件过滤结构化日志 DataFrame。"""
     if not json_filters or df.empty:
         return df
 
