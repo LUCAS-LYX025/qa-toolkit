@@ -5,7 +5,12 @@ import urllib.parse
 import streamlit as st
 import streamlit.components.v1 as components
 
-from qa_toolkit.config.constants import CSS_STYLES, TOOL_CATEGORIES
+from qa_toolkit.config.constants import (
+    CSS_STYLES,
+    TOOL_CATEGORIES,
+    TOOL_GROUP_META,
+    TOOL_GROUP_ORDER,
+)
 from qa_toolkit.config.tool_icon_assets import build_tool_icon_badge
 from qa_toolkit.config.tool_routes import PAGE_TOOL_CONFIG, PLACEHOLDER_DOC_MAPPING
 from qa_toolkit.core.css_utils import compact_css
@@ -59,6 +64,32 @@ def localized_headline() -> str:
         if translated != source:
             result = result.replace(source, translated)
     return result
+
+
+def compact_headline_html() -> str:
+    """默认态的紧凑标题条（约 72px）：身份 + 一句话定位，不再拦路（#577）。"""
+    return (
+        '<div class="qa-app-headline-compact">'
+        '<span class="qa-app-headline-compact__kicker">QA TOOLKIT</span>'
+        f'<h1 class="qa-app-headline-compact__title">{th(t("测试工程师"))} · {th(t("常用工具集"))}</h1>'
+        f'<p class="qa-app-headline-compact__desc">{th(t("围绕测试数据、日志、正则、文本、接口与质量分析的工程化工具台，"))}'
+        f'{th(t("把高频测试动作收进一个统一入口。"))}</p>'
+        "</div>"
+    )
+
+
+def render_headline_section() -> None:
+    """主视觉默认折叠为紧凑标题条；点击「展开产品介绍」才显示装饰舞台（#577）。"""
+    if st.session_state.get("hero_expanded", False):
+        st.markdown(localized_headline(), unsafe_allow_html=True)
+        if st.button(t("收起产品介绍"), key="hero_toggle_btn"):
+            st.session_state.hero_expanded = False
+            st.rerun()
+    else:
+        st.markdown(compact_headline_html(), unsafe_allow_html=True)
+        if st.button(t("展开产品介绍"), key="hero_toggle_btn"):
+            st.session_state.hero_expanded = True
+            st.rerun()
 
 # 现代化CSS样式（压缩行级空白，减少每次 rerun 的下发体积，视觉不变）
 st.markdown(compact_css(CSS_STYLES), unsafe_allow_html=True)
@@ -226,18 +257,18 @@ def render_back_to_top_button():
             min-width: 128px;
             padding: 12px 18px;
             border-radius: 999px;
-            color: #ffffff !important;
+            color: var(--color-white) !important;
             text-decoration: none !important;
             font-size: 14px;
             font-weight: 700;
             cursor: pointer;
             user-select: none;
             list-style: none;
-            background: linear-gradient(135deg, #071427 0%, #13294b 62%, #224d79 100%);
-            border: 1px solid rgba(250, 204, 21, 0.22);
+            background: linear-gradient(135deg, var(--color-brand-900) 0%, var(--color-brand-800) 62%, var(--color-brand-700) 100%);
+            border: 1px solid rgba(var(--rgb-accent), 0.22);
             box-shadow:
-                inset 0 1px 0 rgba(255,255,255,0.12),
-                0 14px 30px rgba(7, 20, 39, 0.26);
+                inset 0 1px 0 rgba(var(--rgb-white), 0.12),
+                0 14px 30px rgba(var(--rgb-ink-deep), 0.26);
             transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         }
         .qa-toolkit-floating-summary::-webkit-details-marker {
@@ -245,13 +276,13 @@ def render_back_to_top_button():
         }
         .qa-toolkit-floating-summary:hover {
             transform: translateY(-2px);
-            border-color: rgba(250, 204, 21, 0.30);
+            border-color: rgba(var(--rgb-accent), 0.30);
         }
         .qa-toolkit-floating-menu[open] .qa-toolkit-floating-summary {
-            background: linear-gradient(135deg, #fff6d5 0%, #f5edd0 50%, #e7eef8 100%);
-            color: #17324a !important;
-            border-color: rgba(250, 204, 21, 0.24);
-            box-shadow: 0 16px 34px rgba(250, 204, 21, 0.18);
+            background: linear-gradient(135deg, var(--color-copper-100) 0%, var(--color-copper-200) 50%, var(--color-surface-3) 100%);
+            color: var(--color-ink) !important;
+            border-color: rgba(var(--rgb-accent), 0.24);
+            box-shadow: 0 16px 34px rgba(var(--rgb-accent), 0.18);
         }
         .qa-toolkit-floating-items {
             position: absolute;
@@ -269,7 +300,7 @@ def render_back_to_top_button():
             min-width: 116px;
             padding: 11px 16px;
             border-radius: 999px;
-            color: #ffffff !important;
+            color: var(--color-white) !important;
             text-decoration: none !important;
             font-size: 14px;
             font-weight: 700;
@@ -277,32 +308,32 @@ def render_back_to_top_button():
             white-space: nowrap;
         }
         .qa-toolkit-feedback-link {
-            background: linear-gradient(135deg, #071427 0%, #13294b 62%, #224d79 100%);
-            border: 1px solid rgba(250, 204, 21, 0.22);
-            box-shadow: 0 12px 28px rgba(7, 20, 39, 0.26);
+            background: linear-gradient(135deg, var(--color-brand-900) 0%, var(--color-brand-800) 62%, var(--color-brand-700) 100%);
+            border: 1px solid rgba(var(--rgb-accent), 0.22);
+            box-shadow: 0 12px 28px rgba(var(--rgb-ink-deep), 0.26);
         }
         .qa-toolkit-back-to-top {
-            background: linear-gradient(135deg, #071427 0%, #13294b 62%, #224d79 100%);
-            color: #ffffff !important;
-            border: 1px solid rgba(250, 204, 21, 0.22);
+            background: linear-gradient(135deg, var(--color-brand-900) 0%, var(--color-brand-800) 62%, var(--color-brand-700) 100%);
+            color: var(--color-white) !important;
+            border: 1px solid rgba(var(--rgb-accent), 0.22);
             box-shadow:
-                inset 0 1px 0 rgba(255,255,255,0.12),
-                0 12px 24px rgba(7, 20, 39, 0.26);
+                inset 0 1px 0 rgba(var(--rgb-white), 0.12),
+                0 12px 24px rgba(var(--rgb-ink-deep), 0.26);
         }
         .qa-toolkit-feedback-link:hover {
-            box-shadow: 0 16px 32px rgba(7, 20, 39, 0.30);
+            box-shadow: 0 16px 32px rgba(var(--rgb-ink-deep), 0.30);
         }
         .qa-toolkit-back-to-top:hover {
-            box-shadow: 0 16px 32px rgba(7, 20, 39, 0.30);
+            box-shadow: 0 16px 32px rgba(var(--rgb-ink-deep), 0.30);
         }
         .qa-toolkit-floating-link:active,
         .qa-toolkit-floating-summary:active,
         .qa-toolkit-back-to-top:active,
         .qa-toolkit-feedback-link:active {
-            background: linear-gradient(135deg, #fff6d5 0%, #f5edd0 50%, #e7eef8 100%);
-            color: #17324a !important;
-            border-color: rgba(250, 204, 21, 0.24);
-            box-shadow: 0 12px 24px rgba(250, 204, 21, 0.16);
+            background: linear-gradient(135deg, var(--color-copper-100) 0%, var(--color-copper-200) 50%, var(--color-surface-3) 100%);
+            color: var(--color-ink) !important;
+            border-color: rgba(var(--rgb-accent), 0.24);
+            box-shadow: 0 12px 24px rgba(var(--rgb-accent), 0.16);
         }
         @media (max-width: 768px) {
             .qa-toolkit-floating-shell {
@@ -574,20 +605,24 @@ def render_hero_tool_triggers():
 
 
 def render_tool_picker():
-    """渲染工具切换器。收起时优先展示功能区，展开时展示完整工具列表。"""
+    """渲染工具切换器：横幅 + 最近使用常驻 + 分组工具列表。"""
     current_tool = st.session_state.selected_tool
     current_info = TOOL_CATEGORIES[current_tool]
-    accent_color = current_info.get("color", "#667eea")
+    accent_color = current_info.get("color", "#2f6fed")
     current_tool_icon = build_tool_icon_badge(current_tool, accent_color, variant="banner")
-    banner_background = f"linear-gradient(135deg, {accent_color} 0%, #0f172a 100%)"
+    # 横幅渐变起点与 #0f172a 混合 50% 暗部，保证 14px 白字对比度 >= 4.5（#574，17 色实测最差 5.03）
+    banner_background = (
+        f"linear-gradient(135deg, color-mix(in srgb, {accent_color} 50%, #0f172a) 0%, "
+        f"color-mix(in srgb, {accent_color} 18%, #0f172a) 55%, #0f172a 100%)"
+    )
     st.markdown(
         f"""
         <div style="
             background: {banner_background};
             border-radius: 18px;
             padding: 16px 18px;
-            color: #ffffff;
-            box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+            color: var(--color-white);
+            box-shadow: 0 14px 32px rgba(var(--rgb-ink-shadow), 0.14);
             margin-bottom: 8px;
         ">
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
@@ -595,8 +630,8 @@ def render_tool_picker():
                 <div style="font-size:20px;font-weight:800;">{th(tool_label(current_tool))}</div>
                 <div style="
                     margin-left:auto;
-                    background: rgba(255,255,255,0.18);
-                    border: 1px solid rgba(255,255,255,0.22);
+                    background: rgba(var(--rgb-white), 0.18);
+                    border: 1px solid rgba(var(--rgb-white), 0.22);
                     border-radius: 999px;
                     padding: 4px 10px;
                     font-size: 12px;
@@ -605,13 +640,31 @@ def render_tool_picker():
                     {th(t('功能区模式' if st.session_state.tool_picker_compact else '工具切换模式'))}
                 </div>
             </div>
-            <div style="font-size:14px;line-height:1.7;color:rgba(255,255,255,0.92);">
+            <div style="font-size:14px;line-height:1.7;color:rgba(var(--rgb-white), 0.92);">
                 {th(tool_description(current_tool))}
             </div>
         </div>
         """,
         unsafe_allow_html=True,
     )
+
+    # 最近使用默认常驻（#577），高频切换不必先收起工具列表
+    recent = [name for name in st.session_state.get(RECENT_TOOLS_KEY, []) if name != current_tool]
+    if recent:
+        st.caption(t("🕘 快速切换到最近工具"))
+        recent_cols = st.columns(len(recent))
+        for idx, name in enumerate(recent):
+            with recent_cols[idx]:
+                if st.button(
+                    f"{TOOL_CATEGORIES[name]['icon']} {tool_label(name)}",
+                    key=f"recent_tool_{idx}_{name}",
+                    use_container_width=True,
+                    help=t("切换到{name}", name=tool_label(name)),
+                ):
+                    st.session_state.selected_tool = name
+                    st.session_state.scroll_to_tool_workspace = True
+                    remember_recent_tool(name)
+                    st.rerun()
 
     action_col1, action_col2 = st.columns([1, 1])
     with action_col1:
@@ -625,61 +678,57 @@ def render_tool_picker():
             st.rerun()
 
     if st.session_state.tool_picker_compact:
-        recent = [name for name in st.session_state.get(RECENT_TOOLS_KEY, []) if name != current_tool]
-        if recent:
-            st.caption(t("🕘 快速切换到最近工具"))
-            recent_cols = st.columns(len(recent))
-            for idx, name in enumerate(recent):
-                with recent_cols[idx]:
-                    if st.button(
-                        f"{TOOL_CATEGORIES[name]['icon']} {tool_label(name)}",
-                        key=f"recent_tool_{idx}_{name}",
-                        use_container_width=True,
-                        help=t("切换到{name}", name=tool_label(name)),
-                    ):
-                        st.session_state.selected_tool = name
-                        st.session_state.scroll_to_tool_workspace = True
-                        remember_recent_tool(name)
-                        st.rerun()
         st.caption(t("当前已优先展示功能区。如需切换模块，点击“展开工具列表”。"))
         st.markdown("---")
         return
 
+    # 按能力域分组展示（#578）：组内 3 列卡片，色标唯一可辨
     st.markdown(f'<div class="sub-header">{th(t("🚀 可用工具"))}</div>', unsafe_allow_html=True)
-    cols = st.columns(3)
-    col_index = 0
-
-    for category, info in TOOL_CATEGORIES.items():
-        with cols[col_index]:
-            is_selected = current_tool == category
-            card_class = "tool-picker-card selected" if is_selected else "tool-picker-card"
-            accent_color = info.get("color", "#667eea")
-            trigger_key = f"tool_picker_card_trigger_{col_index}_{abs(hash(category))}"
-            status_class = "tool-picker-status selected" if is_selected else "tool-picker-status"
-            status_text = t("当前已选中，点击卡片定位到功能区" if is_selected else "点击卡片进入功能区")
-            tool_icon_markup = build_tool_icon_badge(category, accent_color)
-            st.markdown(
-                f"""
-                <div class="tool-picker-linklike" data-trigger-key="{trigger_key}" role="button" tabindex="0" aria-label="{th(t("切换到{name}", name=tool_label(category)))}">
-                    <div class="{card_class}">
-                        <div class="tool-picker-icon">{tool_icon_markup}</div>
-                        <div class="tool-picker-title">{th(tool_label(category))}</div>
-                        <div class="tool-picker-desc">{th(tool_description(category))}</div>
+    for group in TOOL_GROUP_ORDER:
+        meta = TOOL_GROUP_META[group]
+        st.markdown(
+            f'<div class="tool-group-header" style="--tool-group-color: {meta["color"]};">'
+            f'<span class="tool-group-header__dot"></span>'
+            f'<span>{th(t(group))}</span>'
+            f'<span class="tool-group-header__desc">{th(t(meta["description"]))}</span>'
+            f"</div>",
+            unsafe_allow_html=True,
+        )
+        grouped_tools = [name for name, info in TOOL_CATEGORIES.items() if info.get("group") == group]
+        cols = st.columns(3)
+        col_index = 0
+        for category in grouped_tools:
+            with cols[col_index]:
+                info = TOOL_CATEGORIES[category]
+                is_selected = current_tool == category
+                card_class = "tool-picker-card selected" if is_selected else "tool-picker-card"
+                accent_color = info.get("color", "#2f6fed")
+                trigger_key = f"tool_picker_card_trigger_{col_index}_{abs(hash(category))}"
+                status_class = "tool-picker-status selected" if is_selected else "tool-picker-status"
+                status_text = t("当前已选中，点击卡片定位到功能区" if is_selected else "点击卡片进入功能区")
+                tool_icon_markup = build_tool_icon_badge(category, accent_color)
+                st.markdown(
+                    f"""
+                    <div class="tool-picker-linklike" data-trigger-key="{trigger_key}" role="button" tabindex="0" aria-label="{th(t("切换到{name}", name=tool_label(category)))}">
+                        <div class="{card_class}">
+                            <div class="tool-picker-icon">{tool_icon_markup}</div>
+                            <div class="tool-picker-title">{th(tool_label(category))}</div>
+                            <div class="tool-picker-desc">{th(tool_description(category))}</div>
+                        </div>
                     </div>
-                </div>
-                <div class="{status_class}">{status_text}</div>
-                """,
-                unsafe_allow_html=True,
-            )
-            if st.button(t("切换到{name}", name=tool_label(category)), key=trigger_key, use_container_width=True):
-                clear_hero_tool_query()
-                st.session_state.selected_tool = category
-                st.session_state.tool_picker_compact = True
-                st.session_state.scroll_to_tool_workspace = True
-                remember_recent_tool(category)
-                st.rerun()
+                    <div class="{status_class}">{status_text}</div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                if st.button(t("切换到{name}", name=tool_label(category)), key=trigger_key, use_container_width=True):
+                    clear_hero_tool_query()
+                    st.session_state.selected_tool = category
+                    st.session_state.tool_picker_compact = True
+                    st.session_state.scroll_to_tool_workspace = True
+                    remember_recent_tool(category)
+                    st.rerun()
 
-        col_index = (col_index + 1) % 3
+            col_index = (col_index + 1) % 3
 
     st.markdown("---")
 
@@ -705,6 +754,9 @@ if 'selected_tool' not in st.session_state:
     st.session_state.selected_tool = "数据生成工具"
 if 'tool_picker_compact' not in st.session_state:
     st.session_state.tool_picker_compact = False
+if 'hero_expanded' not in st.session_state:
+    # 默认折叠装饰 hero：高频用户直达工作区（#577）
+    st.session_state.hero_expanded = False
 if 'scroll_to_tool_workspace' not in st.session_state:
     st.session_state.scroll_to_tool_workspace = False
 if st.session_state.selected_tool not in TOOL_CATEGORIES:
@@ -720,7 +772,7 @@ remember_recent_tool(st.session_state.selected_tool)
 # 顶部标题区域（语言切换必须先于任何依赖语言的渲染）
 install_streamlit_i18n()
 render_locale_switcher()
-st.markdown(localized_headline(), unsafe_allow_html=True)
+render_headline_section()
 render_hero_tool_triggers()
 st.markdown('<div id="page-top"></div>', unsafe_allow_html=True)
 render_client_scripts()

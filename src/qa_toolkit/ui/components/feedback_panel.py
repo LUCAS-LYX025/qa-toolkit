@@ -38,23 +38,23 @@ class FeedbackSection:
             f"""
             <div style="
                 background:
-                    radial-gradient(circle at top right, rgba(250, 204, 21, 0.12), rgba(250, 204, 21, 0) 34%),
+                    radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.12), rgba(var(--rgb-accent), 0) 34%),
                     linear-gradient(145deg, rgba(247,249,253,0.98) 0%, rgba(238,243,250,0.98) 56%, rgba(247,239,223,0.98) 100%);
-                border: 1px solid #d5dce8;
+                border: 1px solid var(--color-line);
                 border-radius: 20px;
                 padding: 18px 20px;
                 margin: 10px 0 14px 0;
                 box-shadow:
-                    inset 0 1px 0 rgba(255,255,255,0.88),
-                    0 14px 28px rgba(15, 23, 42, 0.08);
+                    inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+                    0 14px 28px rgba(var(--rgb-ink-shadow), 0.08);
             ">
-                <div style="font-size: 12px; font-weight: 700; color: #b45309; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px;">
+                <div style="font-size: 12px; font-weight: 700; color: var(--color-warning-600); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px;">
                     {th("用户反馈")}
                 </div>
-                <div style="font-size: 18px; font-weight: 700; color: #17324a; margin-bottom: 6px;">
+                <div style="font-size: 18px; font-weight: 700; color: var(--color-ink); margin-bottom: 6px;">
                     {th("刚用完「{tool}」？给个快速反馈", tool=html.escape(str(t(tool_name))))}
                 </div>
-                <div style="font-size: 14px; color: #476179; line-height: 1.7;">
+                <div style="font-size: 14px; color: var(--color-ink-mute); line-height: 1.7;">
                     {th("详细表单改成弹出式，不再占一整段页面。当前工具已收到 {n} 条反馈，全站累计 {m} 条。", n=tool_feedback_count, m=total_feedback_count)}
                 </div>
             </div>
@@ -144,19 +144,19 @@ class FeedbackSection:
             st.markdown("""
             <div style='
                 background:
-                    radial-gradient(circle at top right, rgba(250, 204, 21, 0.12), rgba(250, 204, 21, 0) 34%),
+                    radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.12), rgba(var(--rgb-accent), 0) 34%),
                     linear-gradient(145deg, rgba(247,249,253,0.98) 0%, rgba(238,243,250,0.98) 56%, rgba(247,239,223,0.98) 100%);
                 padding: 20px;
                 border-radius: 16px;
-                border: 1px solid #d5dce8;
-                border-left: 4px solid #f59e0b;
-                box-shadow: inset 0 1px 0 rgba(255,255,255,0.88);
+                border: 1px solid var(--color-line);
+                border-left: 4px solid var(--color-warning-400);
+                box-shadow: inset 0 1px 0 rgba(var(--rgb-white), 0.88);
             '>
-                <h4 style='color: #17324a; margin-top: 0;'>💡 帮助我们做得更好！</h4>
-                <p style='color: #476179; margin-bottom: 15px;'>
+                <h4 style='color: var(--color-ink); margin-top: 0;'>💡 帮助我们做得更好！</h4>
+                <p style='color: var(--color-ink-mute); margin-bottom: 15px;'>
                     您的反馈对我们非常重要！请分享：
                 </p>
-                <ul style='color: #476179;'>
+                <ul style='color: var(--color-ink-mute);'>
                     <li>使用过程中遇到的任何问题</li>
                     <li>希望新增的功能或工具</li>
                     <li>界面或交互的优化建议</li>
@@ -373,10 +373,10 @@ class FeedbackSection:
         """渲染单个反馈卡片"""
         # 根据紧急程度设置颜色
         urgency_color = {
-            "一般": "#48bb78",
-            "重要": "#ed8936",
-            "紧急": "#f56565"
-        }.get(feedback['urgency'], "#718096")
+            "一般": "var(--color-success-600)",
+            "重要": "var(--color-warning-500)",
+            "紧急": "var(--color-error-600)"
+        }.get(feedback['urgency'], "var(--color-ink-mute)")
 
         # 根据评分设置星星
         stars = "⭐" * feedback['rating'] + "☆" * (5 - feedback['rating'])
@@ -393,16 +393,16 @@ class FeedbackSection:
             st.markdown(f"""
             <div style='
                 background:
-                    radial-gradient(circle at top right, rgba(250, 204, 21, 0.08), rgba(250, 204, 21, 0) 32%),
-                    linear-gradient(145deg, rgba(255,255,255,0.96) 0%, rgba(247,239,223,0.76) 100%);
+                    radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.08), rgba(var(--rgb-accent), 0) 32%),
+                    linear-gradient(145deg, rgba(var(--rgb-white), 0.96) 0%, rgba(247,239,223,0.76) 100%);
                 padding: 15px; 
                 border-radius: 16px; 
                 border-left: 4px solid {urgency_color};
                 margin: 10px 0;
                 border: 1px solid rgba(213, 220, 232, 0.86);
                 box-shadow:
-                    inset 0 1px 0 rgba(255,255,255,0.86),
-                    0 10px 20px rgba(15, 23, 42, 0.08);
+                    inset 0 1px 0 rgba(var(--rgb-white), 0.86),
+                    0 10px 20px rgba(var(--rgb-ink-shadow), 0.08);
             '>
                 <div style='display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;'>
                     <div>
@@ -411,14 +411,14 @@ class FeedbackSection:
                             {meta_text}
                         </span>
                     </div>
-                    <div style='color: #476179; font-size: 0.8em;'>
+                    <div style='color: var(--color-ink-mute); font-size: 0.8em;'>
                         {safe_timestamp}
                     </div>
                 </div>
-                <div style='color: #17324a; margin-bottom: 10px;'>
+                <div style='color: var(--color-ink); margin-bottom: 10px;'>
                     {safe_content}
                 </div>
-                <div style='color: #d69e2e; font-size: 0.9em;'>
+                <div style='color: var(--color-warning-500); font-size: 0.9em;'>
                     {stars} ({feedback['rating']}/5)
                 </div>
             </div>
@@ -430,18 +430,18 @@ class FeedbackSection:
         col1, col2, col3 = st.columns(3)
         with col1:
             st.markdown("**🛠️ 工具总数**")
-            st.markdown(f"<h3 style='text-align: center; color: #17324a;'>{len(TOOL_CATEGORIES)}</h3>",
+            st.markdown(f"<h3 style='text-align: center; color: var(--color-ink);'>{len(TOOL_CATEGORIES)}</h3>",
                         unsafe_allow_html=True)
         with col2:
             st.markdown("**📈 用户反馈**")
-            st.markdown(f"<h3 style='text-align: center; color: #224d79;'>{len(st.session_state.user_feedbacks)}</h3>",
+            st.markdown(f"<h3 style='text-align: center; color: var(--color-brand-700);'>{len(st.session_state.user_feedbacks)}</h3>",
                         unsafe_allow_html=True)
         with col3:
             st.markdown("**💝 感谢使用**")
-            st.markdown("<h3 style='text-align: center; color: #ea580c;'>❤️</h3>", unsafe_allow_html=True)
+            st.markdown("<h3 style='text-align: center; color: var(--color-copper-600);'>❤️</h3>", unsafe_allow_html=True)
 
         st.markdown("""
-        <div style='text-align: center; color: #476179; margin-top: 20px;'>
+        <div style='text-align: center; color: var(--color-ink-mute); margin-top: 20px;'>
             <small>感谢您使用测试工程师常用工具集！我们会根据您的反馈持续优化和改进。</small>
         </div>
         """, unsafe_allow_html=True)

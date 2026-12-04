@@ -14,15 +14,15 @@ def ensure_workflow_panel_styles() -> None:
             overflow: hidden;
             isolation: isolate;
             background:
-                radial-gradient(circle at top right, rgba(250, 204, 21, 0.17), rgba(250, 204, 21, 0) 34%),
+                radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.17), rgba(var(--rgb-accent), 0) 34%),
                 linear-gradient(145deg, rgba(249, 250, 252, 0.99) 0%, rgba(240, 244, 251, 0.99) 52%, rgba(248, 241, 226, 0.99) 100%);
             border: 1px solid rgba(193, 204, 219, 0.96);
             border-radius: 22px;
             padding: 1.08rem 1.18rem 1.14rem;
             margin: 0.7rem 0 1.06rem 0;
             box-shadow:
-                inset 0 1px 0 rgba(255,255,255,0.88),
-                0 16px 32px rgba(15, 23, 42, 0.09);
+                inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+                0 16px 32px rgba(var(--rgb-ink-shadow), 0.09);
         }
         .qa-guide-card::before {
             content: "";
@@ -30,14 +30,14 @@ def ensure_workflow_panel_styles() -> None:
             inset: 0 auto 0 0;
             width: 5px;
             pointer-events: none;
-            background: linear-gradient(180deg, rgba(234, 88, 12, 0.74) 0%, rgba(250, 204, 21, 0.58) 100%);
+            background: linear-gradient(180deg, rgba(234, 88, 12, 0.74) 0%, rgba(var(--rgb-accent), 0.58) 100%);
         }
         .qa-guide-card::after {
             content: "";
             position: absolute;
             inset: 0;
             pointer-events: none;
-            background: linear-gradient(135deg, rgba(255,255,255,0.20), rgba(255,255,255,0));
+            background: linear-gradient(135deg, rgba(var(--rgb-white), 0.20), rgba(var(--rgb-white), 0));
             z-index: -1;
         }
         .qa-guide-eyebrow {
@@ -49,22 +49,22 @@ def ensure_workflow_panel_styles() -> None:
             font-size: 0.76rem;
             font-weight: 700;
             letter-spacing: 0.04em;
-            color: #9a3412;
+            color: var(--color-copper-800);
             text-transform: uppercase;
             margin-bottom: 0.46rem;
             background: rgba(255, 247, 237, 0.92);
             border: 1px solid rgba(251, 191, 36, 0.24);
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.82);
+            box-shadow: inset 0 1px 0 rgba(var(--rgb-white), 0.82);
         }
         .qa-guide-title {
             font-size: 1.16rem;
             font-weight: 800;
-            color: #10253a;
+            color: var(--color-ink);
             margin-bottom: 0.4rem;
             letter-spacing: 0.01em;
         }
         .qa-guide-desc {
-            color: #314b61;
+            color: var(--color-ink-soft);
             line-height: 1.72;
             font-size: 0.95rem;
             font-weight: 600;
@@ -77,13 +77,13 @@ def ensure_workflow_panel_styles() -> None:
         }
         .qa-guide-step {
             position: relative;
-            background: linear-gradient(145deg, rgba(255,255,255,0.96) 0%, rgba(249,243,232,0.86) 100%);
+            background: linear-gradient(145deg, rgba(var(--rgb-white), 0.96) 0%, rgba(249,243,232,0.86) 100%);
             border: 1px solid rgba(210, 219, 231, 0.96);
             border-radius: 16px;
             padding: 0.8rem 0.9rem 0.86rem;
             box-shadow:
-                inset 0 1px 0 rgba(255,255,255,0.84),
-                0 8px 18px rgba(15, 23, 42, 0.05);
+                inset 0 1px 0 rgba(var(--rgb-white), 0.84),
+                0 8px 18px rgba(var(--rgb-ink-shadow), 0.05);
         }
         .qa-guide-step::before {
             content: "";
@@ -100,16 +100,16 @@ def ensure_workflow_panel_styles() -> None:
             width: 30px;
             height: 30px;
             border-radius: 999px;
-            background: linear-gradient(135deg, #071427 0%, #13294b 62%, #224d79 100%);
-            color: #f8fafc;
+            background: linear-gradient(135deg, var(--color-brand-900) 0%, var(--color-brand-800) 62%, var(--color-brand-700) 100%);
+            color: var(--color-on-dark);
             font-weight: 800;
             font-size: 0.88rem;
             margin-bottom: 0.52rem;
-            border: 1px solid rgba(250, 204, 21, 0.24);
-            box-shadow: 0 10px 16px rgba(7, 20, 39, 0.16);
+            border: 1px solid rgba(var(--rgb-accent), 0.24);
+            box-shadow: 0 10px 16px rgba(var(--rgb-ink-deep), 0.16);
         }
         .qa-guide-step-text {
-            color: #17324a;
+            color: var(--color-ink);
             line-height: 1.62;
             font-size: 0.93rem;
             font-weight: 600;
@@ -119,31 +119,31 @@ def ensure_workflow_panel_styles() -> None:
         }
         .qa-guide-tip {
             display: inline-block;
-            background: rgba(255,255,255,0.9);
+            background: rgba(var(--rgb-white), 0.9);
             border: 1px solid rgba(251, 191, 36, 0.22);
-            color: #28455d;
+            color: var(--color-ink-soft);
             border-radius: 999px;
             padding: 0.26rem 0.68rem;
             margin: 0 0.44rem 0.44rem 0;
             font-size: 0.81rem;
             font-weight: 600;
             box-shadow:
-                inset 0 1px 0 rgba(255,255,255,0.84),
-                0 4px 10px rgba(15, 23, 42, 0.04);
+                inset 0 1px 0 rgba(var(--rgb-white), 0.84),
+                0 4px 10px rgba(var(--rgb-ink-shadow), 0.04);
         }
         .qa-export-card {
             position: relative;
             overflow: hidden;
             background:
-                radial-gradient(circle at top right, rgba(250, 204, 21, 0.14), rgba(250, 204, 21, 0) 34%),
+                radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.14), rgba(var(--rgb-accent), 0) 34%),
                 linear-gradient(145deg, rgba(247,249,253,0.98) 0%, rgba(238,243,250,0.98) 56%, rgba(247,239,223,0.98) 100%);
-            border: 1px solid rgba(199, 164, 79, 0.42);
+            border: 1px solid rgba(var(--rgb-accent), 0.42);
             border-radius: 20px;
             padding: 1rem 1.1rem;
             margin: 0.8rem 0;
             box-shadow:
-                inset 0 1px 0 rgba(255,255,255,0.88),
-                0 14px 28px rgba(15, 23, 42, 0.08);
+                inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+                0 14px 28px rgba(var(--rgb-ink-shadow), 0.08);
         }
         .qa-export-card::before {
             content: "";
@@ -155,11 +155,11 @@ def ensure_workflow_panel_styles() -> None:
         .qa-export-title {
             font-size: 1.02rem;
             font-weight: 700;
-            color: #17324a;
+            color: var(--color-ink);
             margin-bottom: 0.22rem;
         }
         .qa-export-desc {
-            color: #476179;
+            color: var(--color-ink-mute);
             line-height: 1.6;
             font-size: 0.92rem;
         }

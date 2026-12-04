@@ -22,19 +22,19 @@ def _inject_styles() -> None:
             background:
                 radial-gradient(circle at top right, color-mix(in srgb, var(--hero-accent) 18%, white 82%), transparent 52%),
                 linear-gradient(145deg, rgba(250, 252, 255, 0.99) 0%, rgba(241, 246, 252, 0.99) 56%, rgba(248, 244, 236, 0.99) 100%);
-            color: #17324a;
+            color: var(--color-ink);
             border: 1px solid rgba(208, 218, 231, 0.96);
             box-shadow:
-                inset 0 1px 0 rgba(255,255,255,0.88),
-                0 18px 36px rgba(15, 23, 42, 0.08);
+                inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+                0 18px 36px rgba(var(--rgb-ink-shadow), 0.08);
         }
         .qa-tool-shell-hero::before {
             content: "";
             position: absolute;
             inset: 0;
             background:
-                linear-gradient(135deg, rgba(255,255,255,0.22), rgba(255,255,255,0.02)),
-                radial-gradient(circle at bottom left, color-mix(in srgb, var(--hero-accent) 10%, white 90%), rgba(255,255,255,0) 42%);
+                linear-gradient(135deg, rgba(var(--rgb-white), 0.22), rgba(var(--rgb-white), 0.02)),
+                radial-gradient(circle at bottom left, color-mix(in srgb, var(--hero-accent) 10%, white 90%), rgba(var(--rgb-white), 0) 42%);
             pointer-events: none;
             z-index: 0;
         }
@@ -44,11 +44,11 @@ def _inject_styles() -> None:
             max-width: 920px;
             padding: 18px 20px 16px;
             border-radius: 18px;
-            background: linear-gradient(135deg, rgba(255,255,255,0.84), rgba(255,255,255,0.70));
+            background: linear-gradient(135deg, rgba(var(--rgb-white), 0.84), rgba(var(--rgb-white), 0.70));
             border: 1px solid rgba(214, 223, 234, 0.92);
             box-shadow:
-                inset 0 1px 0 rgba(255,255,255,0.84),
-                0 10px 22px rgba(15, 23, 42, 0.06);
+                inset 0 1px 0 rgba(var(--rgb-white), 0.84),
+                0 10px 22px rgba(var(--rgb-ink-shadow), 0.06);
         }
         .qa-tool-shell-hero__content::before {
             content: "";
@@ -66,8 +66,8 @@ def _inject_styles() -> None:
             letter-spacing: 0.01em;
             color: var(--hero-title-color);
             text-shadow:
-                0 1px 0 rgba(255,255,255,0.52),
-                0 2px 8px rgba(15, 23, 42, 0.08);
+                0 1px 0 rgba(var(--rgb-white), 0.52),
+                0 2px 8px rgba(var(--rgb-ink-shadow), 0.08);
         }
         .qa-tool-shell-hero__desc {
             margin: 0;
@@ -76,7 +76,7 @@ def _inject_styles() -> None:
             color: var(--hero-desc-color);
             font-weight: 700;
             text-shadow:
-                0 1px 0 rgba(255,255,255,0.42);
+                0 1px 0 rgba(var(--rgb-white), 0.42);
         }
         .qa-tool-shell-tags {
             display: flex;
@@ -91,29 +91,29 @@ def _inject_styles() -> None:
             font-weight: 700;
             background: color-mix(in srgb, var(--hero-accent) 10%, white 90%);
             border: 1px solid color-mix(in srgb, var(--hero-accent) 22%, white 78%);
-            color: #17324a;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.72);
+            color: var(--color-ink);
+            box-shadow: inset 0 1px 0 rgba(var(--rgb-white), 0.72);
         }
         .qa-tool-shell-empty {
-            border: 1px dashed rgba(250, 204, 21, 0.28);
+            border: 1px dashed rgba(var(--rgb-accent), 0.28);
             border-radius: 18px;
             padding: 20px 18px;
             margin: 14px 0;
             background:
-                radial-gradient(circle at top right, rgba(250, 204, 21, 0.10), rgba(250, 204, 21, 0) 40%),
+                radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.10), rgba(var(--rgb-accent), 0) 40%),
                 linear-gradient(145deg, rgba(247, 249, 253, 0.98), rgba(238, 243, 250, 0.98), rgba(247, 239, 223, 0.98));
             box-shadow:
-                inset 0 1px 0 rgba(255,255,255,0.88),
-                0 12px 22px rgba(7, 20, 39, 0.06);
+                inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+                0 12px 22px rgba(var(--rgb-ink-deep), 0.06);
         }
         .qa-tool-shell-empty h4 {
             margin: 0 0 8px;
             font-size: 1rem;
-            color: #17324a;
+            color: var(--color-ink);
         }
         .qa-tool-shell-empty p {
             margin: 0;
-            color: #436176;
+            color: var(--color-ink-soft);
             line-height: 1.6;
             font-size: 0.92rem;
         }
@@ -122,22 +122,22 @@ def _inject_styles() -> None:
             padding: 14px 16px;
             margin: 8px 0 18px;
             background:
-                radial-gradient(circle at top right, rgba(250, 204, 21, 0.10), rgba(250, 204, 21, 0) 38%),
+                radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.10), rgba(var(--rgb-accent), 0) 38%),
                 linear-gradient(145deg, rgba(247, 249, 253, 0.98), rgba(238, 243, 250, 0.98), rgba(247, 239, 223, 0.98));
             border: 1px solid rgba(213, 220, 232, 0.96);
             box-shadow:
-                inset 0 1px 0 rgba(255,255,255,0.88),
-                0 10px 20px rgba(7, 20, 39, 0.06);
+                inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+                0 10px 20px rgba(var(--rgb-ink-deep), 0.06);
         }
         .qa-tool-shell-tips strong {
             display: block;
             margin-bottom: 8px;
-            color: #17324a;
+            color: var(--color-ink);
         }
         .qa-tool-shell-tips ul {
             margin: 0;
             padding-left: 18px;
-            color: #436176;
+            color: var(--color-ink-soft);
         }
         .qa-tool-shell-tips li {
             margin: 4px 0;
@@ -153,9 +153,9 @@ def render_tool_page_hero(
     title: str,
     description: str,
     tags: Iterable[str] | None = None,
-    accent: str = "#2563eb",
-    title_color: str = "#10253a",
-    description_color: str = "#365168",
+    accent: str = "var(--color-brand-600)",
+    title_color: str = "var(--color-ink)",
+    description_color: str = "var(--color-ink-soft)",
 ) -> None:
     _inject_styles()
     # 所有进入 HTML 的动态内容统一转义，避免污染页面结构（与同类组件保持一致）。

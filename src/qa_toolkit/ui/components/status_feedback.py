@@ -8,34 +8,36 @@ import streamlit as st
 from qa_toolkit.core.i18n import t
 
 
+# 语义色约定（固化，防漂移）：error=红 · warning=琥珀 · success=绿 · info=蓝。
+# 任何反馈组件不得跨语义用色；色值全部引用 CSS_STYLES :root 的 --color-* token。
 STATUS_META = {
     "success": {
         "icon": "✓",
         "title": "处理成功",
-        "bg": "linear-gradient(145deg, #fff7e6 0%, #faeecf 54%, #f7efe2 100%)",
-        "border": "#f59e0b",
-        "text": "#9a3412",
+        "bg": "linear-gradient(145deg, color-mix(in srgb, var(--color-success-100) 55%, white) 0%, var(--color-success-100) 54%, color-mix(in srgb, var(--color-success-100) 82%, white) 100%)",
+        "border": "var(--color-success-600)",
+        "text": "var(--color-success-800)",
     },
     "info": {
         "icon": "i",
         "title": "结果提示",
-        "bg": "linear-gradient(145deg, #eef4ff 0%, #e6edf7 58%, #f3f6fb 100%)",
-        "border": "#224d79",
-        "text": "#17324a",
+        "bg": "linear-gradient(145deg, color-mix(in srgb, var(--color-info-100) 55%, white) 0%, var(--color-info-100) 58%, color-mix(in srgb, var(--color-info-100) 82%, white) 100%)",
+        "border": "var(--color-info-600)",
+        "text": "var(--color-ink)",
     },
     "warning": {
         "icon": "!",
         "title": "请先确认",
-        "bg": "linear-gradient(145deg, #fff8e5 0%, #fbefc8 56%, #f8f2df 100%)",
-        "border": "#d97706",
-        "text": "#92400e",
+        "bg": "linear-gradient(145deg, color-mix(in srgb, var(--color-warning-100) 55%, white) 0%, var(--color-warning-100) 56%, color-mix(in srgb, var(--color-warning-100) 82%, white) 100%)",
+        "border": "var(--color-warning-600)",
+        "text": "var(--color-warning-700)",
     },
     "error": {
         "icon": "×",
         "title": "处理失败",
-        "bg": "linear-gradient(145deg, #fff1ee 0%, #fde6df 56%, #f8ece8 100%)",
-        "border": "#dc2626",
-        "text": "#991b1b",
+        "bg": "linear-gradient(145deg, color-mix(in srgb, var(--color-error-100) 55%, white) 0%, var(--color-error-100) 56%, color-mix(in srgb, var(--color-error-100) 82%, white) 100%)",
+        "border": "var(--color-error-600)",
+        "text": "var(--color-error-800)",
     },
 }
 
