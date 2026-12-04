@@ -52,10 +52,9 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 **[在线体验](https://lucas-testtool-online.streamlit.app/)** | [使用手册](MANUAL.md) | [部署指南](DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md) | [Releases](https://github.com/LUCAS-LYX025/qa-toolkit/releases) | [Issues](https://github.com/LUCAS-LYX025/qa-toolkit/issues)
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.54.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
 [![tests](https://img.shields.io/badge/tests-1011%20passed-blue)](#测试)
-[![license](https://img.shields.io/badge/license-联系作者-lightgrey)](#许可与致谢)
 
 </div>
 
@@ -172,7 +171,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.4.0`（CLI 版对应 `v1.4.0-cli`）。本地构建两个目标：
+浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.5.3`（CLI 版对应 `v1.5.3-cli`）。本地构建两个目标：
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -616,7 +615,7 @@ flowchart TB
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
-| 浏览器端到端回归 | `~/e2e-lab/qatoolkit/`（20 个用例文件） |
+| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（20 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
 | 完整操作手册 | [MANUAL.md](MANUAL.md) |
 
 </details>

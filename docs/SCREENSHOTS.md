@@ -522,4 +522,4 @@ qa-toolkit report-viewer results.json --output report.html --attachments traces/
 | Orange dot | The orange ring in animations marks a click position; it isn't a UI element |
 | Reproduction | Start the app with [README quick start](../README.en.md#quick-start) and follow the steps above |
 
-> Want to add or update demo material? See "Demo asset spec" in the [contributing guide](CONTRIBUTING.md). Note the written demo entries currently live in the [Chinese page](SCREENSHOTS.zh-CN.md).
+> Want to add or update demo material? See "Demo asset spec" in the [contributing guide](../CONTRIBUTING.md). Note the written demo entries currently live in the [Chinese page](SCREENSHOTS.zh-CN.md).
