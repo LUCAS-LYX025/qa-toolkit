@@ -24,7 +24,7 @@
 
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
-> **📢 News · v1.5.3**：中英文档、路线图与工具内嵌「使用说明 / 注意事项」全局对齐，补齐英文深度文档，并修复数据生成结果区多条数据被折叠成一行的问题。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.5.3)。
+> **📢 News · v1.6.0**：缺陷绩效新增结果型健康分（0–100 + 四档分层 + 基线偏移），报告产物支持 ZIP 反向渲染与匿名化交付，新增分层配置；同时修复线上图片工具按钮被挤出视口导致「点了没反应」的问题。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.6.0)。
 
 <img src="docs/images/demo-navigate.webp" alt="QA Toolkit 操作演示：浏览 17 个工具并切换到其中一个" width="100%" />
 
@@ -171,7 +171,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.5.3`（CLI 版对应 `v1.5.3-cli`）。本地构建两个目标：
+浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.6.0`（CLI 版对应 `v1.6.0-cli`）。本地构建两个目标：
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
