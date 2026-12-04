@@ -20,6 +20,8 @@ from qa_toolkit.core import api_automation_registry as reg  # noqa: E402
 from qa_toolkit.reporting.report_generator import EnhancedReportGenerator  # noqa: E402
 
 CORE_SRC = (ROOT / "src/qa_toolkit/core/api_test_core.py").read_text(encoding="utf-8")
+# #583：生成脚本运行时模板已外置为独立模块，源码契约断言需同时覆盖它。
+RUNTIME_TEMPLATE_SRC = (ROOT / "src/qa_toolkit/core/generated_script_runtime.py").read_text(encoding="utf-8")
 PAGE_SRC = (ROOT / "src/qa_toolkit/ui/pages/api_automation_page.py").read_text(encoding="utf-8")
 REPORT_SRC = (ROOT / "src/qa_toolkit/reporting/report_generator.py").read_text(encoding="utf-8")
 REGISTRY_FILE = ROOT / "src/qa_toolkit/core/api_automation_registry.py"
@@ -129,7 +131,7 @@ def test_auto_03_ssl_verification_is_on_by_default(core):
     checkbox = PAGE_SRC.split('st.checkbox("验证 SSL 证书"')[1][:140]
     assert "value=False" not in checkbox
     assert "default_verify_ssl" in checkbox
-    assert 'bool(CONFIG.get("verify_ssl", True))' in CORE_SRC
+    assert 'bool(CONFIG.get("verify_ssl", True))' in RUNTIME_TEMPLATE_SRC
 
 
 def test_auto_04_path_params_are_url_encoded(core):
