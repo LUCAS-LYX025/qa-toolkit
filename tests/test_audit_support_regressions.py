@@ -208,9 +208,14 @@ def test_ip_lookup_queries_handle_network_failures():
     assert icp["success"] is False
     assert "error" in icp
 
-    with patch.object(tool, "_request_json", side_effect=TimeoutError("timeout")):
+    # #537: query_subdomains 有两个数据源（crt.sh 走 _request_json、HackerTarget 走
+    # _request_text），必须同时 mock，否则测试依赖真实外网、离线/CI 环境不稳定。
+    with patch.object(tool, "_request_json", side_effect=TimeoutError("timeout")), \
+         patch.object(tool, "_request_text", side_effect=TimeoutError("timeout")):
         subdomains = tool.query_subdomains("example.com")
-    assert subdomains["success"] is True
+    # 所有数据源均离线时按设计返回失败状态，不依赖"至少一个源在线"。
+    assert subdomains["success"] is False
+    assert subdomains["status"] == "failed"
     assert "查询失败" in subdomains["data"]["错误信息"]
 
     with patch.object(tool, "_request_text", side_effect=OSError("offline")):
@@ -334,3 +339,22 @@ def test_decode_uploaded_text_reports_missing_textutil():
     with patch("qa_toolkit.utils.text_analysis.shutil.which", return_value=None):
         with pytest.raises(ValueError, match="textutil"):
             decode_uploaded_text(b"binary", "document.doc")
+
+
+def test_parse_har_data_tolerates_malformed_log_and_response():
+    """#558: 畸形 HAR 的 log/response 非 dict 时不应抛未捕获 AttributeError 页面崩溃。"""
+    import pytest
+    from qa_toolkit.core.api_test_core import InterfaceAutoTestCore
+
+    core = InterfaceAutoTestCore()
+    # log 非 dict → 友好 ValueError
+    with pytest.raises(ValueError):
+        core.parse_har_data({"log": "not-a-dict"})
+    # response 非 dict（str/None/int/list）→ 跳过该字段，不崩溃
+    for bad_response in ("BAD", None, 200, []):
+        har = {"log": {"entries": [{
+            "request": {"method": "GET", "url": "http://example.com/api"},
+            "response": bad_response,
+        }]}}
+        result = core.parse_har_data(har)
+        assert len(result) == 1

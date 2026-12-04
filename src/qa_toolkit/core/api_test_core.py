@@ -365,7 +365,12 @@ class InterfaceAutoTestCore:
 
     def parse_har_data(self, har_data: Dict[str, Any]) -> List[Dict[str, Any]]:
         """解析 HAR 内容"""
+        if not isinstance(har_data, dict):
+            raise ValueError("HAR 内容必须是对象")
         log_data = har_data.get("log", {})
+        # #558: log 非 dict 时直接 .get 会抛未捕获 AttributeError，导致页面 500。
+        if not isinstance(log_data, dict):
+            raise ValueError("HAR 文件缺少合法的 log 对象")
         entries = log_data.get("entries", [])
         if not isinstance(entries, list):
             raise ValueError("HAR 文件缺少 log.entries")
@@ -379,6 +384,10 @@ class InterfaceAutoTestCore:
             response = entry.get("response", {})
             if not isinstance(request, dict):
                 continue
+            # #558: response 非 dict（str/None/int/list 等畸形 HAR 常见）时
+            # 后续 response.get 会抛 AttributeError；跳过畸形条目并继续解析其余请求。
+            if not isinstance(response, dict):
+                response = {}
 
             method = self._clean_text(request.get("method")) or "GET"
             raw_url = self._clean_text(request.get("url"))
