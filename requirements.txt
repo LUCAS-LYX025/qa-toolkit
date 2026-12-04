@@ -3,7 +3,7 @@
 # 分层文件：requirements-core.txt（CLI 最小集） / requirements-ui.txt（界面与工具页）。
 # 安装方式也可选 `pip install .`（默认 core）、`pip install ".[ui]"`、`pip install ".[dev]"`。
 -r requirements-ui.txt
-pytest==9.0.3
+pytest==9.2.0
 
 # 已移除 13 个源码零引用包（含传递依赖约 583 MB）：
 # matplotlib / seaborn / opencv-python / scikit-image / pymupdf / pdf2image /

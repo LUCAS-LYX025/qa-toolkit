@@ -260,8 +260,10 @@ def test_favorites_keep_runtime_context():
     app.text_input(key="regex_tool_pattern").set_value(r"ABC").run()
     app.text_area(key="regex_tool_text").set_value("abc").run()
     app.checkbox(key="regex_tool_ignore_case").check().run()
-    app.text_input(key="regex_tool_replacement_text").set_value("X").run()
+    # 替换输入框在「启用替换」勾选前是 disabled 的；Streamlit 1.65 的 AppTest 会拒绝
+    # 操作 disabled 控件（浏览器用户也点不到），顺序必须反过来。
     app.checkbox(key="regex_tool_enable_replacement").check().run()
+    app.text_input(key="regex_tool_replacement_text").set_value("X").run()
     app.button(key="regex_tool_add_favorite").click().run()
     _no_exception(app)
 

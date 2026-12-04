@@ -24,7 +24,7 @@
 
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
 
-> **📢 News · v1.6.0**: Defect performance now reports an outcome-based health score (0-100 + four bands + baseline shift), report bundles can be reverse-rendered from ZIP and anonymized, and layered settings land; the image tool's buttons no longer get pushed out of the viewport. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.6.0).
+> **📢 News · v1.6.0**: Defect performance now reports an outcome-based health score (0-100 + four bands + baseline shift), report bundles can be reverse-rendered from ZIP and anonymized, and layered settings land; the image tool's buttons no longer get pushed out of the viewport, and the stack moved to Streamlit 1.65 / pandas 2.3 / NumPy 2.2. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.6.0).
 
 <img src="docs/images/demo-navigate-en.webp" alt="QA Toolkit demo: browse all 17 tools and switch into one" width="100%" />
 
@@ -45,14 +45,14 @@ streamlit run streamlit_app.py
 
 On Windows, replace `source .venv/bin/activate` with `.venv\Scripts\activate` (PowerShell: `.venv\Scripts\Activate.ps1`).
 
-Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.54.0, pandas to 2.1.4, numpy to 1.26.3 and pyarrow to 23.0.1 — pinned both to avoid component compatibility issues and to cover the patched releases of known advisories. Cloning requires [Git](https://git-scm.com/downloads). Dependencies are layered: `requirements-core.txt` for CLI only, `requirements-ui.txt` for the UI and tool pages, `requirements.txt` for everything; `pip install .` / `pip install ".[ui]"` also works and exposes the `qa-toolkit` command. See [Installation and dependency layers](#installation-and-dependency-layers).
+Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pandas to 2.3.3, numpy to 2.2.6 and pyarrow to 25.0.1 — pinned both to avoid component compatibility issues and to cover the patched releases of known advisories. Cloning requires [Git](https://git-scm.com/downloads). Dependencies are layered: `requirements-core.txt` for CLI only, `requirements-ui.txt` for the UI and tool pages, `requirements.txt` for everything; `pip install .` / `pip install ".[ui]"` also works and exposes the `qa-toolkit` command. See [Installation and dependency layers](#installation-and-dependency-layers).
 
 </div>
 
 **[Live demo](https://lucas-testtool-online.streamlit.app/)** | [Manual](MANUAL.md) | [Deployment guide](DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md) | [Releases](https://github.com/LUCAS-LYX025/qa-toolkit/releases) | [Issues](https://github.com/LUCAS-LYX025/qa-toolkit/issues)
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.54.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
 [![tests](https://img.shields.io/badge/tests-1108%20passed-blue)](#tests)
 

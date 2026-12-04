@@ -58,11 +58,13 @@ def test_timezone_conversion_dst_errors() -> None:
 # ---------- DT-03: 节假日年份缺口降级 ----------
 
 def test_summarize_far_future_year_degrades_without_crash() -> None:
+    # holidays 0.107 起 2050/2100 也带 CN 节假日数据（劳动节等），不再是无数据年份。
+    # 想验证「无数据时降级成纯周末统计」得挑更远的年份，否则测的是节假日命中而非降级。
     summary = DateTimeUtils.summarize_date_range(
-        datetime.date(2100, 1, 1), datetime.date(2100, 1, 7), country="CN")
+        datetime.date(2200, 1, 1), datetime.date(2200, 1, 7), country="CN")
     assert summary["calendar_days"] == 7
     assert summary["business_days"] == 5  # 无节假日数据时按纯周末统计
-    assert 2100 in summary["unsupported_holiday_years"]
+    assert 2200 in summary["unsupported_holiday_years"]
 
 
 def test_is_holiday_unsupported_year_returns_false() -> None:
@@ -333,10 +335,11 @@ def test_batch_rows_include_chinese_weekday_column() -> None:
 # ---------- DT-19: SLA 节假日日历 ----------
 
 def test_sla_honors_holiday_calendar() -> None:
-    # 2026-05-01（周五）是中国法定节假日
+    # 2026-05-01（周五）是法定节假日；holidays 0.107 起 05-04（observed）与 05-05
+    # （05/09 调休）也计为休市，所以顺延到 05-06 周三。旧版本只有 05-01 一天，会算成 05-04。
     due = DateTimeUtils.calculate_sla_due_date(
         datetime.datetime(2026, 4, 30, 16, 0), 4, 9, 18, country="CN")
-    assert due == datetime.datetime(2026, 5, 4, 11, 0)
+    assert due == datetime.datetime(2026, 5, 6, 11, 0)
     # 不传 country 时保持旧行为（只跳周末）：5-1 周五算工作日
     due_default = DateTimeUtils.calculate_sla_due_date(
         datetime.datetime(2026, 4, 30, 16, 0), 4, 9, 18)
