@@ -1379,7 +1379,9 @@ class AuthorProfile:
                     // 自身高度设大后，它们会跟着变大，ResizeObserver 再触发，形成
                     // 「+8px → 变高 → 再 +8px」的正反馈，高度能涨到几万像素，把功能按钮
                     // 顶出视口。改为只量内容根容器 .author-deck 的高度，并设硬上限。
-                    var MAX_FRAME_HEIGHT = 1200;
+                    // 上限只做「防失控兜底」，要高于内容真实高度（实测约 2560px），
+                    // 否则侧栏展开时卡片下半部分会被切掉。
+                    var MAX_FRAME_HEIGHT = 3000;
                     var lastHeight = 0;
 
                     function updateFrameHeight() {{
