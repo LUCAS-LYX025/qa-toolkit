@@ -385,3 +385,15 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 4. **配置分层走原子写 + 备份**。新增 `config/settings.py`，内置默认随代码升级、用户 JSON 单独放 `workspace/settings.json`，深合并只接受已知键、未知键告警；写入用临时文件 + `os.replace`，已有文件先备份成带时间戳的 `.bak`，权限收紧到 600。对应 MantisBT 的升级前备份纪律，但不引入数据库与 web 安装流程。
 
 **验证**：全量 1088 passed（本轮新增 22 条回归锁：KPI 归一/分层边界、偏移护栏、空集与除零、ZIP 回灌正反与体积护栏、CLI 反向渲染、匿名化幂等与 mapping 不出包、默认不匿名、表格上限、配置深合并/损坏回退/备份/CLI，以及四语 tool_docs 健康分说明锁）。E2E 另补 6 条浏览器/CLI 用例，覆盖缺陷绩效健康分空态、报告往返与损坏护栏、匿名化映射、分层配置。回归锁在 `tests/test_benchmark_devpulse_coverity_mantis.py`、`tests/test_docs_consistency.py` 与 `tests/test_tool_docs_consistency.py`。
+
+## 43. 三项内核整理：运行时外置、跨页状态收敛、可取消执行句柄
+
+**决策**：本轮落地三项纯工程整理，均不改变对外行为——生成脚本运行时源码外置为真实模块（#583）、跨页 `session_state` 用 typed store 门面收敛（#584）、子进程执行封装为可取消/流式句柄（#585）。
+
+**为什么与取舍**：
+
+1. **运行时源码外置**。原先 `api_test_core.py` 用巨型字符串常量内嵌约 880 行生成脚本、`script_sandbox.py` 内嵌约 605 行运行时源码，既难做静态检查也让主文件膨胀。抽成 `core/generated_script_runtime.py` 的 `RUNTIME_SCRIPT_TEMPLATE` 与 `core/sandbox_runtime_source.py` 的 `RUNTIME_SOURCE`，主文件相应瘦身；保留字节级兼容与函数签名不变，避免生成物语义漂移。iframe 的 `document.lang` 同步改用裸 JS 常量拼接，杜绝嵌套 `<script>`。
+2. **跨页状态收敛**。新增 `ui/state/app_state.py`，以 `AppState` + `SHARED_STATE_KEYS` + `init_shared_state()` 收敛 6 个跨页 key（`selected_tool` / `recent_tools` / `locale` / `tool_picker_compact` / `hero_expanded` / `scroll_to_tool_workspace`），在入口统一初始化并做默认值/去重/一次性 scroll flag 处理。旧读写点保留门面，行为不变；诊断视图用 `@st.fragment` 局部刷新。
+3. **可取消流式句柄**。新增 `core/run_handle.py`，以 `Popen` 逐行读 + `cancel()`（terminate → kill → wait）+ 全局/空闲两级超时 + 有界缓冲封装子进程执行；`api_test_core` 增加 `start_run()` / `finish_run()` 复用既有 `CASE_RESULT` 解析器，旧 `_run_command` 不动。取消/超时场景保留已完成的部分结果并标注状态。
+
+**验证**：全量 1108 passed（本轮新增 20 条回归锁：`tests/test_generated_script_runtime.py` 5 条锁外置结构与字节兼容、`tests/test_app_state.py` 6 条锁默认值/幂等/去重/一次性 scroll flag、`tests/test_run_handle.py` 9 条锁流式/取消保留部分结果/超时/有界缓冲/坏行隔离/无僵尸进程）。
