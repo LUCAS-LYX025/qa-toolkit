@@ -1262,6 +1262,12 @@ CSS_STYLES = """
         box-shadow: 0 14px 28px rgba(var(--rgb-ink-deep), 0.24);
     }
 
+    /* hero 节点键盘焦点环（#580） */
+    .qa-app-hero__node:focus-visible {
+        outline: 3px solid var(--color-copper-400) !important;
+        outline-offset: 3px !important;
+    }
+
     .qa-app-hero__node--1 { top: 16px; left: 18px; animation-delay: 0.2s; }
     .qa-app-hero__node--2 { top: 34px; right: 6px; animation-delay: 0.8s; }
     .qa-app-hero__node--3 { bottom: 28px; left: -2px; animation-delay: 1.2s; }
@@ -2864,16 +2870,26 @@ CSS_STYLES = """
         }
     }
 
-    /* 窄屏多列布局降级：≥3 列的按钮组/指标卡/面板强制换行，避免被压成竖排或截断。
-       侧栏展开时 768px 视口主区仅约 480px，故阈值取 900px。宽屏完全不受影响。
-       用 30% min-width 让每行约 3 列，既保证内容宽度又不至于每行只剩一列。 */
-    @media (max-width: 900px) {
-        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"]:nth-child(3)) {
-            flex-wrap: wrap !important;
+    /* ===== 响应式断点（#579）=====
+       手机 <576px 单列堆叠；576–991px 两列；≥992px 恢复桌面原列数。
+       规则作用于全部 stHorizontalBlock 列（覆盖全站 st.columns 布局），
+       不依赖 :has(nth-child) 计数，4/5/6 列布局在窄屏自然 2 列/1 列换行，
+       不再出现孤行。按钮组同样堆叠，保证 44px 点击目标宽度。 */
+    @media (max-width: 575px) {
+        div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {
+            flex: 1 1 100% !important;
+            min-width: 100% !important;
         }
+
+        .tool-picker-card {
+            min-height: 0 !important;
+        }
+    }
+
+    @media (min-width: 576px) and (max-width: 991px) {
         div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"]:nth-child(3)) > div[data-testid="stColumn"] {
-            flex: 1 1 30% !important;
-            min-width: 30% !important;
+            flex: 1 1 48% !important;
+            min-width: 48% !important;
         }
     }
 
@@ -2967,12 +2983,19 @@ CSS_STYLES = """
     }
 
     .tool-picker-linklike:hover,
-    .tool-picker-linklike:focus,
     .tool-picker-linklike:active,
     .tool-picker-linklike:visited {
         color: inherit !important;
         text-decoration: none !important;
         outline: none !important;
+    }
+
+    /* 键盘焦点指示（#580，WCAG 2.2 Focus Appearance）：
+       用 3px 铜橙 outline + 3px offset，焦点环与深色卡片对比度 ≥3:1，
+       不再用 outline:none 抹掉系统焦点环。 */
+    .tool-picker-linklike:focus-visible {
+        outline: 3px solid var(--color-copper-400) !important;
+        outline-offset: 3px !important;
     }
 
     .tool-picker-linklike:hover .tool-picker-card,
@@ -3038,28 +3061,12 @@ CSS_STYLES = """
             0 16px 26px rgba(var(--rgb-ink-deep), 0.2);
     }
 
+    /* 工具卡触发按钮仅供 JS 桥接点击。display:none 整体移出布局与 Tab 序，
+       否则 height:0/opacity:0 的隐藏按钮仍会成为「幽灵 Tab 停靠点」，
+       键盘用户要多按 17 次 Tab 且焦点落在不可见元素上（#580）。
+       button.click() 对 display:none 元素依然有效，桥接不受影响。 */
     div[data-testid="stElementContainer"][class*="st-key-tool_picker_card_trigger_"] {
-        margin: 0 !important;
-        height: 0 !important;
-        min-height: 0 !important;
-        overflow: hidden !important;
-    }
-
-    div[data-testid="stElementContainer"][class*="st-key-tool_picker_card_trigger_"] .stButton {
-        height: 0 !important;
-        min-height: 0 !important;
-        opacity: 0 !important;
-        pointer-events: none !important;
-    }
-
-    div[data-testid="stElementContainer"][class*="st-key-tool_picker_card_trigger_"] .stButton button {
-        height: 0 !important;
-        min-height: 0 !important;
-        padding: 0 !important;
-        border: 0 !important;
-        margin: 0 !important;
-        opacity: 0 !important;
-        box-shadow: none !important;
+        display: none !important;
     }
 
     /* hero 触发按钮仅供 JS 桥接点击，display:none 整体移出布局，
@@ -3205,6 +3212,29 @@ CSS_STYLES = """
         .tool-picker-linklike:focus .tool-picker-card {
             transform: none !important;
         }
+    }
+
+    /* ===== 跳到工作区 skip link（#580）=====
+       首个可聚焦元素；Tab 聚焦前视觉隐藏，聚焦后固定在左上角显示。 */
+    .qa-skip-link {
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        z-index: 999;
+        padding: 10px 18px;
+        background: var(--color-brand-900);
+        color: var(--color-on-dark);
+        font-weight: 700;
+        border: 2px solid var(--color-copper-400);
+        border-radius: var(--radius-md);
+        text-decoration: none;
+    }
+
+    .qa-skip-link:focus {
+        left: 16px;
+        top: 12px;
+        outline: 3px solid var(--color-copper-400) !important;
+        outline-offset: 2px !important;
     }
 
     /* ===== 紧凑标题条（hero 默认折叠态，issue #577） ===== */

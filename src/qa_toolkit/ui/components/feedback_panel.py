@@ -6,6 +6,36 @@ from qa_toolkit.core.i18n import t, th
 from qa_toolkit.support.feedback_store import FeedbackStore
 
 # === 留言反馈区域 ===
+
+# 反馈只写本机 SQLite，没有任何上报通道；文案必须与数据流向一致（#586）。
+# 想让维护者看到的唯一出口是 GitHub Issues，面板里显式给出。
+GITHUB_ISSUES_URL = "https://github.com/LUCAS-LYX025/qa-toolkit/issues"
+
+
+def _render_local_only_notice() -> None:
+    """面板顶部的诚实声明 + 维护者可见通道入口。"""
+    st.markdown(
+        f"""
+        <div style='
+            border: 1px solid var(--color-line);
+            border-left: 4px solid var(--color-warning-500);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin: 8px 0 14px 0;
+            background: rgba(var(--rgb-white), 0.72);
+            color: var(--color-ink-soft);
+            font-size: 0.92rem;
+            line-height: 1.7;
+        '>
+            {th("反馈只保存在你自己的电脑上（workspace/feedback.sqlite3），不会上传、维护者看不到。")}
+            {th("想让维护者看到？请到 GitHub Issues 提交")}：
+            <a href="{GITHUB_ISSUES_URL}" target="_blank" rel="noopener noreferrer">{GITHUB_ISSUES_URL}</a>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 class FeedbackSection:
     def __init__(self):
         self.feedback_store = FeedbackStore()
@@ -56,6 +86,7 @@ class FeedbackSection:
                 </div>
                 <div style="font-size: 14px; color: var(--color-ink-mute); line-height: 1.7;">
                     {th("详细表单改成弹出式，不再占一整段页面。当前工具已收到 {n} 条反馈，全站累计 {m} 条。", n=tool_feedback_count, m=total_feedback_count)}
+                    {th("反馈只保存在本机，不会上传。")}
                 </div>
             </div>
             """,
@@ -124,6 +155,8 @@ class FeedbackSection:
         """渲染完整的留言反馈区域"""
         st.markdown("---")
         st.markdown("### 💬 用户体验反馈区")
+        # 先声明数据流向，再收反馈（#586：文案必须与「只写本机」一致）
+        _render_local_only_notice()
         stats_placeholder = st.empty()
 
         # 反馈提交区域
@@ -152,9 +185,9 @@ class FeedbackSection:
                 border-left: 4px solid var(--color-warning-400);
                 box-shadow: inset 0 1px 0 rgba(var(--rgb-white), 0.88);
             '>
-                <h4 style='color: var(--color-ink); margin-top: 0;'>💡 帮助我们做得更好！</h4>
+                <h4 style='color: var(--color-ink); margin-top: 0;'>💡 记录下来，方便整理</h4>
                 <p style='color: var(--color-ink-mute); margin-bottom: 15px;'>
-                    您的反馈对我们非常重要！请分享：
+                    这些内容只保存在本机，供你自己回顾；想让维护者看到请走 GitHub Issues：
                 </p>
                 <ul style='color: var(--color-ink-mute);'>
                     <li>使用过程中遇到的任何问题</li>
@@ -204,7 +237,7 @@ class FeedbackSection:
                 )
 
                 # 表单提交按钮
-                submitted = st.form_submit_button(t("📤 提交反馈"), use_container_width=True)
+                submitted = st.form_submit_button(t("📤 记录反馈"), use_container_width=True)
 
                 if submitted:
                     self._handle_feedback_submission(feedback_type, urgency, rating, feedback_content, nickname)
@@ -219,6 +252,8 @@ class FeedbackSection:
             else "希望新增什么能力？用在什么场景？"
         )
 
+        # popover 空间有限，用精简声明；提交入口必须先声明数据流向（#586）
+        st.caption(t("反馈只保存在本机，不会上传。"))
         st.caption(t("当前工具: `{name}`，提交时间和工具名会自动记录。", name=t(tool_name)))
         with st.form(key=form_key):
             col1, col2 = st.columns(2)
@@ -248,7 +283,7 @@ class FeedbackSection:
                 key=f"{form_key}_content",
             )
 
-            submitted = st.form_submit_button(t("提交反馈"), use_container_width=True)
+            submitted = st.form_submit_button(t("记录反馈"), use_container_width=True)
 
             if submitted:
                 self._handle_feedback_submission(
@@ -275,7 +310,7 @@ class FeedbackSection:
             'source': "quick_action",
             'reaction': reaction,
         })
-        st.success(f"已记录：{reaction}。后续会优先优化「{tool_name}」相关体验。")
+        st.success(f'{t("已记录到本机反馈记录")}（{reaction} · {tool_name}）')
 
     def _handle_feedback_submission(self, feedback_type, urgency, rating, content, nickname, tool_name=None, source="full_page"):
         """处理反馈提交"""
@@ -298,22 +333,34 @@ class FeedbackSection:
             'source': source,
         })
 
-        st.success("""
-        ✅ 感谢您的反馈！
+        st.success(t("已保存到本机反馈记录"))
 
-        我们已经收到您的宝贵建议，这将帮助我们持续改进工具。
-        """)
-
-        # 显示反馈摘要
         st.info(f"""
-        **反馈摘要：**
-        - 类型：{feedback_type}
-        - 工具：{tool_name or '全局反馈'}
-        - 紧急程度：{urgency}
-        - 满意度：{rating}/5 分
-        - 内容长度：{len(content)} 字符
-        - 提交时间：{feedback_record['timestamp']}
+        **{t("反馈摘要")}：**
+        - {t("类型")}：{feedback_type}
+        - {t("工具")}：{tool_name or t("全局反馈")}
+        - {t("紧急程度")}：{urgency}
+        - {t("满意度")}：{rating}/5
+        - {t("内容长度")}：{len(content)}
+        - {t("提交时间")}：{feedback_record['timestamp']}
         """)
+
+        # 本机记录不会外发；给一条通往维护者的显式出口（#586）
+        st.caption(
+            f'{t("想让维护者看到？请到 GitHub Issues 提交")}：'
+            f"[{GITHUB_ISSUES_URL}]({GITHUB_ISSUES_URL})"
+        )
+
+        # 复制 Issue 草稿：一键带走格式化内容，避免再手打一遍
+        issue_draft = (
+            f"### {t('反馈摘要')}\n\n"
+            f"- {t('类型')}: {feedback_type}\n"
+            f"- {t('工具')}: {tool_name or t('全局反馈')}\n"
+            f"- {t('紧急程度')}: {urgency}\n"
+            f"- {t('满意度')}: {rating}/5\n\n"
+            f"### {t('详细反馈内容')}\n\n{content}\n"
+        )
+        st.code(issue_draft, language="markdown")
         return True
 
     def _render_feedback_history(self):
@@ -440,8 +487,8 @@ class FeedbackSection:
             st.markdown("**💝 感谢使用**")
             st.markdown("<h3 style='text-align: center; color: var(--color-copper-600);'>❤️</h3>", unsafe_allow_html=True)
 
-        st.markdown("""
+        st.markdown(f"""
         <div style='text-align: center; color: var(--color-ink-mute); margin-top: 20px;'>
-            <small>感谢您使用测试工程师常用工具集！我们会根据您的反馈持续优化和改进。</small>
+            <small>{th("感谢使用！反馈记录只保存在本机；想让维护者看到请到 GitHub Issues 提交。")}</small>
         </div>
         """, unsafe_allow_html=True)

@@ -181,3 +181,91 @@ def test_recent_tools_rendered_regardless_of_compact_state():
     # 最近使用 chips 的渲染必须在「收起早退」分支之前，即两种模式下都可见
     early_return_at = body.index("if st.session_state.tool_picker_compact:")
     assert recent_at < early_return_at
+
+
+# ---------------------------------------------------------------------------
+# #579 响应式断点：<576px 单列 / 576–991px 两列 / ≥992px 原列数
+# ---------------------------------------------------------------------------
+
+def test_responsive_breakpoints_exist():
+    assert "@media (max-width: 575px)" in CSS_STYLES
+    assert "@media (min-width: 576px) and (max-width: 991px)" in CSS_STYLES
+    # 旧的无条件 30% 压缩规则必须清除（375px 下三列挤成窄条的根因）
+    assert "flex: 1 1 30%" not in CSS_STYLES
+
+
+def test_mobile_single_column_rule():
+    block = re.search(
+        r"@media \(max-width: 575px\) \{(.*?)\n    \}", CSS_STYLES, re.S
+    )
+    assert block, "缺 575px 单列断点"
+    assert "flex: 1 1 100%" in block.group(1)
+    assert "min-width: 100%" in block.group(1)
+
+
+# ---------------------------------------------------------------------------
+# #580 幽灵 Tab 停靠点 + 焦点环
+# ---------------------------------------------------------------------------
+
+def test_hidden_trigger_buttons_leave_tab_order():
+    """隐藏的真实按钮必须 display:none，否则成为幽灵 Tab 停靠点。"""
+    for key in ("st-key-tool_picker_card_trigger_", "st-key-hero_tool_trigger_"):
+        block = re.search(
+            rf'div\[data-testid="stElementContainer"\]\[class\*="{key}"\] \{{(.*?)\}}',
+            CSS_STYLES,
+            re.S,
+        )
+        assert block, key
+        assert "display: none" in block.group(1), key
+
+
+def test_focus_ring_visible_not_outline_none():
+    """可聚焦卡片/hero 节点必须有可见焦点环（3px + offset），不得 outline:none。"""
+    assert ".tool-picker-linklike:focus-visible" in CSS_STYLES
+    assert ".qa-app-hero__node:focus-visible" in CSS_STYLES
+    focus_block = re.search(
+        r"\.tool-picker-linklike:focus-visible \{(.*?)\}", CSS_STYLES, re.S
+    )
+    assert focus_block
+    assert "outline: 3px solid" in focus_block.group(1)
+    # 旧的整组 outline:none 只允许出现在 :hover/:active/:visited，不允许吃掉 :focus
+    old = re.search(
+        r"\.tool-picker-linklike:hover,\s*\.tool-picker-linklike:focus,\s*\.tool-picker-linklike:active",
+        CSS_STYLES,
+    )
+    assert old is None, ":focus 不得与 :hover 一起被 outline:none 覆盖"
+
+
+def test_skip_link_present():
+    assert ".qa-skip-link" in CSS_STYLES
+    source = APP_SRC.read_text(encoding="utf-8")
+    assert "qa-skip-link" in source
+    assert "#tool-workspace-anchor" in source
+
+
+# ---------------------------------------------------------------------------
+# #581 html lang 同步 + hero 节点本地化
+# ---------------------------------------------------------------------------
+
+def test_document_lang_sync_exists():
+    source = (SRC_DIR / "qa_toolkit" / "core" / "locale_detector.py").read_text(
+        encoding="utf-8"
+    )
+    assert "build_document_lang_js" in source
+    assert "documentElement.setAttribute('lang'" in source
+    app = APP_SRC.read_text(encoding="utf-8")
+    assert "render_document_lang_sync" in app
+    # 必须并入统一 iframe 的脚本列表
+    assert "render_document_lang_sync()," in app
+
+
+def test_hero_nodes_localized_not_hardcoded_english():
+    """hero 四个功能入口是可点击控件，必须走 t()，不得固定英文。"""
+    app = APP_SRC.read_text(encoding="utf-8")
+    start = app.index("def localized_headline")
+    end = app.index("\ndef ", start + 10)
+    body = app[start:end]
+    for label in ("Regex", "Logs", "API"):
+        assert f'("{label}", "{label}")' in body, label
+    # JSON 作为通用缩写保留原文
+    assert '("JSON"' not in body

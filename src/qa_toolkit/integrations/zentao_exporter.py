@@ -1,12 +1,27 @@
+from __future__ import annotations
+
 from datetime import date, datetime, timedelta
 from string import Template
 from typing import Any, Dict, List, Optional, Tuple
 
-import pandas as pd
-import pymysql
-import streamlit as st
-
 from qa_toolkit.utils.datetime_tools import DateTimeUtils
+
+def _report_error(message: str) -> None:
+    """展示错误：UI 环境走 st.error，core-only / CLI 环境降级为日志（#582）。
+
+    适配器不得在模块顶层依赖 streamlit，否则 core-only 环境无法导入；
+    错误呈现方式由运行环境决定，调用方的返回语义保持不变。
+    """
+    try:
+        import streamlit as st
+
+        _report_error(message)
+    except Exception:  # pragma: no cover - 非 UI 环境
+        import logging
+
+        logging.getLogger(__name__).error(message)
+
+
 
 
 class MysqlDB(object):
@@ -21,7 +36,9 @@ class MysqlDB(object):
         passwd: 用户密码。
         db: 要连接的数据库名。
         """
-        # 创建数据库连接
+        # 创建数据库连接（延迟导入：core-only 环境不得顶层依赖 pymysql，#582）
+        import pymysql
+
         self.conn = pymysql.connect(
             host=host,
             port=port,
@@ -107,6 +124,8 @@ class MysqlDB(object):
         返回值:
         - pd.DataFrame: 查询结果的数据框
         """
+        import pandas as pd
+
         self.sql_query(sql_str)
         results = self.fetchall_to_dict()
         if results:
@@ -224,6 +243,8 @@ class ZenTaoPerformanceExporter:
 
     @staticmethod
     def _sql_literal(value) -> str:
+        import pymysql
+
         return f"'{pymysql.converters.escape_string(str(value))}'"
 
     def _sql_in_list(self, values: List[str]) -> str:
@@ -322,7 +343,7 @@ class ZenTaoPerformanceExporter:
                 db=self.db_config['database']
             )
         except Exception as e:
-            st.error(f"创建数据库连接失败: {str(e)}")
+            _report_error(f"创建数据库连接失败: {str(e)}")
             return None
 
     def get_products(self):
@@ -333,7 +354,7 @@ class ZenTaoPerformanceExporter:
             results = self.mysql_db.fetchall_to_dict()
             return [(item['id'], item['name']) for item in results]
         except Exception as e:
-            st.error(f"获取产品列表失败: {str(e)}")
+            _report_error(f"获取产品列表失败: {str(e)}")
             return []
 
     def get_user_roles(self):
@@ -357,7 +378,7 @@ class ZenTaoPerformanceExporter:
             # 返回角色键值对
             return [(item['role_key'], item['role_name']) for item in results]
         except Exception as e:
-            st.error(f"获取用户角色失败: {str(e)}")
+            _report_error(f"获取用户角色失败: {str(e)}")
             # 如果获取中文失败，返回原始角色
             try:
                 query = "SELECT DISTINCT role FROM zt_user WHERE role IS NOT NULL AND role != '' ORDER BY role"
@@ -388,7 +409,7 @@ class ZenTaoPerformanceExporter:
             # 返回类型键值对
             return [(item['type_key'], item['type_name']) for item in results]
         except Exception as e:
-            st.error(f"获取缺陷类型失败: {str(e)}")
+            _report_error(f"获取缺陷类型失败: {str(e)}")
             # 如果获取中文失败，返回原始类型
             try:
                 query = "SELECT DISTINCT type FROM zt_bug WHERE type IS NOT NULL AND type != '' ORDER BY type"
@@ -414,7 +435,7 @@ class ZenTaoPerformanceExporter:
             results = self.mysql_db.fetchall_to_dict()
             return [(item['severity_key'], item['severity_name']) for item in results]
         except Exception as e:
-            st.error(f"获取缺陷严重程度失败: {str(e)}")
+            _report_error(f"获取缺陷严重程度失败: {str(e)}")
             return []
 
     def get_bug_priorities(self):
@@ -433,7 +454,7 @@ class ZenTaoPerformanceExporter:
             results = self.mysql_db.fetchall_to_dict()
             return [(item['priority_key'], item['priority_name']) for item in results]
         except Exception as e:
-            st.error(f"获取缺陷优先级失败: {str(e)}")
+            _report_error(f"获取缺陷优先级失败: {str(e)}")
             return []
 
     def build_qa_query(self, product_id: int, start_date: str, end_date: str, config: Dict) -> str:
@@ -838,7 +859,7 @@ class ZenTaoPerformanceExporter:
         except ValueError:
             raise
         except Exception as e:
-            st.error(f"查询测试统计数据时出错: {str(e)}")
+            _report_error(f"查询测试统计数据时出错: {str(e)}")
             return None
 
     def query_dev_stats(self, product_id: int, config: Dict) -> Optional[pd.DataFrame]:
@@ -856,7 +877,7 @@ class ZenTaoPerformanceExporter:
         except ValueError:
             raise
         except Exception as e:
-            st.error(f"查询开发统计数据时出错: {str(e)}")
+            _report_error(f"查询开发统计数据时出错: {str(e)}")
             return None
 
     def query_qa_detail_stats(self, product_id: int, config: Dict) -> Optional[pd.DataFrame]:
@@ -874,7 +895,7 @@ class ZenTaoPerformanceExporter:
         except ValueError:
             raise
         except Exception as e:
-            st.error(f"查询测试绩效明细时出错: {str(e)}")
+            _report_error(f"查询测试绩效明细时出错: {str(e)}")
             return None
 
     def close_connection(self):
@@ -1044,7 +1065,9 @@ class ZenTaoPerformanceExporter:
             self.mysql_db.cur.execute(sql_query, (developer_name, developer_name, product_id, start_date, end_date))
             results = self.mysql_db.fetchall_to_dict()
 
-            # 转换为DataFrame
+            # 转换为DataFrame（延迟导入 pandas，#582）
+            import pandas as pd
+
             if results:
                 df = pd.DataFrame(results)
                 return df
@@ -1054,7 +1077,7 @@ class ZenTaoPerformanceExporter:
         except ValueError:
             raise
         except Exception as e:
-            st.error(f"查询开发超时明细失败: {str(e)}")
+            _report_error(f"查询开发超时明细失败: {str(e)}")
             return None
 
     def query_qa_timeout_bugs_detail(self, tester_name, product_id, start_date, end_date, config):
@@ -1199,7 +1222,9 @@ class ZenTaoPerformanceExporter:
             self.mysql_db.cur.execute(sql_query, (tester_name, tester_name, product_id, start_date, end_date))
             results = self.mysql_db.fetchall_to_dict()
 
-            # 转换为DataFrame
+            # 转换为DataFrame（延迟导入 pandas，#582）
+            import pandas as pd
+
             if results:
                 df = pd.DataFrame(results)
                 return df
@@ -1209,5 +1234,5 @@ class ZenTaoPerformanceExporter:
         except ValueError:
             raise
         except Exception as e:
-            st.error(f"查询测试超时明细失败: {str(e)}")
+            _report_error(f"查询测试超时明细失败: {str(e)}")
             return None

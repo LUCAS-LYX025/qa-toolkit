@@ -20,6 +20,7 @@ from qa_toolkit.support.documentation import show_doc
 from qa_toolkit.ui.components.author_profile import AuthorProfile
 from qa_toolkit.ui.components.feedback_panel import FeedbackSection
 from qa_toolkit.ui.components.locale_switcher import render_locale_switcher
+from qa_toolkit.ui.components.version_panel import render_version_panel
 
 # 设置页面
 st.set_page_config(
@@ -63,6 +64,11 @@ def localized_headline() -> str:
         translated = t(source)
         if translated != source:
             result = result.replace(source, translated)
+
+    # hero 四个功能节点是可点击入口而非装饰文案，必须跟随界面语言（#581）。
+    # JSON 为通用缩写保留原文；其余标签按当前语言替换按钮内文本。
+    for source, key in (("Regex", "Regex"), ("Logs", "Logs"), ("API", "API")):
+        result = result.replace(f">{source}<", f">{th(t(key))}<")
     return result
 
 
@@ -733,6 +739,18 @@ def render_tool_picker():
     st.markdown("---")
 
 
+def render_document_lang_sync():
+    """返回 html lang 同步脚本（#581，WCAG 3.1.1）。
+
+    每次 rerun 都把父文档 <html lang> 对齐当前界面语言，读屏器才能
+    用正确语音朗读。并入统一 iframe，不额外增加文档创建开销。
+    """
+    from qa_toolkit.core.i18n import current_locale
+    from qa_toolkit.core.locale_detector import build_document_lang_js
+
+    return build_document_lang_js(current_locale())
+
+
 def render_client_scripts():
     """把首屏常驻的客户端脚本合并进单个 components.html iframe。
 
@@ -744,6 +762,7 @@ def render_client_scripts():
         render_back_to_top_button(),
         render_tool_card_click_bridge(),
         render_tool_workspace_scroll_handler(),
+        render_document_lang_sync(),
     ]
     combined = "<script>\n" + "\n".join(s for s in scripts if s) + "\n</script>"
     components.html(combined, height=0)
@@ -772,6 +791,11 @@ remember_recent_tool(st.session_state.selected_tool)
 # 顶部标题区域（语言切换必须先于任何依赖语言的渲染）
 install_streamlit_i18n()
 render_locale_switcher()
+# 跳到工作区 skip link：键盘用户按一次 Tab 即可越过 hero/工具列表（#580）
+st.markdown(
+    f'<a class="qa-skip-link" href="#tool-workspace-anchor">{th(t("跳到工作区"))}</a>',
+    unsafe_allow_html=True,
+)
 render_headline_section()
 render_hero_tool_triggers()
 st.markdown('<div id="page-top"></div>', unsafe_allow_html=True)
@@ -783,6 +807,7 @@ st.markdown('<div id="tool-content-anchor"></div>', unsafe_allow_html=True)
 render_tool_picker()
 author = AuthorProfile()
 author.render_sidebar_compact_profile()
+render_version_panel()
 feedback_section = FeedbackSection()
 st.markdown('<div id="tool-workspace-anchor"></div>', unsafe_allow_html=True)
 

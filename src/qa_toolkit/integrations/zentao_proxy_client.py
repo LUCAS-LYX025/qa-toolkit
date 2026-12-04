@@ -2,9 +2,23 @@ from __future__ import annotations
 
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-import pandas as pd
 import requests
-import streamlit as st
+
+
+def _report_error(message: str) -> None:
+    """展示错误：UI 环境走 st.error，core-only / CLI 环境降级为日志（#582）。
+
+    适配器不得在模块顶层依赖 streamlit，否则 core-only 环境无法导入；
+    错误呈现方式由运行环境决定，调用方的返回语义保持不变。
+    """
+    try:
+        import streamlit as st
+
+        st.error(message)
+    except Exception:  # pragma: no cover - 非 UI 环境
+        import logging
+
+        logging.getLogger(__name__).error(message)
 
 
 class ZenTaoProxyClient:
@@ -94,8 +108,10 @@ class ZenTaoProxyClient:
             "查询测试超时明细失败",
         )
 
-    def _request_dataframe(self, path: str, payload: Dict[str, Any], error_prefix: str) -> Optional[pd.DataFrame]:
+    def _request_dataframe(self, path: str, payload: Dict[str, Any], error_prefix: str) -> Optional["pd.DataFrame"]:
         try:
+            import pandas as pd
+
             response_payload = self._request("POST", path, payload)
             records = response_payload.get("records") or []
             columns = response_payload.get("columns") or []
@@ -107,7 +123,7 @@ class ZenTaoProxyClient:
                 return pd.DataFrame(columns=columns)
             return pd.DataFrame()
         except Exception as exc:
-            st.error(f"{error_prefix}: {exc}")
+            _report_error(f"{error_prefix}: {exc}")
             return None
 
     def _request(self, method: str, path: str, payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:

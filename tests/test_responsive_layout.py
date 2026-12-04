@@ -12,11 +12,24 @@ LOCALE_DETECTOR = ROOT / "src" / "qa_toolkit" / "core" / "locale_detector.py"
 
 
 def test_high_column_blocks_degrade_on_narrow_screen():
-    """≥3 列的 stHorizontalBlock 在窄屏必须换行，避免按钮/指标卡被压扁。"""
+    """窄屏断点：手机 <576px 单列堆叠，平板 576–991px ≥3 列布局两列换行（#579）。
+
+    旧实现只有 900px 一条 30% 规则，375px 下 3 列仍挤一行（每列约 103px），
+    是 issue #579 指出的根因；这里锁住新的分级断点，防止回退。
+    """
     css = CONSTANTS.read_text(encoding="utf-8")
-    assert "@media (max-width: 900px)" in css
-    assert ':has(> div[data-testid="stColumn"]:nth-child(3))' in css
-    assert "min-width: 30% !important" in css
+    assert "@media (max-width: 575px)" in css
+    assert "@media (min-width: 576px) and (max-width: 991px)" in css
+    # 手机：全部列单列堆叠
+    mobile = css.split("@media (max-width: 575px)")[1].split("@media")[0]
+    assert "flex: 1 1 100% !important" in mobile
+    assert "min-width: 100% !important" in mobile
+    # 平板：≥3 列布局每行约两列（保留 2 列布局的原生比例）
+    tablet = css.split("@media (min-width: 576px) and (max-width: 991px)")[1].split("@media")[0]
+    assert ':has(> div[data-testid="stColumn"]:nth-child(3))' in tablet
+    assert "min-width: 48% !important" in tablet
+    # 旧的 30% 压缩规则必须清除
+    assert "min-width: 30% !important" not in css
 
 
 def test_upload_hint_wraps_instead_of_truncating():
