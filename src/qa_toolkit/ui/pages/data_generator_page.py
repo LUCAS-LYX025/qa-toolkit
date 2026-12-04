@@ -26,6 +26,7 @@ from qa_toolkit.config.constants import (
     PROVINCES,
     RANDOM_STRING_TYPES,
 )
+from qa_toolkit.core.api_automation_registry import csv_bytes as sanitized_csv_bytes
 from qa_toolkit.core.data_generator_registry import get_locales, get_registry_summary
 from qa_toolkit.core.dataset_formats import export_records
 from qa_toolkit.core.field_schema import field_spec_from_dict, validate_dataset
@@ -201,7 +202,8 @@ def display_structured_results(title, records, filename_prefix, llm_formats=Fals
 
     dataframe = pd.DataFrame(records)
     json_text = json.dumps(records, ensure_ascii=False, indent=2)
-    csv_bytes = dataframe.to_csv(index=False).encode("utf-8-sig")
+    # #538: 统一走注册式清洗，防止 email_domain 等用户输入在 CSV 中形成公式注入。
+    csv_bytes = sanitized_csv_bytes(records)
 
     st.markdown(f'<div class="category-card">{th(t("🗂️ 结构化结果 - {title}", title=title))}</div>', unsafe_allow_html=True)
     metric_col1, metric_col2, metric_col3 = st.columns(3)
