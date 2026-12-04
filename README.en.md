@@ -410,7 +410,22 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 
 ### Compared with well-known open-source projects
 
-If you use or have heard of these projects, this table shows how QA Toolkit relates to them — different positioning, each with its own strengths:
+If you use or have heard of these projects, this table shows how QA Toolkit relates to them — different positioning, each with its own strengths.
+
+The 5 most recently added comparison projects:
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [gotests](https://github.com/cweill/gotests) | Go table-driven test generator | Low (`go install`) | Generating Go test scaffolding in bulk | Template parameter injection, external templates and golden tests informed the case generator (no Go code emitted) |
+| [qodo-cover](https://github.com/qodo-ai/qodo-cover) | Coverage-driven AI unit-test generation (unmaintained) | Mid (LLM + coverage tooling) | Closing unit-test coverage gaps | The generate → validate → log loop and failure feedback informed this project (no AGPL code, no live model calls in CI) |
+| [DevPulse](https://github.com/scalefirstai/DevPulse) | Outcome-based engineering health metrics (KPIs + health score) | High (GitHub / Jira / PagerDuty hooks) | Continuous team delivery health monitoring | Outcome KPIs + 0–100 health score + four bands + cross-period shift guardrails informed defect performance (no DORA collectors, no always-on server) |
+| [coverity_metrics](https://github.com/lejouni/coverity_metrics) | Coverity static-analysis metrics export (offline HTML / ZIP) | Mid (needs a Coverity DB) | Offline reports and trends for large static scans | Portable ZIP reverse-render, anonymized stable mapping and large-table cap informed the report chain (no Coverity integration, no Plotly) |
+| [MantisBT](https://github.com/mantisbt/mantisbt) | Classic bug tracker (PHP + DB) | High (deploy + database) | Team-wide defect lifecycle management | Defaults/user override split and upgrade-backup discipline informed layered settings (no bug tracker, no database) |
+
+<details>
+<summary>Show the full comparison table (20 projects) and how to choose</summary>
+
+**Full comparison table**
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
 | --- | --- | --- | --- | --- |
@@ -456,6 +471,8 @@ If you use or have heard of these projects, this table shows how QA Toolkit rela
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
 
 We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.
+
+</details>
 
 ## Architecture overview
 
@@ -571,40 +588,104 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 
 ## Roadmap
 
+Listed newest version first; the 5 most recent versions are expanded by default, older ones are collapsed below. Each version shows its release date.
+
+### In development (not yet released)
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | Six UI engineering fixes: three-tier responsive breakpoints, focus ring and skip link, `html lang` synced to UI language, core-only decoupled Zentao adapters, honest feedback copy, version panel with single source of truth |
+| ✅ Shipped | Three core refactors: generated-script runtime extracted to a real module, typed store facade for cross-page `session_state`, cancellable/streaming subprocess handle |
+
+### v1.6.0 · 2026-12-04
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | DevPulse inspired: outcome-based health score for defect performance (0–100 + four bands + baseline shift guardrail) |
+| ✅ Shipped | coverity_metrics inspired: report ZIP reverse-render, anonymized stable mapping, large-table cap |
+| ✅ Shipped | MantisBT inspired: layered settings (built-in defaults + user override) with upgrade backup |
+
+### v1.5.3 · 2026-12-03
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | Keploy inspired: HAR/API replay noise fields (dynamic values checked for presence only; wired through CLI, UI and artifacts) |
+| ✅ Shipped | gotests inspired: case-generation template parameters (JSON constraints) with prompt placeholders and regression locks |
+| ✅ Shipped | qodo-cover inspired: generation quality check (duplicates / missing fields / distribution / score) plus failed-attempt JSON trail |
+
+### v1.5.2 · 2026-12-03
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | Faker inspired: data modifiers unique / optional / valid (all 8 rules exposed in the UI) |
+| ✅ Shipped | SDV inspired: post-generation quality check (uniqueness / empty ratio / distribution) plus field templates and primary-key validation |
+| ✅ Shipped | distilabel inspired: LLM eval exports JSONL / Alpaca / ShareGPT |
+| ✅ Shipped | audiocraft / easy-dataset inspired: per-tool deep docs plus README badge wall, News and use-case wall |
+
+### v1.5.1 · 2026-12-03
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | Demo animations for every tool (20) + bilingual demo docs + sidebar collapsed by default |
+
+<details>
+<summary>Show earlier versions (v1.5.0 → v1.0.0, 6 total)</summary>
+
+### v1.5.0 · 2026-12-02
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | Repository SEO: Description and Topics tuned to real search intent |
+| ✅ Shipped | Security baseline and multi-stage containers (CLI / UI images), CodeQL triage |
+| ✅ Shipped | Dependency floor lock semantics fixed: safety floor separated from selected version |
+| ✅ Shipped | Layered dependencies (13 unused packages removed), `pyproject.toml` + `qa-toolkit` command, CI pytest suite, CodeQL dual-language matrix |
+
+### v1.4.0 · 2026-12-02
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | TypeScript interactive report viewer (offline single file), `report-viewer` command, architecture review and language trade-offs |
+
+### v1.3.0 · 2026-12-02
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | Allure inspired: failure categories, history trends, regression/flaky marks, link templates |
+| ✅ Shipped | Bruno inspired: JSON Schema contract assertions, YAML collection export, CSV data-driven runs, CLI |
+| ✅ Shipped | Cometa inspired: jq-style queries, per-case controls, random data into variables, response snapshots, webhook notifications, encrypted variables |
+| ✅ Shipped | Playwright inspired: polling assertions, execution traces, tag filtering, environment matrix, HAR replay, report zip, xfail |
+| ✅ Shipped | Cypress inspired: per-case state isolation, assertion-level retry, request-level assertions, response fixtures/stubs, auth revalidation, fix-hint links, attachment retention policy |
+
+### v1.2.0 · 2026-12-02
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | hoppscotch inspired: sandboxed DSL variables, collections, JUnit XML, multi-language snippets |
+| ✅ Shipped | MeterSphere inspired: structured assertions, three-scope variables, sign-off re-verification |
+
+### v1.1.0 · 2026-12-02
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | ai_test_agent inspired: prompt config, traceability matrix, AI diff, 6 test methods |
+
+### v1.0.0 · 2026-12-02
+
 | Status | Item |
 | --- | --- |
 | ✅ Shipped | 17 tools with a four-language UI |
 | ✅ Shipped | Verification workflows, human sign-off and audit trail |
 | ✅ Shipped | First-paint performance work and cloud keep-awake |
 | ✅ Shipped | Browser-based end-to-end regression framework |
-| ✅ Shipped | Demo animations for every tool (20) + bilingual demo docs + sidebar collapsed by default |
-| ✅ Shipped | Repository SEO: Description and Topics tuned to real search intent |
-| ✅ Shipped | Security baseline and multi-stage containers (CLI / UI images), CodeQL triage |
-| ✅ Shipped | Dependency floor lock semantics fixed: safety floor separated from selected version |
-| ✅ Shipped | ai_test_agent inspired: prompt config, traceability matrix, AI diff, 6 test methods |
-| ✅ Shipped | hoppscotch inspired: sandboxed DSL variables, collections, JUnit XML, multi-language snippets |
-| ✅ Shipped | MeterSphere inspired: structured assertions, three-scope variables, sign-off re-verification |
-| ✅ Shipped | Allure inspired: failure categories, history trends, regression/flaky marks, link templates |
-| ✅ Shipped | Bruno inspired: JSON Schema contract assertions, YAML collection export, CSV data-driven runs, CLI |
-| ✅ Shipped | Cometa inspired: jq-style queries, per-case controls, random data into variables, response snapshots, webhook notifications, encrypted variables |
-| ✅ Shipped | Playwright inspired: polling assertions, execution traces, tag filtering, environment matrix, HAR replay, report zip, xfail |
-| ✅ Shipped | Cypress inspired: per-case state isolation, assertion-level retry, request-level assertions, response fixtures/stubs, auth revalidation, fix-hint links, attachment retention policy |
-| ✅ Shipped | Faker inspired: data modifiers unique / optional / valid (all 8 rules exposed in the UI) |
-| ✅ Shipped | SDV inspired: post-generation quality check (uniqueness / empty ratio / distribution) plus field templates and primary-key validation |
-| ✅ Shipped | distilabel inspired: LLM eval exports JSONL / Alpaca / ShareGPT |
-| ✅ Shipped | audiocraft / easy-dataset inspired: per-tool deep docs plus README badge wall, News and use-case wall |
-| ✅ Shipped | Keploy inspired: HAR/API replay noise fields (dynamic values checked for presence only; wired through CLI, UI and artifacts) |
-| ✅ Shipped | gotests inspired: case-generation template parameters (JSON constraints) with prompt placeholders and regression locks |
-| ✅ Shipped | qodo-cover inspired: generation quality check (duplicates / missing fields / distribution / score) plus failed-attempt JSON trail |
-| ✅ Shipped | DevPulse inspired: outcome-based health score for defect performance (0–100 + four bands + baseline shift guardrail) |
-| ✅ Shipped | coverity_metrics inspired: report ZIP reverse-render, anonymized stable mapping, large-table cap |
-| ✅ Shipped | MantisBT inspired: layered settings (built-in defaults + user override) with upgrade backup |
-| ✅ Shipped | TypeScript interactive report viewer (offline single file), `report-viewer` command, architecture review and language trade-offs |
-| ✅ Shipped | Layered dependencies (13 unused packages removed), `pyproject.toml` + `qa-toolkit` command, CI pytest suite, CodeQL dual-language matrix |
-| ✅ Shipped | Six UI engineering fixes: three-tier responsive breakpoints, focus ring and skip link, `html lang` synced to UI language, core-only decoupled Zentao adapters, honest feedback copy, version panel with single source of truth |
-| ✅ Shipped | Three core refactors: generated-script runtime extracted to a real module, typed store facade for cross-page `session_state`, cancellable/streaming subprocess handle |
-| In progress | Browser regression coverage for more tool pages |
-| Planned | More languages and tools (requests welcome in Issues) |
+
+</details>
+
+### In progress / Planned
+
+| Status | Item |
+| --- | --- |
+| 🔄 In progress | Browser regression coverage for more tool pages |
+| 📋 Planned | More languages and tools (requests welcome in Issues) |
 
 ## Community
 
