@@ -622,22 +622,13 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 
 Listed newest version first; the 3 most recent versions are expanded by default, older ones are collapsed below. Each version shows its release date.
 
-### In development (not yet released)
+### v1.7.0 · 2026-12-04
 
 | Status | Item |
 | --- | --- |
 | ✅ Shipped | Six UI engineering fixes: three-tier responsive breakpoints, focus ring and skip link, `html lang` synced to UI language, core-only decoupled Zentao adapters, honest feedback copy, version panel with single source of truth |
 | ✅ Shipped | Three core refactors: generated-script runtime extracted to a real module, typed store facade for cross-page `session_state`, cancellable/streaming subprocess handle |
-
-### v1.7.0 · 2026-12-04
-
-| Status | Item |
-| --- | --- |
-| ✅ Done | Kernel cleanup: generated-script runtime extracted into a real module, restoring static analysis and IDE navigation (#583 / #604) |
-| ✅ Done | Kernel cleanup: cross-page `session_state` behind a typed store facade (#584 / #605) |
-| ✅ Done | New: API-automation runs can be cancelled and streamed (#585 / #606) |
-| ✅ Done | Dependencies: Streamlit 1.65 / pandas 2.3 / NumPy 2.2 / Plotly 7 (#603) |
-| ✅ Done | Six UI engineering fixes + design system (#574–#578, #590; shipped with 1.6.0) |
+| ✅ Shipped | Dependencies: Streamlit 1.65 / pandas 2.3 / NumPy 2.2 / Plotly 7 (#603) |
 
 ### v1.6.0 · 2026-12-04
 
