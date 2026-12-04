@@ -66,7 +66,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.54.0, pan
 | --- | --- |
 | **Create realistic data before integration** | Set a seed to generate reproducible user, order and address records, with boundary and invalid values included. Export CSV / JSON straight into your API. |
 | **Turn a requirements doc into a test-case draft** | Paste text or upload a prototype screenshot, extract text with OCR, let the requirement assistant fill in coverage dimensions, then pick a model to generate an Excel draft. |
-| **Get a sign-off on every result** | Each run attaches a verification workflow in Run History. The machine checks what it can, a person confirms the semantic items, and it is clear who delivered what. |
+| **Get a sign-off on supported results** | Runs on supported pages attach a verification workflow in Run History. The machine checks what it can, a person confirms the semantic items, and it is clear who delivered what. |
 
 ## Core ideas
 
@@ -80,7 +80,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.54.0, pan
 
 - Pick a tool on the left, work on the right, download the result
 - Data, test cases, APIs, logs, security, text and misc tasks all covered
-- Every tool page ships with docs and run history
+- Every tool page ships with docs; a few pages also offer run history and verification
 
 </td>
 <td width="33%" valign="top">
@@ -265,7 +265,7 @@ Who ran it, with what input, whether verification passed and who signed — all 
 
 ## 17 tools, by scenario
 
-Switch tools from the sidebar. Every tool page has its own docs and run history.
+Switch tools from the sidebar. Every tool page has its own docs; four pages — API automation, API performance, API security and IP/domain lookup — also offer 📚 Run History with verification and sign-off.
 
 | Scenario | Tools |
 | --- | --- |
@@ -306,7 +306,7 @@ Switch tools from the sidebar. Every tool page has its own docs and run history.
 
 ## Verification workflows and human sign-off
 
-After a tool produces a result, you still need to decide whether it can be delivered. **📚 Run History** on every tool page has a verification panel: the machine checks what it can against the criteria, then a person signs off on the semantic items.
+After a tool produces a result, you still need to decide whether it can be delivered. **📚 Run History** on four tool pages — **API automation, API performance, API security and IP/domain lookup** — has a verification panel: the machine checks what it can against the criteria, then a person signs off on the semantic items. Other tool pages focus on one-off output and don't offer run history or verification yet (the verification engine itself is tool-agnostic and can be called from code via a registered workflow).
 
 | | One-off output | Run history | Verification workflow | Signed delivery |
 | --- | :---: | :---: | :---: | :---: |
