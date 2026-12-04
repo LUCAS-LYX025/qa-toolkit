@@ -19,6 +19,8 @@ from qa_toolkit.ui.components.status_feedback import (
     render_success_feedback,
     render_warning_feedback,
 )
+from qa_toolkit.config import prompt_registry
+from qa_toolkit.core import test_case_quality
 from qa_toolkit.tools.test_case_generator import TestCaseGenerator
 from qa_toolkit.ui.components.tool_page_shell import render_tool_empty_state, render_tool_page_hero, render_tool_tips
 from qa_toolkit.ui.components.traceability_panel import render_traceability_panel
@@ -261,6 +263,8 @@ DEFAULT_STATE = {
     "tcg_composed_requirement": "",
     "tcg_generated_cases": None,
     "tcg_generation_error": "",
+    "tcg_attempt_log": None,
+    "tcg_template_params_text": "",
     "tcg_history": [],
     "tcg_platform": "glm",
     "tcg_provider_preset": "glm_free_demo",
@@ -789,6 +793,7 @@ def render_test_case_generator_page() -> None:
             st.session_state.tcg_composed_requirement = ""
             st.session_state.tcg_generated_cases = None
             st.session_state.tcg_generation_error = ""
+            st.session_state.tcg_attempt_log = None
             st.rerun()
     with top_col3:
         st.caption("先做本地需求梳理，再生成测试用例，结果会更稳定。")
@@ -905,13 +910,34 @@ def render_test_case_generator_page() -> None:
             st.number_input("目标用例数", min_value=1, max_value=60, key="tcg_target_case_count")
 
         focus_options = generator.get_coverage_focus_options()
+        # 只绑 key、不再传 default：DEFAULT_STATE 已预置该键，两者同时给会让
+        # Streamlit 判定「默认值与 Session State 双重赋值」并在页面上渲染警告（#532）。
         st.multiselect(
             "重点覆盖维度",
             list(focus_options.keys()),
-            default=st.session_state.tcg_selected_focus,
             format_func=lambda key: f"{key} | {focus_options[key]}",
             key="tcg_selected_focus",
         )
+
+        with st.expander("模板参数（JSON，可选）", expanded=False):
+            st.caption(
+                "借鉴 gotests 的 template_params：把行业、断言风格、禁用词等约束写成 JSON，"
+                "作为附加要求进入提示词。不会覆盖内置变量，键名重复会直接报错。"
+            )
+            template_params_text = st.text_area(
+                "模板参数",
+                value=st.session_state.tcg_template_params_text,
+                height=100,
+                key="tcg_template_params_text",
+                placeholder='{"行业": "电商", "断言风格": "给出可核对的数字"}',
+            )
+            try:
+                template_params = prompt_registry.normalize_template_params(template_params_text)
+                if template_params:
+                    st.caption(f"已登记 {len(template_params)} 项附加约束。")
+            except ValueError as exc:
+                template_params = None
+                st.error(f"❌ 模板参数无效: {exc}")
 
         if primary_action_button("开始生成测试用例", key="tcg_generate_cases"):
             composed_requirement = _compose_requirement(generator)
@@ -925,6 +951,16 @@ def render_test_case_generator_page() -> None:
                 if validation_error:
                     render_warning_feedback(validation_error, title="配置不完整")
                 else:
+                    attempt_config = {
+                        "platform": platforms[st.session_state.tcg_platform],
+                        "case_style": st.session_state.tcg_case_style,
+                        "language": st.session_state.tcg_language,
+                        "target_case_count": int(st.session_state.tcg_target_case_count),
+                        "coverage_focus": list(st.session_state.tcg_selected_focus),
+                        "template_param_keys": sorted(
+                            (template_params or {}).keys() if isinstance(template_params, dict) else []
+                        ),
+                    }
                     try:
                         with st.spinner("正在调用模型生成测试用例..."):
                             cases = generator.generate_testcases(
@@ -936,8 +972,14 @@ def render_test_case_generator_page() -> None:
                                 language=st.session_state.tcg_language,
                                 target_case_count=int(st.session_state.tcg_target_case_count),
                                 coverage_focus=list(st.session_state.tcg_selected_focus),
+                                template_params=template_params_text,
                             )
                         st.session_state.tcg_generated_cases = cases
+                        st.session_state.tcg_attempt_log = test_case_quality.build_attempt_log(
+                            generator.normalize_cases_for_display(cases),
+                            target_count=int(st.session_state.tcg_target_case_count),
+                            config=attempt_config,
+                        )
                         _record_history(
                             {
                                 "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -950,6 +992,13 @@ def render_test_case_generator_page() -> None:
                     except Exception as exc:
                         st.session_state.tcg_generated_cases = None
                         st.session_state.tcg_generation_error = str(exc)
+                        st.session_state.tcg_attempt_log = test_case_quality.build_attempt_log(
+                            [],
+                            status="failed",
+                            reason=str(exc),
+                            target_count=int(st.session_state.tcg_target_case_count),
+                            config=attempt_config,
+                        )
                         render_error_feedback(f"生成失败: {exc}")
 
         if st.session_state.tcg_generation_error:
@@ -971,6 +1020,33 @@ def render_test_case_generator_page() -> None:
                                                 }))
 
     with result_tab:
+        attempt_log = st.session_state.get("tcg_attempt_log")
+        if attempt_log:
+            quality = attempt_log.get("quality", {})
+            with st.expander("生成质量体检（对标 qodo-cover）", expanded=bool(st.session_state.tcg_generated_cases)):
+                st.caption(
+                    "本地静态体检：只检查字段完整性、重复与分布，不调用模型、不采集代码覆盖率。"
+                    "失败尝试也会留档，便于回看为什么没出结果。"
+                )
+                metric_col1, metric_col2, metric_col3 = st.columns(3)
+                with metric_col1:
+                    st.metric("体检评分", f"{quality.get('score', 0)} / 100")
+                with metric_col2:
+                    st.metric("唯一用例占比", f"{quality.get('unique_ratio', 0) * 100:.0f}%")
+                with metric_col3:
+                    st.metric("用例数 / 目标", f"{quality.get('total', 0)} / {quality.get('target_count', 0)}")
+                if quality.get("issues"):
+                    for issue in quality["issues"]:
+                        st.caption(f"- {issue}")
+                else:
+                    st.caption("未发现重复、缺字段或数量明显偏离。")
+                attempt_bytes = json.dumps(attempt_log, ensure_ascii=False, indent=2).encode("utf-8")
+                action_download_button(
+                    "下载尝试记录",
+                    data=attempt_bytes,
+                    file_name="test_case_generation_attempt.json",
+                    mime="application/json",
+                )
         if not st.session_state.tcg_generated_cases:
             render_tool_empty_state(
                 "等待生成结果",

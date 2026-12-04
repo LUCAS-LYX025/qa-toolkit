@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import functools
+import json
 from pathlib import Path
 from typing import Any, Dict, Tuple
 
@@ -105,6 +106,8 @@ _BUILTIN_TEMPLATES: Dict[str, str] = {
 
     {language_instruction}
 
+    {template_params_text}
+
     Please ensure the test cases:
     1. Cover all major functional points
     2. Include normal and abnormal scenarios
@@ -150,6 +153,8 @@ _BUILTIN_TEMPLATES: Dict[str, str] = {
     - 测试类型：如功能、异常、边界、权限、流程等，可选但建议返回
 
     {language_instruction}
+
+    {template_params_text}
 
     请确保测试用例：
     1. 覆盖所有主要功能点
@@ -245,6 +250,57 @@ def get_template(namespace: str, key: str) -> str:
 def render(namespace: str, key: str, **variables: Any) -> str:
     """取模板并用 str.format 渲染变量（模板中 {{ }} 会转义为字面大括号）。"""
     return get_template(namespace, key).format(**variables)
+
+
+_RESERVED_TEMPLATE_KEYS = {
+    "requirement", "style", "target_case_count", "focus_text", "method_text",
+    "id_prefix", "language_instruction", "case_style", "template_params_text",
+}
+
+
+def normalize_template_params(value: Any) -> Dict[str, str]:
+    """把用户传入的 JSON 模板参数收敛为安全的字符串映射。
+
+    借鉴 gotests 的 ``-template_params``：参数只作为附加约束进入提示词，
+    不允许覆盖内置变量，也不允许塞入超长内容把提示词撑爆。
+    """
+    if value is None or value == "":
+        return {}
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"模板参数不是合法 JSON: {exc.msg}") from exc
+    elif isinstance(value, dict):
+        parsed = value
+    else:
+        raise ValueError("模板参数必须是 JSON 对象")
+    if not isinstance(parsed, dict):
+        raise ValueError("模板参数必须是 JSON 对象")
+
+    normalized: Dict[str, str] = {}
+    for raw_key, raw_value in parsed.items():
+        key = str(raw_key).strip()
+        if not key or key in _RESERVED_TEMPLATE_KEYS:
+            raise ValueError(f"模板参数键 {key!r} 非法或与内置变量冲突")
+        if len(key) > 50:
+            raise ValueError(f"模板参数键过长: {key[:30]}...")
+        text = str(raw_value).strip()
+        if len(text) > 500:
+            raise ValueError(f"模板参数 {key!r} 的值过长（上限 500 字符）")
+        if text:
+            normalized[key] = text
+    if len(normalized) > 20:
+        raise ValueError("模板参数最多 20 项")
+    return normalized
+
+
+def format_template_params(params: Any) -> str:
+    """把模板参数渲染成提示词里的附加约束段落。"""
+    normalized = normalize_template_params(params)
+    if not normalized:
+        return "（无附加模板参数）"
+    return "\n".join(f"- {key}: {value}" for key, value in normalized.items())
 
 
 def clear_cache() -> None:

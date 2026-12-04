@@ -65,6 +65,10 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="允许请求内网/回环地址（默认拒绝，谨慎使用）",
     )
+    run.add_argument(
+        "--noise-field", action="append", default=[],
+        help="响应比对时忽略的动态字段路径，如 data.createdAt（可重复或逗号分隔）",
+    )
     replay = sub.add_parser(
         "replay", help="HAR 回放：按录制顺序重放请求，用录制响应做快照基线",
     )
@@ -77,6 +81,10 @@ def _build_parser() -> argparse.ArgumentParser:
     replay.add_argument(
         "--strict-body", action="store_true",
         help="严格比对整个响应体（默认只比对录制响应里出现的字段）",
+    )
+    replay.add_argument(
+        "--noise-field", action="append", default=[],
+        help="回放时忽略的动态字段路径，如 data.createdAt（可重复或逗号分隔）",
     )
     bundle = sub.add_parser(
         "bundle-report", help="把 HTML 报告 + 附件 + JUnit 打成自包含 zip（便于 CI 归档分享）",
@@ -125,6 +133,7 @@ def _run_single(interfaces, base_url, env_config, args) -> dict:
         retry_times=args.retry,
         environment_config=env_config,
         notify_webhook=args.notify_webhook,
+        noise_fields=getattr(args, "noise_field", []),
     )
     return core.run_tests(args.mode)
 
@@ -281,6 +290,7 @@ def cmd_replay(args: argparse.Namespace) -> int:
             retry_times=0,
             template_style="严格模板" if args.strict_body else "标准模板",
             environment_config=env_config,
+            noise_fields=getattr(args, "noise_field", []),
         )
         results = core.run_tests("requests_script")
     except Exception as exc:

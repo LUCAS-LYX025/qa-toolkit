@@ -82,12 +82,12 @@ class TestDataGeneratorDocs:
 
 
 class TestInterfaceAutomationDocs:
-    SOURCE_NEEDLES = ("HAR", "BRU", "Curl", "JUnit XML", "认证态自愈", "受限 DSL")
+    SOURCE_NEEDLES = ("HAR", "BRU", "Curl", "JUnit XML", "认证态自愈", "受限 DSL", "噪声字段")
     LOCALE_NEEDLES = {
-        "zh-CN": ("HAR", "BRU", "Curl", "JUnit XML", "认证态自愈", "受限 DSL"),
-        "en-US": ("HAR", "BRU", "Curl", "JUnit XML", "auth self-healing", "restricted DSL"),
-        "zh-TW": ("HAR", "BRU", "Curl", "JUnit XML", "認證態自癒", "受限 DSL"),
-        "ko-KR": ("HAR", "BRU", "Curl", "JUnit XML", "인증 자동 복구", "제한적 DSL"),
+        "zh-CN": ("HAR", "BRU", "Curl", "JUnit XML", "认证态自愈", "受限 DSL", "噪声字段"),
+        "en-US": ("HAR", "BRU", "Curl", "JUnit XML", "auth self-healing", "restricted DSL", "noise fields"),
+        "zh-TW": ("HAR", "BRU", "Curl", "JUnit XML", "認證態自癒", "受限 DSL", "噪聲欄位"),
+        "ko-KR": ("HAR", "BRU", "Curl", "JUnit XML", "인증 자동 복구", "제한적 DSL", "노이즈 필드"),
     }
 
     def test_source_reflects_current_capabilities(self):
@@ -100,6 +100,27 @@ class TestInterfaceAutomationDocs:
             text = _text(_locale_docs(locale)["interface_auto_test"])
             for needle in self.LOCALE_NEEDLES[locale]:
                 assert needle in text, f"{locale} 接口自动化说明缺「{needle}」"
+
+
+class TestCaseGeneratorDocs:
+    SOURCE_NEEDLES = ("模板参数", "质量体检", "尝试记录")
+    LOCALE_NEEDLES = {
+        "zh-CN": ("模板参数", "质量体检", "尝试记录"),
+        "en-US": ("Template parameters", "Quality check", "attempts"),
+        "zh-TW": ("模板參數", "品質健檢", "嘗試記錄"),
+        "ko-KR": ("템플릿 매개변수", "품질 검사", "시도"),
+    }
+
+    def test_source_mentions_template_params_and_quality_check(self):
+        text = _text(_source_docs()["test_case_generator"])
+        for needle in self.SOURCE_NEEDLES:
+            assert needle in text, f"源文用例生成说明缺「{needle}」"
+
+    def test_every_locale_mentions_template_params_and_quality_check(self):
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["test_case_generator"])
+            for needle in self.LOCALE_NEEDLES[locale]:
+                assert needle in text, f"{locale} 用例生成说明缺「{needle}」"
 
 
 class TestRegexDocs:

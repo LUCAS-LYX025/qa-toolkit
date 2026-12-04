@@ -24,7 +24,7 @@
 
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
 
-> **📢 News · v1.5.1**: All 17 tools now have animated walkthroughs. New data modifiers (unique / optional / valid) and a quality check, plus JSONL / Alpaca / ShareGPT export for scenario datasets. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.5.1).
+> **📢 News · v1.5.3**: Docs, roadmap and in-app guidance/notes are now aligned across languages, English deep dives are in place, and multi-line data-generation results no longer collapse into a single line. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.5.3).
 
 <img src="docs/images/demo-navigate-en.webp" alt="QA Toolkit demo: browse all 17 tools and switch into one" width="100%" />
 
@@ -54,7 +54,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.54.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.50-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-995%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1011%20passed-blue)](#tests)
 [![license](https://img.shields.io/badge/license-contact%20author-lightgrey)](#license-and-acknowledgements)
 
 </div>
@@ -282,10 +282,10 @@ Switch tools from the sidebar. Every tool page has its own docs and run history.
 | Tool | When you need it | Output |
 | --- | --- | --- |
 | 🧬 Data generator | Integration data, form validation, boundary design; unique / empty-by-ratio / rule-filtered values, post-generation quality check, field templates and primary-key validation | Text, CSV, JSON, JSONL / Alpaca / ShareGPT |
-| 📑 Test case generator | Turn requirement text or screenshots into a case draft, OCR + multiple models; requirement-case traceability matrix, coverage gaps, change diff, six test design methods | Excel, CSV, Markdown, JSON |
+| 📑 Test case generator | Turn requirement text or screenshots into a case draft, OCR + multiple models; requirement-case traceability matrix, coverage gaps, change diff, six test design methods; template parameters for extra constraints, post-generation quality check with failed-attempt trail | Excel, CSV, Markdown, JSON |
 | 📊 Defect performance analysis | Defect turnaround and SLA stats, with ZenTao / JIRA / TAPD / Yunxiao | CSV |
 | 🔧 API dev tools | Spec standardization, version diff, Mock and debug code (7 languages), assertion templates | JSON, Markdown, scripts |
-| 🤖 API automation | Generate and run scripts from specs or pasted curl, three-scope variables + pre/post scripts for dependent requests, structured assertion/extraction selectors, reusable collections, JUnit XML export, failure categories + regression/flaky + history trends, JSON Schema contract assertions, jq-style queries, Git-friendly YAML collections, CSV data-driven runs, per-case controls, response snapshots, polling assertions + execution traces, tag filtering and environment matrix, HAR replay, CLI/webhook notifications | Scripts + HTML / JUnit / CSV report |
+| 🤖 API automation | Generate and run scripts from specs or pasted curl, three-scope variables + pre/post scripts for dependent requests, structured assertion/extraction selectors, reusable collections, JUnit XML export, failure categories + regression/flaky + history trends, JSON Schema contract assertions, jq-style queries, Git-friendly YAML collections, CSV data-driven runs, per-case controls, response snapshots, polling assertions + execution traces, tag filtering and environment matrix, HAR replay with noise fields, CLI/webhook notifications | Scripts + HTML / JUnit / CSV report |
 | 🚀 API performance | Lightweight load testing, sequential APIs, CSV params, transaction aggregation, P50/P90/P95/P99 percentiles | HTML, JSON, CSV |
 | 🛡️ API security | API baseline, APK/IPA/APPX static scan, web scan, Nuclei templates | Markdown, JSON, CSV, PDF |
 | 📜 Log analysis | Level stats, status code / IP / endpoint distribution, anomaly insights | Stats tables, CSV |
@@ -399,6 +399,9 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Built-in data quality check after generation (uniqueness / empties / distribution) | — | ◐ | — | ✓ |
 | Field templates first + primary-key constraint validation | — | ◐ | — | ✓ |
 | LLM eval exports (JSONL / Alpaca / ShareGPT) | ◐ | ◐ | — | ✓ |
+| Replay noise fields (dynamic values checked for presence only) | — | ◐ | — | ✓ |
+| Template parameter injection (JSON constraints, no code edits) | — | ◐ | ◐ | ✓ |
+| Generation quality check with failed-attempt audit trail | — | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -425,6 +428,9 @@ If you use or have heard of these projects, this table shows how QA Toolkit rela
 | [audiocraft](https://github.com/facebookresearch/audiocraft) | Audio generation models (MusicGen, etc.) | High (GPU + weights) | Audio / music generation | One-doc-per-model, install pitfalls up front, and split code/weight licensing informed our docs (audio generation is out of scope) |
 | [distilabel](https://github.com/argilla-io/distilabel) | Synthetic data + AI feedback pipelines | Mid (LLM providers needed) | Preference datasets, LLM eval sets | LLM eval export formats (Alpaca / ShareGPT / JSONL) and the use-case wall were adopted; the LLM pipeline itself is out of scope |
 | [easy-dataset](https://github.com/ConardLi/easy-dataset) | LLM dataset annotation tool | Low-Mid (desktop/NPM/Docker) | Dataset curation and labeling | Badge wall / News / demo video slots and scenario-grouped feature tables were adopted in the README (desktop packaging is out of scope) |
+| [Keploy](https://github.com/keploy/keploy) | Real-traffic record/replay and dependency mocking platform | High (eBPF or host hooks) | Zero-instrumentation capture of real API traffic | Noise-field normalization and strict scoping informed HAR replay (no traffic capture, no hosted mocks) |
+| [gotests](https://github.com/cweill/gotests) | Go table-driven test generator | Low (`go install`) | Generating Go test scaffolding in bulk | Template parameter injection, external templates and golden tests informed the case generator (no Go code emitted) |
+| [qodo-cover](https://github.com/qodo-ai/qodo-cover) | Coverage-driven AI unit-test generation (unmaintained) | Mid (LLM + coverage tooling) | Closing unit-test coverage gaps | The generate → validate → log loop and failure feedback informed this project (no AGPL code, no live model calls in CI) |
 | **QA Toolkit** | Local toolbox for test engineers | Low (pip / Docker) | Producing complete deliverables for individuals or small teams | — |
 
 **How to choose:**
@@ -439,6 +445,9 @@ If you use or have heard of these projects, this table shows how QA Toolkit rela
 - Generating fake data inside code → Faker as a library is the most direct; come back to the data generator when you need "unique / empty-by-ratio / rule-filtered" values
 - Want to know whether a generated batch is any good → SDV scores it 0–100 but needs ML training; here you get a lightweight, zero-dependency check
 - Building LLM preference or eval datasets → distilabel / easy-dataset go further; this project only covers the export-format part
+- Recording real traffic and auto-mocking dependencies → Keploy is the better fit; here you import HAR and declare noise fields for stable replay
+- Generating table-driven test scaffolding for Go functions → gotests is purpose-built; this project only borrows its template-parameter mechanism
+- Want coverage-driven unit-test generation → qodo-cover is a reference design (unmaintained, AGPL); here you get a static quality check and audit trail instead
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
 
 We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.
@@ -576,6 +585,9 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 | ✅ Shipped | SDV inspired: post-generation quality check (uniqueness / empty ratio / distribution) plus field templates and primary-key validation |
 | ✅ Shipped | distilabel inspired: LLM eval exports JSONL / Alpaca / ShareGPT |
 | ✅ Shipped | audiocraft / easy-dataset inspired: per-tool deep docs plus README badge wall, News and use-case wall |
+| ✅ Shipped | Keploy inspired: HAR/API replay noise fields (dynamic values checked for presence only; wired through CLI, UI and artifacts) |
+| ✅ Shipped | gotests inspired: case-generation template parameters (JSON constraints) with prompt placeholders and regression locks |
+| ✅ Shipped | qodo-cover inspired: generation quality check (duplicates / missing fields / distribution / score) plus failed-attempt JSON trail |
 | ✅ Shipped | TypeScript interactive report viewer (offline single file), `report-viewer` command, architecture review and language trade-offs |
 | ✅ Shipped | Layered dependencies (13 unused packages removed), `pyproject.toml` + `qa-toolkit` command, CI pytest suite, CodeQL dual-language matrix |
 | In progress | Browser regression coverage for more tool pages |
@@ -600,7 +612,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (995 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1011 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |

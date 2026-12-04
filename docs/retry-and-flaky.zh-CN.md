@@ -28,6 +28,7 @@
 6. **用请求级断言暴露真实调用链**。加 `assert_requests` 断言「本次用例确实发出了哪些请求」。像「下单前先查库存」这种因果链没成立时，结果断言照样会通过，但业务路径是错的。
 7. **看 trace 四阶段**。打开 `*_trace.json`，按 setup → request → assertion → teardown 逐段看：setup 的变量池快照是否符合预期、request 实际发出的请求和响应摘要、assertion 每条断言的结果、teardown 清理是否报错。先定位卡在哪一段，再回到对应层。
 8. **归档时按需留 trace**：`python -m qa_toolkit.cli bundle-report results.json --trace-policy all|failed|none`。排查期用 `all`，交付时 `failed` 只归档失败/重试用例的 trace，`none` 不留。
+9. **先分清「偶发抖动」和「字段本来就每次都变」**。时间戳、随机 ID、traceId 这类动态字段如果拿录制响应做精确比对，每次回放都失败，看起来像 flaky，其实是断言口径错了。这类应该用 Step 3 的「回放噪声字段」显式声明（点号路径、支持 `*` 通配，CLI 用 `--noise-field`），比对时只要求字段存在、不比取值；它不会重发请求，也不属于任何一层重试。没命中的路径生成时会给告警，别把写错的路径当成已生效。注意这是刻意少断言，业务关键字段不能放进去。
 
 ## 三、最小配置示例
 

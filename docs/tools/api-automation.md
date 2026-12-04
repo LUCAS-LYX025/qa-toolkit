@@ -35,6 +35,7 @@ Once the list checks out, generate and run. Worth enabling:
 
 - **Auth self-healing**: configure `auth_validate` (a restricted-DSL expression that can read the variable pool) with `auth_retry: 1`. The pre-script checks the session before each request and retries once if the token expired, instead of failing the whole batch.
 - **Failure attachments**: failed cases write the full request headers, parameters and response headers/body to `workspace/api_cases/attachments/<case>_attachment.json`. The report shows a truncated body; the attachment has the full one.
+- **Replay noise fields**: HAR replay often fails on timestamps, random IDs and trace IDs. In Step 3, open "Replay noise fields" and write dotted paths (`*` supported). Matching values are replaced by a sentinel during generation: the field must still exist, but its value is not compared. CLI equivalent: `--noise-field data.createdAt` (repeatable). Do not whitelist business-critical fields.
 
 Variable pool and pre/post scripts are also on this page. Requests reference variables with `{{name}}`; extraction supports `json_path` and `regex` and writes results back into the pool. CSV data drive is available when the same collection must run with several sets of variables.
 
@@ -46,6 +47,8 @@ CLI equivalent:
 
 ```bash
 python -m qa_toolkit.cli run collection.yaml --json-out results.json --junit out.xml
+python -m qa_toolkit.cli replay demo.har --base-url https://dev.example.com \
+  --noise-field data.createdAt --junit replay.xml
 ```
 
 `--junit out.xml` is ready for CI to consume.
@@ -66,6 +69,7 @@ python -m qa_toolkit.cli run collection.yaml --json-out results.json --junit out
 - **Everything returns 401**: check whether auth self-healing is on, then whether the token in the variable pool expired.
 - **Report body is truncated**: by design. The full version is in the attachment (see step 3).
 - **Pre/post script rejected**: scripts use a restricted DSL, not arbitrary Python. See the sandbox notes in DESIGN.
+- **Noise field had no effect**: paths must follow the actual nesting in the expected response, e.g. `data.items.*.id`. Unmatched paths produce a warning. The config is written to `interface_manifest.json`; regenerate artifacts after changing it.
 
 ## Related docs
 

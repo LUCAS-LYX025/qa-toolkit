@@ -22,6 +22,9 @@ BENCHMARK_PROJECTS = {
     "audiocraft": "facebookresearch/audiocraft",
     "distilabel": "argilla-io/distilabel",
     "easy-dataset": "ConardLi/easy-dataset",
+    "Keploy": "keploy/keploy",
+    "gotests": "cweill/gotests",
+    "qodo-cover": "qodo-ai/qodo-cover",
 }
 
 
@@ -44,11 +47,13 @@ def test_roadmap_records_this_round(readme):
         needles = (
             "对标 Faker", "对标 SDV", "对标 distilabel", "对标 audiocraft / easy-dataset",
             "演示动图", "仓库 SEO", "容器多阶段构建", "回归锁语义修复",
+            "对标 Keploy", "对标 gotests", "对标 qodo-cover",
         )
     else:
         needles = (
             "Faker inspired", "SDV inspired", "distilabel inspired", "audiocraft / easy-dataset inspired",
             "Demo animations", "Repository SEO", "multi-stage containers", "lock semantics fixed",
+            "Keploy inspired", "gotests inspired", "qodo-cover inspired",
         )
     for needle in needles:
         assert needle in roadmap, f"{readme} 路线图缺「{needle}」"
@@ -63,6 +68,9 @@ def test_capability_table_and_tool_row_cover_new_features(readme):
         "ShareGPT",
         "unique",
         "quality check" if readme == "README.en.md" else "质量体检",
+        "noise fields" if readme == "README.en.md" else "噪声字段",
+        "template parameters" if readme == "README.en.md" else "模板参数",
+        "attempt" if readme == "README.en.md" else "尝试记录",
     ):
         assert needle.lower() in text.lower(), f"{readme} 缺能力描述「{needle}」"
 
@@ -79,6 +87,7 @@ def test_test_count_is_consistent_across_docs():
         "CONTRIBUTING.md": f"~{count} cases",
         "docs/contributing.zh-CN.md": f"约 {count} 条",
         "docs/security.zh-CN.md": f"{count} 条 `pytest` 用例",
+        "SECURITY.md": f"{count} `pytest` cases",
         "DESIGN.md": f"全量 {count} passed",
     }
     for name, needle in targets.items():
@@ -100,6 +109,13 @@ def test_manual_documents_new_data_generator_features():
     ):
         assert needle in section, f"MANUAL 数据生成章节缺「{needle}」"
 
+    generator_section = text.split("## 3. 测试用例生成器", 1)[1].split("\n## 4.", 1)[0]
+    for needle in ("模板参数", "质量体检", "尝试记录"):
+        assert needle in generator_section, f"MANUAL 用例生成章节缺「{needle}」"
+    api_section = text.split("## 5. 接口自动化测试", 1)[1].split("\n## 6.", 1)[0]
+    for needle in ("回放噪声字段", "--noise-field"):
+        assert needle in api_section, f"MANUAL 接口自动化章节缺「{needle}」"
+
 
 def test_design_records_the_benchmark_decision():
     text = _read("DESIGN.md")
@@ -107,12 +123,60 @@ def test_design_records_the_benchmark_decision():
     section = text.split("## 40.", 1)[1]
     for needle in ("SDV", "Faker", "audiocraft", "distilabel", "easy-dataset"):
         assert needle in section, f"DESIGN 第 40 节缺「{needle}」的取舍"
+    assert "## 41." in text, "DESIGN 缺第 41 节对标决策"
+    section_41 = text.split("## 41.", 1)[1]
+    for needle in ("Keploy", "gotests", "qodo-cover", "噪声字段", "模板参数", "质量体检"):
+        assert needle in section_41, f"DESIGN 第 41 节缺「{needle}」的取舍"
 
 
 @pytest.mark.parametrize("doc", ["docs/SCREENSHOTS.zh-CN.md", "docs/SCREENSHOTS.md"])
 def test_demo_doc_points_to_manual_for_new_features(doc):
     text = _read(doc)
     assert "MANUAL.md" in text and "JSONL" in text, f"{doc} 没指向 MANUAL 的新功能说明"
+    if doc.endswith(".zh-CN.md"):
+        needles = ("模板参数", "生成质量体检", "回放噪声字段")
+    else:
+        needles = ("template parameters", "generation quality check", "replay noise fields")
+    for needle in needles:
+        assert needle.lower() in text.lower(), f"{doc} 没标注新增能力「{needle}」"
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
+def test_news_banner_refers_to_latest_release(readme):
+    """News 条长期停在 v1.5.1，读者会以为后面没再发布；锁住最新版本。"""
+    text = _read(readme)
+    assert "News · v1.5.3" in text, f"{readme} 的 News 还停在旧版本"
+    assert "releases/tag/v1.5.3" in text, f"{readme} 的 News 缺最新 Release 链接"
+    assert "releases/tag/v1.5.1" not in text, f"{readme} 仍残留旧版 News 链接"
+
+
+def test_security_policies_cover_new_input_surfaces():
+    """英文 SECURITY.md 曾长期停在 749 条用例和旧依赖版本，这里把两边一起锁住。"""
+    for name, needles in (
+        ("SECURITY.md", ("Template parameters", "noise fields", "streamlit==1.54.0")),
+        ("docs/security.zh-CN.md", ("模板参数", "噪声字段", "streamlit==1.54.0")),
+    ):
+        text = _read(name)
+        for needle in needles:
+            assert needle in text, f"{name} 缺「{needle}」"
+
+
+def test_deep_docs_and_guides_cover_benchmark_features():
+    """新能力散落在多个深度文档里，逐个锁住，避免只改 README。"""
+    flaky = _read("docs/retry-and-flaky.zh-CN.md")
+    for needle in ("回放噪声字段", "--noise-field", "字段本来就每次都变"):
+        assert needle in flaky, f"Flaky 排查手册缺「{needle}」"
+
+    prompt = _read("docs/prompt-configuration.md")
+    for needle in ("template_params_text", "模板参数", "内置占位符", "本次生成生效"):
+        assert needle in prompt, f"提示词配置文档缺「{needle}」"
+
+    zh_api = _read("docs/tools/api-automation.zh-CN.md")
+    for needle in ("回放噪声字段", "--noise-field", "噪声字段写了没生效"):
+        assert needle in zh_api, f"接口自动化中文深度文档缺「{needle}」"
+    en_api = _read("docs/tools/api-automation.md")
+    for needle in ("noise fields", "--noise-field"):
+        assert needle in en_api, f"接口自动化英文深度文档缺「{needle}」"
 
 
 def test_deep_docs_are_linked_from_manual():
@@ -131,6 +195,10 @@ def test_deep_docs_have_both_languages_and_entry_points():
     for zh, en in pairs:
         for name in (zh, en):
             assert (ROOT / "docs" / "tools" / name).is_file(), f"深度文档缺文件：{name}"
+    for name in ("api-automation.zh-CN.md", "api-automation.md"):
+        text = (ROOT / "docs" / "tools" / name).read_text(encoding="utf-8")
+        needle = "噪声字段" if name.endswith(".zh-CN.md") else "noise fields"
+        assert needle in text, f"深度文档 {name} 缺噪声字段说明"
     for readme in ("README.md", "README.en.md"):
         text = _read(readme)
         for zh, en in pairs:

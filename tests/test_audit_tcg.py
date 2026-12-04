@@ -213,3 +213,23 @@ def test_issue_132_spark_client_uses_timeout(monkeypatch):
     assert cases[0]["用例名称"] == "登录"
     assert captured["init"]["timeout"] == 60
     assert captured["create"]["timeout"] == 60
+
+
+def test_issue_532_focus_multiselect_has_no_default_value_warning():
+    """#532：default 与 key 同时指向 session_state 会让页面渲染 Streamlit 警告。
+
+    这个断言做过负向验证：把 default 加回去会立刻失败。
+    """
+    src = Path(__file__).resolve().parents[1] / "src"
+    script = f"""
+import sys
+sys.path.insert(0, r"{src}")
+from qa_toolkit.ui.pages import test_case_generator_page as page
+page._ensure_defaults()
+page.render_test_case_generator_page()
+"""
+    at = AppTest.from_string(script, default_timeout=90).run()
+    assert not at.exception, list(at.exception)
+    messages = [str(getattr(w, "value", w)) for w in at.warning]
+    assert not any("was created with a default value" in message for message in messages), messages
+    assert [item.label for item in at.multiselect] == ["重点覆盖维度"]

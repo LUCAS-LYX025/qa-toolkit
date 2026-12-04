@@ -355,3 +355,18 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 5. **界面规则与核心白名单同源**。规则映射提成模块级 `VALID_RULE_LABELS`，下拉项走 `format_func` 翻译（此前硬编码中文，英文界面下选项不翻译）；回归锁断言 UI 暴露集合 == 核心 `_VALIDATORS`，以后核心加了规则 UI 漏了直接 CI 失败。
 
 **验证**：全量 995 passed（累计新增 51 条回归锁：功能 / 文档一致性 / 工具内嵌说明）。文档四件套（README 中英对照表 / 怎么选 / 能力表 / 已完成清单）与对标表同步补齐；中英演示文档、MANUAL、CONTRIBUTING、security 文档的数量口径一致。
+
+## 41. 对标 Keploy / gotests / qodo-cover：只取确定性、模板化与闭环留痕
+
+**决策**：本轮只落地三项——回放噪声字段、用例生成模板参数、生成质量体检与尝试记录。明确不做 eBPF/系统 hook 抓包、不做托管 Mock Registry、不生成 Go 测试代码、不引入 AGPL 代码、不在 CI 跑真实模型、不接代码覆盖率采集。
+
+**为什么**：三个仓库的共同点不是“功能多”，而是把可信度做成机制：Keploy 用噪声字段和严格生命周期消除回放 flaky；gotests 把生成逻辑拆成解析 → 模型 → 模板 → 输出，并把模板参数当一等公民；qodo-cover 把生成变成「生成 → 执行 → 校验 → 回滚 → 留痕」的闭环。QA Toolkit 的瓶颈不是缺模型，而是生成物**有没有可重复验证的契约**、参数改了要不要动代码、失败之后能不能查。这三点都能增量补，不需要新运行时。
+
+**实现方式与取舍**：
+
+1. **噪声字段走显式声明，不做自动猜测**。新增 `core/noise_fields.py`，路径用点号加 `*` 通配，最多 50 条、单条 200 字符；命中值替换成哨兵 `__QA_TOOLKIT_NOISE__`，生成脚本的 `compare_response()` 跳过该值但**仍然要求字段存在**。这比“整段删字段”安全：避免时间戳没了也被判通过。CLI `--noise-field` 与 UI 文本域共用同一套归一化，配置进 manifest / 产物签名，改了就触发旧产物过期。没有引入 Keploy 的流量捕获，因为那需要内核 hook，且与第 32 节「HAR 导入 + 录制响应做基线」的取舍冲突。
+2. **模板参数只做附加约束，不覆盖内置变量**。`prompt_registry.normalize_template_params()` 接受 JSON 对象/字符串，拒绝 `requirement` / `style` 等保留键，限制 20 项、单值 500 字符；`generate_testcases(template_params=...)` 在一次调用内注入，异常路径也用 `finally` 清空，避免串扰。YAML 与内置兜底模板都加 `{template_params_text}` 占位符。这里借鉴 gotests 的 `-template_params`，但不做 Go AST 解析和 7 套模板集——QA Toolkit 的生成对象是需求文本，不是源码函数签名。
+3. **质量体检是静态判据，不是覆盖率代理**。`core/test_case_quality.py` 只算必填字段、重复 ID/名称、完全重复签名、优先级/类型分布与唯一值占比，给 0–100 分；失败也写 `status=failed` 的尝试记录，下载 JSON 可审计。没有引入 coverage.py / JaCoCo，也没有把“覆盖率必须提升”作为唯一门禁——那会诱发浅层测试，且和第 19 节「本地、确定性、零新增重依赖」的定位冲突。
+4. **AI 相关验证继续留在本地可选**。模板参数、质量体检、失败留痕都是确定性的，能进 CI；真实模型调用仍由用户在本机点按钮触发，CI 只跑假 API / 静态解析。qodo-cover 已停维且为 AGPL，只借思路不借代码。
+
+**验证**：全量 1011 passed（本轮新增 16 条回归锁：噪声路径归一化/通配与条数上限、产物哨兵、CLI flag、模板参数冲突与跨调用隔离、质量评分、失败留痕、覆盖维度多选框无默认值警告，以及文档一致性、News 版本、深度文档、安全策略与工具内嵌说明锁）。E2E 另补 8 条浏览器用例，覆盖噪声字段正反向、产物落地、配置过期、模板参数护栏、失败留痕与空态。回归锁在 `tests/test_benchmark_keploy_gotests_qodo.py`、`tests/test_docs_consistency.py` 与 `tests/test_tool_docs_consistency.py`。

@@ -18,6 +18,7 @@ from qa_toolkit.core.curl_serializer import build_curl_from_detail, build_curl_s
 from qa_toolkit.core import api_automation_registry as auto_reg
 from qa_toolkit.core import script_sandbox as script_sb
 from qa_toolkit.core import assertion_rules as assertion_rule_sb
+from qa_toolkit.core import noise_fields as noise_fields_sb
 from qa_toolkit.reporting.report_generator import EnhancedReportGenerator
 from qa_toolkit.reporting.test_runner import EnhancedTestRunner
 from qa_toolkit.ui.components.env_profile_panel import render_env_profile_panel
@@ -194,6 +195,7 @@ def _current_config_signature(
     script_snippets: Optional[Dict[str, Any]] = None,
     stop_on_failure: bool = False,
     notify_webhook: str = "",
+    noise_fields: Optional[List[str]] = None,
 ) -> str:
     """接口清单 + 全部执行配置一起签名，改任何一项都会让旧产物过期。"""
     auth_fingerprint = hashlib.sha256(
@@ -221,6 +223,7 @@ def _current_config_signature(
         "script_snippets": script_snippets or {},
         "stop_on_failure": bool(stop_on_failure),
         "notify_webhook": str(notify_webhook or ""),
+        "noise_fields": noise_fields or [],
     })
 
 
@@ -577,6 +580,7 @@ def _generate_artifacts(
     script_snippets: Optional[Dict[str, Any]] = None,
     stop_on_failure: bool = False,
     notify_webhook: str = "",
+    noise_fields: Optional[List[str]] = None,
 ) -> Dict[str, str]:
     tool = st.session_state.auto_test_tool
     tool.set_allow_private_targets(bool(allow_private_targets))
@@ -602,6 +606,7 @@ def _generate_artifacts(
             script_snippets=script_snippets,
             stop_on_failure=bool(stop_on_failure),
             notify_webhook=notify_webhook,
+            noise_fields=noise_fields or [],
         )
         tool.save_test_files(test_files)
         manifest = json.loads(test_files["interface_manifest.json"])
@@ -1484,6 +1489,26 @@ def render_api_automation_test_page() -> None:
     if rules_error or extractors_error:
         st.warning("⚠️ 断言/提取配置有误，生成时将被拒绝，请先修正。")
 
+    noise_fields: List[str] = []
+    with st.expander("回放噪声字段（可选）", expanded=False):
+        st.caption(
+            "对标 Keploy 的 noisy field：时间戳、随机 ID 这类字段只校验存在、不校验取值。"
+            "每行一个点号路径，支持 `*` 通配，例如 `data.createdAt` 或 `data.items.*.id`。"
+        )
+        noise_text = st.text_area(
+            "动态字段路径",
+            value=st.session_state.get("interface_noise_fields_text", ""),
+            height=100,
+            key="interface_noise_fields_text",
+            placeholder="data.createdAt\ndata.items.*.id",
+        )
+        try:
+            noise_fields = noise_fields_sb.normalize_noise_paths(noise_text)
+            if noise_fields:
+                st.caption(f"已登记 {len(noise_fields)} 条噪声字段，生成时会写入产物配置。")
+        except ValueError as exc:
+            st.error(f"❌ 噪声字段无效: {exc}")
+
     st.markdown("### Step 4. 生成与执行")
     # 接口清单 + 全部执行配置一起签名：改任何一项，旧产物与旧结果都标记过期。
     current_sig = _current_config_signature(
@@ -1496,6 +1521,7 @@ def render_api_automation_test_page() -> None:
         script_snippets=script_snippets,
         stop_on_failure=st.session_state.get("interface_stop_on_failure", False),
         notify_webhook=st.session_state.get("interface_notify_webhook", ""),
+        noise_fields=noise_fields,
     )
     generated_config_sig = st.session_state.get("interface_generated_config_signature")
     artifacts_stale = bool(generated_config_sig and generated_config_sig != current_sig)
@@ -1533,6 +1559,7 @@ def render_api_automation_test_page() -> None:
                         script_snippets=script_snippets,
                         stop_on_failure=st.session_state.get("interface_stop_on_failure", False),
                         notify_webhook=st.session_state.get("interface_notify_webhook", ""),
+                        noise_fields=noise_fields,
                     )
                     logger(f"测试文件生成完成，文件数量={len(generated)}。")
                     return {"file_count": len(generated)}
@@ -1619,6 +1646,7 @@ def render_api_automation_test_page() -> None:
                         script_snippets=script_snippets,
                         stop_on_failure=st.session_state.get("interface_stop_on_failure", False),
                         notify_webhook=st.session_state.get("interface_notify_webhook", ""),
+                        noise_fields=noise_fields,
                     )
                     logger("测试文件生成完成，准备执行。")
                     if not _check_interface_dependencies(execution_mode, for_execution=True):
