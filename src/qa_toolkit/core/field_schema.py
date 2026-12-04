@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
@@ -101,10 +102,13 @@ def validate_record(record: Dict[str, Any], specs: List[FieldSpec]) -> List[str]
             except ValueError:
                 problems.append(f"{spec.name}: 不是数字")
             else:
-                if spec.min_value is not None and number < spec.min_value:
-                    problems.append(f"{spec.name}: 小于下限 {spec.min_value}")
-                if spec.max_value is not None and number > spec.max_value:
-                    problems.append(f"{spec.name}: 超过上限 {spec.max_value}")
+                if not math.isfinite(number):
+                    problems.append(f"{spec.name}: 不是有限数字")
+                else:
+                    if spec.min_value is not None and number < spec.min_value:
+                        problems.append(f"{spec.name}: 小于下限 {spec.min_value}")
+                    if spec.max_value is not None and number > spec.max_value:
+                        problems.append(f"{spec.name}: 超过上限 {spec.max_value}")
         elif spec.kind == "phone" and not re.fullmatch(r"1\d{10}", text):
             problems.append(f"{spec.name}: 不是 11 位手机号")
         elif spec.kind == "email" and "@" not in text:

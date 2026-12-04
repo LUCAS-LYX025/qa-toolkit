@@ -181,6 +181,17 @@ class TestFieldSchema:
         assert set(FIELD_TEMPLATES) >= {"用户账号", "订单记录", "员工档案"}
         assert all(t["fields"] for t in FIELD_TEMPLATES.values())
 
+    def test_int_rejects_non_finite_values(self):
+        from qa_toolkit.core.field_schema import field_spec_from_dict, validate_dataset, validate_record
+
+        specs = [field_spec_from_dict({"name": "age", "kind": "int", "min_value": 18, "max_value": 65})]
+        for bad in ("nan", "NaN", float("nan"), "inf", "-inf"):
+            problems = validate_record({"age": bad}, specs)
+            assert any("age" in p for p in problems), f"expected rejection for {bad!r}, got {problems}"
+        result = validate_dataset([{"age": "nan"}], specs)
+        assert result["passed"] is False
+        assert result["problem_count"] == 1
+
     def test_unknown_kind_rejected(self):
         from qa_toolkit.core.field_schema import field_spec_from_dict
 
