@@ -186,3 +186,51 @@ def test_dg12_min_length_one_has_no_contradictory_case():
     assert not [case for case in cases if case["case_name"] == "长度不足"]
     normal = [case for case in cases if case["case_name"] == "最大长度边界"]
     assert normal and normal[0]["expected"] == "应通过"
+
+
+def test_id_card_exact_age_always_correct():
+    """#539: min_age==max_age 时所有样本年龄必须精确等于目标值。"""
+    from qa_toolkit.tools.data_generator import _age_on
+
+    gen = DataGenerator()
+    for ref in (datetime.datetime(2025, 6, 15), datetime.datetime(2024, 2, 29),
+                datetime.datetime(2025, 12, 31)):
+        for age in (0, 20, 30):
+            for seed in range(100):
+                card = gen.generate_random_id_card("北京", "男", age, age,
+                                                   rng=random.Random(seed), reference_date=ref)
+                birth = datetime.datetime.strptime(card[6:14], "%Y%m%d")
+                assert _age_on(birth, ref) == age, f"ref={ref.date()} age={age} seed={seed} birth={birth.date()}"
+
+
+def test_id_card_age_range_never_out_of_bounds():
+    """#539: 范围生成的年龄必须落在 [min_age, max_age]。"""
+    from qa_toolkit.tools.data_generator import _age_on
+
+    gen = DataGenerator()
+    ref = datetime.datetime(2025, 6, 15)
+    for lo, hi in ((18, 65), (20, 30), (0, 100)):
+        for seed in range(100):
+            card = gen.generate_random_id_card("北京", "女", lo, hi,
+                                               rng=random.Random(seed), reference_date=ref)
+            birth = datetime.datetime.strptime(card[6:14], "%Y%m%d")
+            assert lo <= _age_on(birth, ref) <= hi
+
+
+def test_custom_email_domain_rejects_blank_and_invalid():
+    """#540: 自定义域名为空/空格/非法时回退安全默认，不产生 user@。"""
+    gen = DataGenerator()
+    for domain in ("", "   ", "bad domain", "=HYPERLINK(x)"):
+        email = gen.generate_random_email("自定义域名", domain, [], rng=random.Random(1))
+        assert email.endswith("@example.com") and "@" in email
+        assert not email.endswith("@")
+    assert gen.generate_random_email("自定义域名", "ok.com", [], rng=random.Random(1)).endswith("@ok.com")
+
+
+def test_csv_export_neutralizes_formula_prefix():
+    """#538: 统一 CSV 编码对 = + @ 等前缀做公式注入清洗。"""
+    from qa_toolkit.core.api_automation_registry import csv_bytes
+
+    out = csv_bytes([{"email": "=1+1@evil.com", "name": "@SUM(A1)"}]).decode("utf-8-sig")
+    assert "'=1+1@evil.com" in out
+    assert "'@SUM(A1)" in out

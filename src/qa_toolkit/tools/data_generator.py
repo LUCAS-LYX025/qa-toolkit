@@ -2,6 +2,7 @@ import ast
 import datetime
 import json
 import random
+import re
 from typing import Any, Dict, List, Optional, Union
 import streamlit as st
 
@@ -592,27 +593,23 @@ class DataGenerator:
 
         # 2. 生成出生日期码
         current_year = reference_date.year
-        birth_year = rng.randint(current_year - max_age, current_year - min_age)
-        birth_month = rng.randint(1, 12)
-
-        # 处理不同月份的天数
-        if birth_month in [1, 3, 5, 7, 8, 10, 12]:
-            max_day = 31
-        elif birth_month in [4, 6, 9, 11]:
-            max_day = 30
-        else:  # 2月
-            if (birth_year % 4 == 0 and birth_year % 100 != 0) or (birth_year % 400 == 0):
-                max_day = 29
-            else:
-                max_day = 28
-
-        birth_day = rng.randint(1, max_day)
-        # 出生日期不得晚于参考时刻；跨年回退时同步修正 2 月 29 日。
-        if (birth_year, birth_month, birth_day) > (
-                reference_date.year, reference_date.month, reference_date.day):
-            birth_year -= 1
-            if birth_month == 2 and birth_day == 29 and not _is_leap_year(birth_year):
-                birth_day = 28
+        # 按目标年龄回溯构造生日：年龄恰为 age 的生日区间是
+        # (ref - (age+1)年, ref - age年]，即"去年生日之后、今年生日当天或之前"。
+        # 在该区间随机取一天，年龄必然精确落在 [min_age, max_age]；
+        # 旧实现按年份+月日拼装，min_age==max_age 时约半数样本少 1 岁（#539）。
+        target_age = rng.randint(min_age, max_age)
+        try:
+            upper = reference_date.replace(year=reference_date.year - target_age)
+        except ValueError:  # 2 月 29 日回退到非闰年
+            upper = reference_date.replace(year=reference_date.year - target_age, day=28)
+        try:
+            lower = reference_date.replace(year=reference_date.year - target_age - 1)
+        except ValueError:
+            lower = reference_date.replace(year=reference_date.year - target_age - 1, day=28)
+        span_days = (upper - lower).days
+        offset = rng.randint(1, span_days)  # 左开右闭
+        birth_dt = lower + datetime.timedelta(days=offset)
+        birth_year, birth_month, birth_day = birth_dt.year, birth_dt.month, birth_dt.day
         birth_date = f"{birth_year:04d}{birth_month:02d}{birth_day:02d}"
 
         # 3. 生成顺序码
@@ -785,10 +782,13 @@ class DataGenerator:
         username = ''.join(rng.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(username_length))
 
         if domain_option == "自定义域名":
-            domain = custom_domain
+            domain = str(custom_domain or "").strip()
         else:
             domain = rng.choice(selected_domains) if selected_domains else rng.choice(["gmail.com", "yahoo.com"])
 
+        # #540: 空/空格/非法域名会生成 `user@` 之类非法邮箱；校验失败回退到安全默认域名。
+        if not re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?", domain):
+            domain = "example.com"
         return f"{username}@{domain}"
 
     def generate_test_dataset(self, scenario: str, count: int = 10, seed: Optional[int] = None,
