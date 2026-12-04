@@ -524,3 +524,5 @@ qa-toolkit report-viewer results.json --output report.html --attachments traces/
 | 复现方式 | 按 [README 快速开始](../README.md#快速开始) 启动后，照上文的步骤点即可 |
 
 > 想补或更新演示素材？看 [贡献指南](contributing.zh-CN.md) 里的「演示素材规范」。
+
+> **本轮新增能力没有重录动图**：缺陷绩效「质量健康分」与「趋势偏移」在「汇总报表」下方，报告链的 `report-from-zip` / `--anonymize` 与 `settings` 分层配置都是 CLI 子命令，没有界面动图。操作步骤见 [MANUAL.md](../MANUAL.md) 与 [报告查看器深度文档](tools/report-viewer.zh-CN.md)。

@@ -12,7 +12,7 @@ Include the affected version or commit, operating system, how you run the app (l
 
 ## How reports are handled
 
-After confirming impact, maintainers fix the issue on a private branch and run the relevant regressions — currently 1011 `pytest` cases plus browser end-to-end checks for key flows. Impact and upgrade guidance are published with the release once the fix ships. This policy does not promise a response deadline or long-term support for old versions.
+After confirming impact, maintainers fix the issue on a private branch and run the relevant regressions — currently 1071 `pytest` cases plus browser end-to-end checks for key flows. Impact and upgrade guidance are published with the release once the fix ships. This policy does not promise a response deadline or long-term support for old versions.
 
 ## Deployment guidance
 
@@ -24,6 +24,8 @@ This is a local-first Streamlit application with no backend service:
 - The security-testing tools (API baseline, mobile package static scan, web scan) are baseline self-checks. Use them only against targets you're authorized to test; automated scans don't replace manual security testing.
 - Generated test cases are drafts — review business rules and edge cases yourself. Don't start high-concurrency load tests in Streamlit; verify a small run first.
 - Template parameters and replay noise fields are pure declarative data: template parameters are injected as prompt text and never executed; noise fields only affect response comparison and never trigger extra requests. Both are validated by allow-lists (reserved keys rejected, regular expressions capped at 128 characters), so they don't become a code-execution path.
+- Report zip reverse-render (`report-from-zip`) reads `results.json` and traces in memory with size/count guardrails and never extracts to disk. `--anonymize` writes its mapping outside the zip with mode 600, and anonymized bundles omit raw trace attachments so real case names can't bypass redaction.
+- The user settings layer (`workspace/settings.json`) only overrides known keys and warns on unknown ones; writes go through a temp file plus atomic replace, back up the previous file first, and tighten permissions to owner-only.
 
 ## Dependency audit record
 

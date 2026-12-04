@@ -869,6 +869,34 @@ python -m qa_toolkit.cli report-viewer results.json --output report_viewer.html 
 
 `--attachments` 可选，指向 `*_trace.json` 所在目录；不传时只展示结果 JSON 里已有的 trace。查看器源码在 `web/report-viewer/`，构建用 `node web/report-viewer/build.mjs`（需要 Node ≥ 22.6，零 npm 依赖）；构建产物已提交进仓库，日常使用完全不需要 Node。旧版静态 HTML 报告仍并行保留。
 
+**大列表与离线回灌**：用例超过 50 条时默认铺前 50 条，工具栏出现「展开全部」按钮；状态筛选和文本搜索仍作用于全部用例，不会被上限截掉。拿到别人归档的 zip、但没当初的结果目录时，可以直接反向渲染：
+
+```bash
+python -m qa_toolkit.cli report-from-zip report.zip --output restored_viewer.html
+```
+
+`report-from-zip` 只在内存里读 zip 里的 `results.json` 与 trace，带体积/数量护栏；缺 `results.json` 或损坏的 zip 会以退出码 2 报错。
+
+**匿名化交付**：报告要给第三方、又不想暴露用例名/人员名时，给 `bundle-report` 加 `--anonymize`：
+
+```bash
+python -m qa_toolkit.cli bundle-report results.json --anonymize --mapping-file archive/mapping.json
+```
+
+用例名与 ID 被换成稳定别名 `case_NNN`；同一 `--mapping-file` 跨多次导出复用同一别名，便于对方做趋势对比。mapping 写在 zip 外、权限仅属主可读，绝不进包；匿名包也不打包原始 trace 附件（附件 JSON 里仍含真实用例名）。**注意**：匿名化默认关闭，开启后报告可读性下降，只在对外交付时开启。
+
+### 分层配置（settings）
+
+内置默认随代码升级，用户改动单独放在 `workspace/settings.json`，升级不会被覆盖：
+
+```bash
+python -m qa_toolkit.cli settings                      # 查看合并后的配置
+python -m qa_toolkit.cli settings --action init        # 生成用户层模板
+python -m qa_toolkit.cli settings --action backup      # 备份已有用户层
+```
+
+用户层只覆盖已知键，拼错的键会告警并忽略（不会静默生效）；写入走临时文件 + 原子替换，已有配置先备份成带时间戳的 `.bak`，权限收紧到仅属主可读。
+
 ### 随机数据与敏感变量
 
 前后置脚本里可以直接造测试数据，复用已有的数据生成器能力：
@@ -1268,6 +1296,7 @@ JMeter 风格的接口压测能力，在浏览器里配完参数就能跑，无�
 | 声明式连接 | 连接字段由数据源注册项描述，页面自动渲染输入控件 |
 | 可插拔规则 | 归因规则决定人员字段与 SLA 起止，SLA / 绩效规则可注册替换 |
 | 超时明细 | 按一级 / 普通超时分级，导出前统一做公式注入清洗 |
+| 质量健康分 | 四个结果型 KPI（超时响应率 / 一级超时占比 / 受影响人员占比 / 平均超时倍率）归一成 0–100 分与四档分层，支持导入上轮快照看偏移 |
 
 ### 使用流程
 
@@ -1283,8 +1312,12 @@ Step 3  设置统计周期、绩效维度、SLA 阈值与角色/人员范围
 
 Step 4  点击「开始分析」，查看汇总与超时明细
 
-Step 5  导出 CSV 做进一步分析
+Step 5  看「质量健康分」：0–100 综合分 + Elite/Strong/Moderate/Alert 四档；
+        展开「趋势偏移」导入上一轮导出的快照 JSON，才比较分层与分数变化
+Step 6  导出 CSV 或健康分快照 JSON（下轮作为基线）
 ```
+
+> **注意事项：** 健康分只用于看趋势和定位问题，不建议当作个人绩效唯一依据。只有一份数据时不做趋势判断——导入的基线必须来自相同的 SLA 阈值与统计周期口径，否则分层变化没有可比性。
 
 ### 指标口径
 

@@ -37,6 +37,28 @@ After opening `report.html`:
 
 This is the "what actually happened at that moment" replay capability for API tests.
 
+## Large lists and offline restore
+
+When a report has more than 50 cases, only the first 50 are rendered by default and an "expand all" button appears in the toolbar. Status and text filters still apply to every case — the cap never hides a search hit. This comes from coverity_metrics' `--table-row-cap`: inlining thousands of rows into one HTML file makes even an offline viewer sluggish.
+
+Given an archived zip but not the original result folder, you can render the viewer straight from the zip:
+
+```bash
+python -m qa_toolkit.cli report-from-zip report.zip --output restored_viewer.html
+```
+
+The zip is read in memory with size/count guardrails; a corrupt archive or a missing `results.json` exits with code 2.
+
+## Anonymized delivery
+
+When a report goes to a third party and case/person names should stay private:
+
+```bash
+python -m qa_toolkit.cli bundle-report results.json --anonymize --mapping-file archive/mapping.json
+```
+
+Case names and IDs become stable aliases `case_NNN`; reusing the same `--mapping-file` across exports keeps aliases stable for trend comparison. The mapping is written outside the zip with owner-only permissions and never packed; raw trace attachments are also omitted (their JSON still carries real names). Anonymization is off by default and reduces readability — enable it only for external delivery.
+
 ## Why a single file
 
 | Traditional report | Here |

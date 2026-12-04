@@ -91,6 +91,10 @@ const PHASE_LABELS: Record<string, string> = {
   teardown: "teardown · 收尾",
 };
 
+// 对标 coverity_metrics 的 --table-row-cap：大报告默认只铺前 50 条，
+// 其余按需展开，避免上千行 DOM 把离线 HTML 拖卡。筛选仍作用于全部用例。
+const TABLE_ROW_CAP = 50;
+
 function escapeHtml(value: unknown): string {
   const text = value === null || value === undefined ? "" : String(value);
   return text
@@ -270,7 +274,7 @@ function renderRaw(label: string, value: unknown): string {
   return `<div class="block"><h4>${escapeHtml(label)}</h4><pre>${escapeHtml(text.slice(0, 4000))}</pre></div>`;
 }
 
-function renderDetail(detail: Detail, traces: Record<string, TracePhase[]>): string {
+function renderDetail(detail: Detail, traces: Record<string, TracePhase[]>, index = 0): string {
   const key = String(detail.case_id || detail.test_name || "");
   const phases =
     (Array.isArray(detail.trace_phases) && detail.trace_phases.length > 0
@@ -289,7 +293,7 @@ function renderDetail(detail: Detail, traces: Record<string, TracePhase[]>): str
   if (safeUrl(detail.issue)) links.push(`<a href="${safeUrl(detail.issue)}" target="_blank" rel="noopener noreferrer">issue ↗</a>`);
   if (safeUrl(detail.tms)) links.push(`<a href="${safeUrl(detail.tms)}" target="_blank" rel="noopener noreferrer">TMS ↗</a>`);
 
-  return `<details class="case ${statusClass(detail.status || "")}" data-status="${escapeHtml(
+  return `<details class="case ${statusClass(detail.status || "")}" data-index="${index}" data-status="${escapeHtml(
     String(detail.status || "").toLowerCase()
   )}" data-search="${escapeHtml(
     `${title} ${path} ${detail.method || ""} ${(detail.tags || []).join(" ")}`.toLowerCase()
@@ -313,19 +317,26 @@ function renderDetail(detail: Detail, traces: Record<string, TracePhase[]>): str
 </details>`;
 }
 
-function applyFilter(status: string, query: string): void {
+function applyFilter(status: string, query: string, showAll: boolean): void {
   const q = query.trim().toLowerCase();
   const nodes = document.querySelectorAll<HTMLElement>(".case");
   let shown = 0;
   for (const node of Array.from(nodes)) {
     const statusOk = status === "all" || node.dataset.status === status;
     const queryOk = !q || (node.dataset.search || "").indexOf(q) !== -1;
-    const visible = statusOk && queryOk;
+    const index = Number(node.dataset.index || 0);
+    const capOk = showAll || q !== "" || status !== "all" || index < TABLE_ROW_CAP;
+    const visible = statusOk && queryOk && capOk;
     node.style.display = visible ? "" : "none";
     if (visible) shown += 1;
   }
   const counter = document.getElementById("qa-count");
   if (counter) counter.textContent = `显示 ${shown} / ${nodes.length} 条`;
+  const toggle = document.getElementById("qa-cap-toggle") as HTMLButtonElement | null;
+  if (toggle) {
+    toggle.style.display = nodes.length > TABLE_ROW_CAP ? "" : "none";
+    toggle.textContent = showAll ? `收起至 ${TABLE_ROW_CAP} 条` : `展开全部 ${nodes.length} 条`;
+  }
 }
 
 function mount(): void {
@@ -357,17 +368,24 @@ function mount(): void {
         </select>
       </label>
       <label>搜索 <input id="qa-query" type="search" placeholder="用例名 / 路径 / 标签" autocomplete="off"></label>
+      <button id="qa-cap-toggle" type="button" class="cap-toggle" style="display:none"></button>
       <span id="qa-count" class="dim"></span>
     </section>
-    <section class="cases">${details.map((d) => renderDetail(d, data.traces)).join("")}</section>
+    <section class="cases">${details.map((d, i) => renderDetail(d, data.traces, i)).join("")}</section>
     <footer>qa-toolkit · 单文件离线报告 · 数据已内联，无外部请求</footer>
   `;
 
   const statusEl = document.getElementById("qa-status") as HTMLSelectElement | null;
   const queryEl = document.getElementById("qa-query") as HTMLInputElement | null;
-  const refresh = () => applyFilter(statusEl?.value || "all", queryEl?.value || "");
+  const capEl = document.getElementById("qa-cap-toggle") as HTMLButtonElement | null;
+  let showAll = false;
+  const refresh = () => applyFilter(statusEl?.value || "all", queryEl?.value || "", showAll);
   statusEl?.addEventListener("change", refresh);
   queryEl?.addEventListener("input", refresh);
+  capEl?.addEventListener("click", () => {
+    showAll = !showAll;
+    refresh();
+  });
   refresh();
 }
 

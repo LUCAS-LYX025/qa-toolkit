@@ -18,7 +18,7 @@ import json
 import os
 import sys
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -103,6 +103,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "--trace-policy", choices=["all", "failed", "none"], default="all",
         help="附件保留策略：all=全部（默认），failed=仅失败/错误/重试/flaky 用例，none=不打包附件",
     )
+    bundle.add_argument(
+        "--anonymize", action="store_true",
+        help="匿名化交付：用例名/ID 替换为稳定 case_NNN（默认关闭，mapping 不进 zip）",
+    )
+    bundle.add_argument(
+        "--mapping-file", default="",
+        help="匿名化映射文件路径（跨导出复用同一别名；默认写 zip 旁 .mapping.json）",
+    )
     viewer = sub.add_parser(
         "report-viewer",
         help="生成单文件交互式报告查看器（TypeScript 前端，数据与 trace 内联，离线可用）",
@@ -110,6 +118,20 @@ def _build_parser() -> argparse.ArgumentParser:
     viewer.add_argument("results_json", help="run --json-out 产出的结果 JSON 路径")
     viewer.add_argument("--output", default="", help="HTML 输出路径（默认与结果 JSON 同目录）")
     viewer.add_argument("--attachments", default="", help="trace 附件目录（可选，内联进 HTML）")
+    from_zip = sub.add_parser(
+        "report-from-zip",
+        help="从 bundle-report 归档 zip 反向渲染单文件 HTML（离线回灌，无需原始结果目录）",
+    )
+    from_zip.add_argument("bundle", help="bundle-report 产出的 .zip 路径")
+    from_zip.add_argument("--output", default="", help="HTML 输出路径（默认与 zip 同目录）")
+    settings = sub.add_parser(
+        "settings", help="查看内置默认 + 用户覆盖后的配置（对标 MantisBT 分层配置）",
+    )
+    settings.add_argument("--user", default="", help="用户覆盖层 JSON 路径（默认 workspace/settings.json）")
+    settings.add_argument(
+        "--action", choices=["show", "init", "backup"], default="show",
+        help="show=查看合并配置（默认），init=生成用户层模板，backup=备份已有用户层",
+    )
     sub.add_parser("secret-key", help="生成敏感变量加密密钥（Fernet，写入 QA_TOOLKIT_SECRET_KEY）")
     encrypt = sub.add_parser("encrypt", help="加密敏感变量值，输出 enc: 前缀密文")
     encrypt.add_argument("value", nargs="?", default=None, help="明文（省略时从 stdin 读取）")
@@ -349,22 +371,70 @@ def cmd_report_viewer(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_report_from_zip(args: argparse.Namespace) -> int:
+    """从归档 zip 反向渲染查看器（离线回灌，不需要当初的结果目录）。"""
+    from qa_toolkit.reporting import report_viewer
+
+    bundle = Path(args.bundle)
+    if not bundle.is_file():
+        print(f"❌ 报告 zip 不存在: {bundle}", file=sys.stderr)
+        return 2
+    results, traces = report_viewer.load_bundle_payload(bundle)
+    if not results:
+        print("❌ zip 里没有可用的 results.json，无法渲染", file=sys.stderr)
+        return 2
+    output = Path(args.output) if args.output else bundle.with_name(bundle.stem + "_viewer.html")
+    written = report_viewer.write_viewer_html(output, results, traces=traces)
+    if not written:
+        print("❌ 查看器模板缺失，无法生成（请检查 reporting/viewer/report_viewer.html）", file=sys.stderr)
+        return 2
+    print(f"🖥 从归档还原查看器: {written}（内联 {len(traces)} 份 trace，离线可用）")
+    return 0
+
+
+def cmd_settings(args: argparse.Namespace) -> int:
+    """查看/初始化/备份分层配置（内置默认 + 用户覆盖）。"""
+    from qa_toolkit.config import settings as app_settings
+
+    path = app_settings.user_settings_path(args.user or None)
+    action = str(getattr(args, "action", "show") or "show")
+    if action == "init":
+        target = app_settings.init_user_settings(path)
+        print(f"📝 已生成用户配置模板: {target}（升级不会被内置默认覆盖）")
+        return 0
+    if action == "backup":
+        backup = app_settings.backup_user_settings(path)
+        if not backup:
+            print(f"ℹ️ 没有可备份的用户配置: {path}", file=sys.stderr)
+            return 0
+        print(f"📦 已备份用户配置: {backup}")
+        return 0
+    merged, warnings = app_settings.load_settings(path)
+    for warning in warnings:
+        print(f"⚠️ {warning}", file=sys.stderr)
+    print(json.dumps(merged, ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_bundle_report(args: argparse.Namespace) -> int:
     """报告产物化：自包含 zip（HTML + 附件 + JUnit + 结果 JSON）。
 
     --trace-policy 只影响附件条目：all 全保留（默认），failed 仅保留失败/错误
     （及重试/flaky）用例的附件，none 不打包附件；HTML/JUnit/JSON 等照常打包。
+    --anonymize 打开时用例名/ID 换成稳定别名，mapping 写到 zip 外（不进产物）。
     """
     import io
     import re
     import zipfile
 
     from qa_toolkit.core import api_automation_registry as auto_reg
+    from qa_toolkit.core import report_anonymizer as anon
     from qa_toolkit.paths import REPORTS_DIR
 
     policy = str(getattr(args, "trace_policy", "all") or "all").lower()
     if policy not in ("all", "failed", "none"):
         policy = "all"
+    anonymize = bool(getattr(args, "anonymize", False))
 
     results_path = Path(args.results_json)
     if not results_path.exists():
@@ -377,6 +447,11 @@ def cmd_bundle_report(args: argparse.Namespace) -> int:
         return 2
 
     output = Path(args.output) if args.output else results_path.with_suffix(".report.zip")
+    mapping_file = str(getattr(args, "mapping_file", "") or (str(output) + ".mapping.json"))
+    anon_mapping: Dict[str, Any] = {}
+    if anonymize:
+        prior = anon.load_mapping(mapping_file)
+        results, _, anon_mapping = anon.anonymize_payloads(results, [], prior)
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("results.json", json.dumps(results, ensure_ascii=False, indent=2, default=str))
@@ -443,7 +518,8 @@ def cmd_bundle_report(args: argparse.Namespace) -> int:
                     diagnostic_names.add(name)
 
         kept = skipped = 0
-        if attach_dir.is_dir():
+        # 匿名化交付时不落盘原始附件：附件 JSON 里仍含真实用例名，会绕过脱敏。
+        if attach_dir.is_dir() and not anonymize:
             for file_path in sorted(attach_dir.rglob("*")):
                 if not file_path.is_file():
                     continue
@@ -486,6 +562,11 @@ def cmd_bundle_report(args: argparse.Namespace) -> int:
                 if not t.get("case_id")
                 or _safe_case_id(t.get("case_id")) in diagnostic_case_ids
             ]
+        if anonymize:
+            # 第一次匿名化只处理了 results；这里用同一 mapping 处理 trace 并落盘映射。
+            results, traces, anon_mapping = anon.anonymize_payloads(results, traces, anon_mapping)
+            anon.write_mapping(mapping_file, anon_mapping)
+            print(f"🔒 匿名化交付：{len(anon_mapping['names'])} 个别名，mapping 写在 zip 外 {mapping_file}")
         viewer_html = _viewer.render_viewer_html(results, traces=traces)
         if viewer_html:
             archive.writestr("report_viewer.html", viewer_html)
@@ -534,6 +615,10 @@ def main(argv: Optional[List[str]] = None) -> int:
         return cmd_bundle_report(args)
     if args.command == "report-viewer":
         return cmd_report_viewer(args)
+    if args.command == "report-from-zip":
+        return cmd_report_from_zip(args)
+    if args.command == "settings":
+        return cmd_settings(args)
     if args.command == "secret-key":
         return cmd_secret_key(args)
     if args.command == "encrypt":

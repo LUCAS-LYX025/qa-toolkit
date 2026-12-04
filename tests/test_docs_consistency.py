@@ -25,6 +25,9 @@ BENCHMARK_PROJECTS = {
     "Keploy": "keploy/keploy",
     "gotests": "cweill/gotests",
     "qodo-cover": "qodo-ai/qodo-cover",
+    "DevPulse": "scalefirstai/DevPulse",
+    "coverity_metrics": "lejouni/coverity_metrics",
+    "MantisBT": "mantisbt/mantisbt",
 }
 
 
@@ -48,12 +51,14 @@ def test_roadmap_records_this_round(readme):
             "对标 Faker", "对标 SDV", "对标 distilabel", "对标 audiocraft / easy-dataset",
             "演示动图", "仓库 SEO", "容器多阶段构建", "回归锁语义修复",
             "对标 Keploy", "对标 gotests", "对标 qodo-cover",
+            "对标 DevPulse", "对标 coverity_metrics", "对标 MantisBT",
         )
     else:
         needles = (
             "Faker inspired", "SDV inspired", "distilabel inspired", "audiocraft / easy-dataset inspired",
             "Demo animations", "Repository SEO", "multi-stage containers", "lock semantics fixed",
             "Keploy inspired", "gotests inspired", "qodo-cover inspired",
+            "DevPulse inspired", "coverity_metrics inspired", "MantisBT inspired",
         )
     for needle in needles:
         assert needle in roadmap, f"{readme} 路线图缺「{needle}」"
@@ -71,6 +76,10 @@ def test_capability_table_and_tool_row_cover_new_features(readme):
         "noise fields" if readme == "README.en.md" else "噪声字段",
         "template parameters" if readme == "README.en.md" else "模板参数",
         "attempt" if readme == "README.en.md" else "尝试记录",
+        "health score" if readme == "README.en.md" else "健康分",
+        "report-from-zip" if readme == "README.en.md" else "report-from-zip",
+        "anonym" if readme == "README.en.md" else "匿名化",
+        "layered settings" if readme == "README.en.md" else "分层配置",
     ):
         assert needle.lower() in text.lower(), f"{readme} 缺能力描述「{needle}」"
 
@@ -127,6 +136,10 @@ def test_design_records_the_benchmark_decision():
     section_41 = text.split("## 41.", 1)[1]
     for needle in ("Keploy", "gotests", "qodo-cover", "噪声字段", "模板参数", "质量体检"):
         assert needle in section_41, f"DESIGN 第 41 节缺「{needle}」的取舍"
+    assert "## 42." in text, "DESIGN 缺第 42 节对标决策"
+    section_42 = text.split("## 42.", 1)[1]
+    for needle in ("DevPulse", "coverity_metrics", "MantisBT", "健康分", "匿名化", "分层配置"):
+        assert needle in section_42, f"DESIGN 第 42 节缺「{needle}」的取舍"
 
 
 @pytest.mark.parametrize("doc", ["docs/SCREENSHOTS.zh-CN.md", "docs/SCREENSHOTS.md"])
@@ -134,9 +147,9 @@ def test_demo_doc_points_to_manual_for_new_features(doc):
     text = _read(doc)
     assert "MANUAL.md" in text and "JSONL" in text, f"{doc} 没指向 MANUAL 的新功能说明"
     if doc.endswith(".zh-CN.md"):
-        needles = ("模板参数", "生成质量体检", "回放噪声字段")
+        needles = ("模板参数", "生成质量体检", "回放噪声字段", "质量健康分", "report-from-zip", "settings")
     else:
-        needles = ("template parameters", "generation quality check", "replay noise fields")
+        needles = ("template parameters", "generation quality check", "replay noise fields", "health score", "report-from-zip", "settings")
     for needle in needles:
         assert needle.lower() in text.lower(), f"{doc} 没标注新增能力「{needle}」"
 
@@ -153,8 +166,8 @@ def test_news_banner_refers_to_latest_release(readme):
 def test_security_policies_cover_new_input_surfaces():
     """英文 SECURITY.md 曾长期停在 749 条用例和旧依赖版本，这里把两边一起锁住。"""
     for name, needles in (
-        ("SECURITY.md", ("Template parameters", "noise fields", "streamlit==1.54.0")),
-        ("docs/security.zh-CN.md", ("模板参数", "噪声字段", "streamlit==1.54.0")),
+        ("SECURITY.md", ("Template parameters", "noise fields", "streamlit==1.54.0", "report-from-zip", "--anonymize")),
+        ("docs/security.zh-CN.md", ("模板参数", "噪声字段", "streamlit==1.54.0", "report-from-zip", "--anonymize")),
     ):
         text = _read(name)
         for needle in needles:
@@ -177,6 +190,13 @@ def test_deep_docs_and_guides_cover_benchmark_features():
     en_api = _read("docs/tools/api-automation.md")
     for needle in ("noise fields", "--noise-field"):
         assert needle in en_api, f"接口自动化英文深度文档缺「{needle}」"
+
+    zh_viewer = _read("docs/tools/report-viewer.zh-CN.md")
+    for needle in ("report-from-zip", "--anonymize", "大列表"):
+        assert needle in zh_viewer, f"报告查看器中文深度文档缺「{needle}」"
+    en_viewer = _read("docs/tools/report-viewer.md")
+    for needle in ("report-from-zip", "--anonymize", "Large lists"):
+        assert needle in en_viewer, f"报告查看器英文深度文档缺「{needle}」"
 
 
 def test_deep_docs_are_linked_from_manual():
