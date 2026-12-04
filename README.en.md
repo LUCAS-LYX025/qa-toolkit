@@ -24,7 +24,7 @@
 
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
 
-> **📢 News · v1.6.0**: Defect performance now reports an outcome-based health score (0-100 + four bands + baseline shift), report bundles can be reverse-rendered from ZIP and anonymized, and layered settings land; the image tool's buttons no longer get pushed out of the viewport, and the stack moved to Streamlit 1.65 / pandas 2.3 / NumPy 2.2. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.6.0).
+> **📢 News · v1.7.0**: API-automation runs can now be cancelled and streamed, the generated-script runtime is a real module, and cross-page state lives behind a typed store facade; the stack moved to Streamlit 1.65 / pandas 2.3 / NumPy 2.2 / Plotly 7, and all 99 E2E cases pass against the new frontend. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.0).
 
 <img src="docs/images/demo-navigate-en.webp" alt="QA Toolkit demo: browse all 17 tools and switch into one" width="100%" />
 
@@ -171,7 +171,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.6.0` (the CLI image uses `v1.6.0-cli`). Build both targets locally:
+Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.0` (the CLI image uses `v1.7.0-cli`). Build both targets locally:
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -622,12 +622,13 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 
 Listed newest version first; the 3 most recent versions are expanded by default, older ones are collapsed below. Each version shows its release date.
 
-### In development (not yet released)
+### v1.7.0 · 2026-12-04
 
 | Status | Item |
 | --- | --- |
 | ✅ Shipped | Six UI engineering fixes: three-tier responsive breakpoints, focus ring and skip link, `html lang` synced to UI language, core-only decoupled Zentao adapters, honest feedback copy, version panel with single source of truth |
 | ✅ Shipped | Three core refactors: generated-script runtime extracted to a real module, typed store facade for cross-page `session_state`, cancellable/streaming subprocess handle |
+| ✅ Shipped | Dependencies: Streamlit 1.65 / pandas 2.3 / NumPy 2.2 / Plotly 7 (#603) |
 
 ### v1.6.0 · 2026-12-04
 
