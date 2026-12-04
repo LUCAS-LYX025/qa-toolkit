@@ -204,3 +204,24 @@ def test_deep_docs_have_both_languages_and_entry_points():
         for zh, en in pairs:
             for name in (zh, en):
                 assert name in text, f"{readme} 缺深度文档入口「{name}」"
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
+def test_contributors_list_covers_official_github_names(readme):
+    """贡献者段落必须含显式名单，不能只靠第三方动态图（离线/被过滤时会漏人）。"""
+    text = _read(readme)
+
+    # GitHub 官方 Contributors API 的 4 个账号都要出现在名单里
+    for contributor in (
+        "LUCAS-LYX025",
+        "cloudgpuapp",
+        "keepalive-bot",
+        "dependabot[bot]",
+    ):
+        assert contributor in text, (readme, contributor)
+
+    # 贡献者段落里必须有表格（显式名单），而不只是一张 contrib.rocks 图片
+    section = text[text.index("### 贡献者" if "README.md" == readme else "### Contributors"):]
+    section = section[:section.index("\n## ")]
+    assert "| --- | --- |" in section, readme
+    assert "contrib.rocks" in section, readme
