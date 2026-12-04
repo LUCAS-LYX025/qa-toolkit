@@ -254,20 +254,29 @@ def build_trace_matrix(
         )
         rows = llm_client.call_llm_json(prompt, platform, api_config)
         ai_links: List[TraceLink] = []
+        # #544: AI 可能返回幻觉/格式错误的 case_id，必须与实际用例 ID 集合求交集，
+        # 否则幽灵链接会虚增覆盖率、并把真实漏测用例从清单中掩盖。
+        valid_req_ids = {i.req_id for i in items}
+        valid_case_ids = {_case_id(c, i) for i, c in enumerate(case_list)}
         for r in rows:
             req_id = str(r.get("req_id") or "")
             case_ids = r.get("case_ids") or ([r["case_id"]] if r.get("case_id") else [])
             for cid in case_ids:
-                if req_id and cid:
-                    ai_links.append(TraceLink(req_id, str(cid), 0.9, "AI 语义映射"))
+                cid = str(cid)
+                if req_id in valid_req_ids and cid in valid_case_ids:
+                    ai_links.append(TraceLink(req_id, cid, 0.9, "AI 语义映射"))
         if ai_links:
-            merged = list(report.links) + [l for l in ai_links if l.req_id in {i.req_id for i in items}]
+            merged = list(report.links) + ai_links
             covered_reqs = {l.req_id for l in merged}
             uncovered = tuple(i.req_id for i in items if i.req_id not in covered_reqs)
+            covered_case_ids = {l.case_id for l in merged}
+            uncovered_cases = tuple(
+                cid for cid in valid_case_ids if cid not in covered_case_ids
+            )
             rate = (len(items) - len(uncovered)) / len(items) if items else 0.0
             return TraceMatrixReport(
                 report.items, report.cases, tuple(merged), uncovered,
-                report.uncovered_case_ids, rate,
+                uncovered_cases, rate,
             )
     except Exception:
         pass

@@ -21,6 +21,7 @@ from qa_toolkit.ui.components.status_feedback import (
 )
 from qa_toolkit.config import prompt_registry
 from qa_toolkit.core import test_case_quality
+from qa_toolkit.core.api_automation_registry import csv_bytes as sanitized_csv_bytes
 from qa_toolkit.tools.test_case_generator import TestCaseGenerator
 from qa_toolkit.ui.components.tool_page_shell import render_tool_empty_state, render_tool_page_hero, render_tool_tips
 from qa_toolkit.ui.components.traceability_panel import render_traceability_panel
@@ -624,7 +625,8 @@ def _build_export_buffers(cases: List[Dict[str, Any]], requirement_text: str, ge
     normalized_cases = generator.normalize_cases_for_display(cases)
     dataframe = pd.DataFrame(normalized_cases)
     json_bytes = json.dumps(normalized_cases, ensure_ascii=False, indent=2).encode("utf-8")
-    csv_bytes = dataframe.to_csv(index=False).encode("utf-8-sig")
+    # #543: 统一走注册式清洗，防止用例字段（来自 AI/需求文本）在 Excel 中形成公式注入。
+    csv_bytes = sanitized_csv_bytes(normalized_cases)
     markdown_bytes = generator.generate_markdown_report(cases, requirement_text).encode("utf-8")
 
     excel_buffer = io.BytesIO()

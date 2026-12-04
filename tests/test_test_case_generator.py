@@ -289,3 +289,14 @@ def test_call_anthropic_api_uses_messages_endpoint_and_model_version(monkeypatch
     assert captured["json"]["model"] == "claude-sonnet-4-20250514"
     assert captured["headers"]["anthropic-version"] == "2023-06-01"
     assert cases[0]["测试类型"] == "异常"
+
+
+def test_generate_testcases_rejects_oversized_requirement():
+    """#545: 超大需求文本应快速失败，而不是原样进入 prompt。"""
+    import pytest
+    from qa_toolkit.tools.test_case_generator import TestCaseGenerator, MAX_REQUIREMENT_CHARS
+
+    gen = TestCaseGenerator()
+    with pytest.raises(ValueError, match="需求文本过长"):
+        gen.generate_testcases("x" * (MAX_REQUIREMENT_CHARS + 1), "openai",
+                               {"api_key": "k", "base_url": "http://x", "model": "m"})

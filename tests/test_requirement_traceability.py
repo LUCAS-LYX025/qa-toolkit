@@ -132,3 +132,18 @@ def test_diff用矩阵标注受影响用例():
     modified = [c for c in report.changes if c.change_type == "modified"]
     assert modified
     assert "TC001" in modified[0].impacted_case_ids
+
+
+def test_build_trace_matrix_filters_hallucinated_case_ids():
+    """#544: AI 返回的不存在 case_id 必须过滤，覆盖率只基于真实用例。"""
+    from unittest.mock import patch
+    from qa_toolkit.tools import requirement_traceability as rt
+
+    cases = [{"用例ID": "TC001", "用例名称": "登录密码校验"}]
+    with patch.object(rt.llm_client, "call_llm_json",
+                      return_value=[{"req_id": "R001", "case_ids": ["GHOST999"]}]):
+        rep = rt.build_trace_matrix("用户登录需要校验密码", cases,
+                                    platform="openai", api_config={"api_key": "k"})
+    linked_ids = {l.case_id for l in rep.links}
+    assert "GHOST999" not in linked_ids
+    assert "TC001" in linked_ids  # 本地映射仍保留
