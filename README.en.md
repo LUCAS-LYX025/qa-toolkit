@@ -634,22 +634,9 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 ### Contributors
 
-Thanks to everyone who has contributed code to QA Toolkit. The full contribution history is on [GitHub Contributors](https://github.com/LUCAS-LYX025/qa-toolkit/graphs/contributors); the avatars below are generated dynamically by [contrib.rocks](https://contrib.rocks), which automatically filters out Bot accounts.
-
 <a href="https://github.com/LUCAS-LYX025/qa-toolkit/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=LUCAS-LYX025/qa-toolkit" alt="Contributors" />
 </a>
-
-Per the official GitHub contributors list (as of 2026-12):
-
-| Contributor | Notes |
-| --- | --- |
-| [LUCAS-LYX025](https://github.com/LUCAS-LYX025) | Project maintainer, core features and most tool pages |
-| [cloudgpuapp](https://github.com/cloudgpuapp) | Code and configuration contributions |
-| [keepalive-bot](https://github.com/keepalive-bot) | Repository keep-alive automation |
-| `dependabot[bot]` | Automated dependency updates (Bot account, not shown in the avatar image) |
-
-> Note: GitHub attributes contributions by the email linked to each account. The local commit identities `lucas`, `lei`, and `leiyuxing` all belong to the same maintainer account; commits without a linked GitHub account (such as `QA Bot`) do not appear in the official contributors list.
 
 ## Security
 
