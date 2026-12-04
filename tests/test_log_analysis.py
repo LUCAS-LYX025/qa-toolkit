@@ -125,3 +125,39 @@ def test_search_lines_supports_regex_context_and_original_line_numbers():
 
 def test_extract_timestamp_returns_unknown_when_missing():
     assert extract_timestamp("no timestamp here") == "未知时间"
+
+
+def test_mixed_timezone_timestamps_do_not_crash_summary():
+    """#549: 混合时区与无时区时间戳的 min/max 比较不应抛 TypeError。"""
+    from qa_toolkit.utils.log_analysis import summarize_log_lines
+
+    lines = [
+        "2026-01-05T09:00:00+08:00 ERROR 事件A",
+        "2026-01-05 10:00:00 INFO 事件B",
+        "2026-01-05T11:00:00Z WARN 事件C",
+    ]
+    summary = summarize_log_lines(lines)
+    assert summary["time_range"] is not None
+    assert "start" in summary["time_range"]
+
+
+def test_status_ratio_uses_full_counts_not_topn():
+    """#550: 5xx/4xx 占比基于全量状态码，不受 Top-N 截断影响。"""
+    from qa_toolkit.utils.log_analysis import summarize_log_lines, build_health_notes
+
+    codes = ["200"] * 20 + ["500"] * 3 + ["404"] * 2
+    lines = [f"2026-01-05 10:00:00 status={c}" for c in codes]
+    summary = summarize_log_lines(lines, top_n=1)
+    assert summary["status_code_counts_all"]["500"] == 3
+    notes = build_health_notes(summary)
+    assert any("5xx" in n and "12%" in n for n in notes)
+
+
+def test_dataframe_to_lines_handles_nan_and_matches_semantics():
+    """#561: itertuples 实现需保持 NaN 转空串的语义。"""
+    import pandas as pd
+    from qa_toolkit.utils.log_analysis import dataframe_to_lines
+
+    df = pd.DataFrame({"a": ["x", "y"], "b": [1, None]})
+    lines = dataframe_to_lines(df)
+    assert lines == ["x | 1.0", "y | "]

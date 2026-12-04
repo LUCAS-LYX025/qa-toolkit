@@ -86,7 +86,12 @@ def stringify_dataframe_row(row: pd.Series) -> str:
 def dataframe_to_lines(df: pd.DataFrame) -> List[str]:
     if df.empty:
         return []
-    return [stringify_dataframe_row(row) for _, row in df.iterrows()]
+    # #561: itertuples 避免逐行构造 Series（iterrows 的 dtype 提升开销），
+    # 与 stringify_dataframe_row 语义一致：NaN/None 转空串，其余 str()。
+    return [
+        " | ".join("" if pd.isna(value) else str(value) for value in row)
+        for row in df.itertuples(index=False, name=None)
+    ]
 
 
 def detect_json_columns(df: pd.DataFrame, sample_rows: int | None = None) -> Dict[str, List[str]]:
@@ -148,7 +153,10 @@ def parse_timestamp(text: str) -> datetime | None:
             if re.search(r"[+-]\d{4}$", iso_text):
                 iso_text = f"{iso_text[:-5]}{iso_text[-5:-2]}:{iso_text[-2:]}"
             try:
-                return datetime.fromisoformat(iso_text)
+                parsed = datetime.fromisoformat(iso_text)
+                # #549: 混合时区与无时区时间戳用 min/max 比较会抛 TypeError；
+                # 统一去掉 tzinfo（保留本地墙钟时间），保证时间线排序稳定。
+                return parsed.replace(tzinfo=None) if parsed.tzinfo is not None else parsed
             except ValueError:
                 pass
 
@@ -287,6 +295,8 @@ def summarize_log_lines(lines: Iterable[str], *, slow_threshold_ms: float = 1000
         "non_empty_lines": len(non_empty_lines),
         "level_counts": {level: level_counts.get(level, 0) for level in ("错误", "警告", "信息", "调试", "其他")},
         "status_code_counts": status_counts.most_common(top_n),
+        # #550: 完整状态码计数（未截断），供健康建议按全量计算 5xx/4xx 占比。
+        "status_code_counts_all": dict(status_counts),
         "ip_counts": ip_counts.most_common(top_n),
         "path_counts": path_counts.most_common(top_n),
         "exception_counts": exception_counts.most_common(top_n),
@@ -348,7 +358,10 @@ def build_health_notes(summary: Dict[str, Any]) -> List[str]:
     if time_range:
         notes.append(f"日志时间范围从 {time_range['start']} 到 {time_range['end']}。")
 
-    status_counts = summary.get("status_code_counts") or []
+    # #550: 用完整状态码计数算占比，避免 Top-N 截断导致虚高/漏报。
+    status_counts = summary.get("status_code_counts_all") or summary.get("status_code_counts") or []
+    if isinstance(status_counts, dict):
+        status_counts = list(status_counts.items())
     server_errors = sum(int(count) for code, count in status_counts if str(code).startswith("5"))
     client_errors = sum(int(count) for code, count in status_counts if str(code).startswith("4"))
     total_status = sum(int(count) for _, count in status_counts)
