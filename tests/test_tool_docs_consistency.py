@@ -123,6 +123,46 @@ class TestCaseGeneratorDocs:
                 assert needle in text, f"{locale} 用例生成说明缺「{needle}」"
 
 
+class TestTrackingPerformanceDocs:
+    SOURCE_NEEDLES = ("质量健康分", "Elite", "趋势偏移", "不建议当作个人绩效唯一依据")
+    LOCALE_NEEDLES = {
+        "zh-CN": ("质量健康分", "Elite", "趋势偏移", "个人绩效唯一依据"),
+        "en-US": ("health score", "Elite", "prior snapshot", "sole individual performance"),
+        "zh-TW": ("品質健康分", "Elite", "趨勢偏移", "個人績效唯一依據"),
+        "ko-KR": ("건강 점수", "Elite", "이전 스냅샷", "개인 성과의 유일한 근거"),
+    }
+
+    def test_source_mentions_health_score(self):
+        text = _text(_source_docs()["tracking_performance"])
+        for needle in self.SOURCE_NEEDLES:
+            assert needle in text, f"源文缺陷绩效说明缺「{needle}」"
+
+    def test_every_locale_mentions_health_score(self):
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["tracking_performance"])
+            for needle in self.LOCALE_NEEDLES[locale]:
+                assert needle in text, f"{locale} 缺陷绩效说明缺「{needle}」"
+
+
+class TestImageProcessorDocs:
+    def test_source_and_all_locales_mention_numeric_adjust_default(self):
+        """issue #598：交互裁剪默认关闭，源文与四语都必须写清数值微调是默认方式。"""
+        needles = {
+            "source": "数值微调",
+            "zh-CN": "数值微调",
+            "en-US": "Numeric adjust",
+            "zh-TW": "數值微調",
+            "ko-KR": "수치 조정",
+        }
+        for label, doc in [("source", _source_docs()["image_processor"])] + [
+            (loc, _locale_docs(loc)["image_processor"]) for loc in LOCALES
+        ]:
+            text = _text(doc)
+            assert needles[label].lower() in text.lower(), (
+                f"{label} 图片工具说明缺「{needles[label]}」（issue #598 默认数值微调）"
+            )
+
+
 class TestRegexDocs:
     def test_no_stale_three_module_claim(self):
         assert "三大功能模块" not in _text(_source_docs()["regex_tester"])

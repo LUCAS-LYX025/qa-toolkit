@@ -37,6 +37,31 @@ from qa_toolkit.ui.components.tool_page_shell import render_tool_empty_state, re
 from qa_toolkit.utils.image_processing import ImageProcessor
 
 
+
+# 预览统一尺寸上限：小图不被放大到整屏宽，大图不撑满整页。
+# 之前全部 use_container_width=True，160×100 的小图会被拉到 700px 高，
+# 把功能区按钮推到首屏以外（issue #598 同一类可用性问题）。
+PREVIEW_MAX_WIDTH = 560
+PREVIEW_MAX_HEIGHT = 360
+
+
+def _preview_width(image) -> int:
+    """按比例算预览显示宽度，保证高度不超过 PREVIEW_MAX_HEIGHT。"""
+    try:
+        width, height = image.size
+    except Exception:
+        return PREVIEW_MAX_WIDTH
+    if not width or not height:
+        return PREVIEW_MAX_WIDTH
+    scale = min(PREVIEW_MAX_WIDTH / width, PREVIEW_MAX_HEIGHT / height)
+    return max(1, int(width * scale))
+
+
+def show_preview(image, caption: str) -> None:
+    """渲染预览图，尺寸受 PREVIEW_MAX_* 约束。"""
+    st.image(image, caption=caption, width=_preview_width(image))
+
+
 # 兼容旧导入的只读快照；实际选项每次从注册表读取，新增注册项自动出现在页面。
 PRESET_TARGETS = {label: spec.bytes_ for label, spec in get_preset_targets().items()}
 RESAMPLE_OPTIONS = {name: name for name in get_resample_methods()}
@@ -496,7 +521,7 @@ def _render_conversion_tab(
             render_success_feedback(
                 f"格式转换完成，输出 {_format_dimensions(converted_image)}，文件大小 {_format_size(len(image_bytes))}{animation_note}。"
             )
-            st.image(converted_image, caption="转换结果预览", use_container_width=True)
+            show_preview(converted_image, "转换结果预览")
             _render_processed_download("导出转换结果", image_bytes, stem_name, "converted", target_format)
         except Exception as exc:
             render_error_feedback(f"格式转换失败: {exc}")
@@ -558,7 +583,7 @@ def _render_target_size_tab(
             )
             if animation_note:
                 st.caption(animation_note)
-            st.image(result["image"], caption="输出预览", use_container_width=True)
+            show_preview(result["image"], "输出预览")
             _render_processed_download(
                 "导出目标体积图",
                 result["data"],
@@ -703,7 +728,7 @@ def _render_resize_tab(
             render_success_feedback(
                 f"尺寸调整完成，原图 {_format_dimensions(image)}，输出 {_format_dimensions(resized)}{animation_note}。"
             )
-            st.image(resized, caption="尺寸调整预览", use_container_width=True)
+            show_preview(resized, "尺寸调整预览")
             _render_processed_download("导出调整结果", image_bytes, stem_name, "resized", output_format)
         except Exception as exc:
             render_error_feedback(f"尺寸调整失败: {exc}")
@@ -732,7 +757,7 @@ def _render_flip_tab(
                 quality=95, preserve_metadata=preserve_metadata,
             )
             render_success_feedback(f"图片翻转完成，输出 {_format_dimensions(flipped)}{animation_note}。")
-            st.image(flipped, caption="翻转结果预览", use_container_width=True)
+            show_preview(flipped, "翻转结果预览")
             _render_processed_download("导出翻转结果", image_bytes, stem_name, "flipped", output_format)
         except Exception as exc:
             render_error_feedback(f"图片翻转失败: {exc}")
@@ -772,7 +797,7 @@ def _render_rotate_tab(
                 quality=95, preserve_metadata=preserve_metadata,
             )
             render_success_feedback(f"图片旋转完成，输出 {_format_dimensions(rotated)}{animation_note}。")
-            st.image(rotated, caption="旋转结果预览", use_container_width=True)
+            show_preview(rotated, "旋转结果预览")
             _render_processed_download("导出旋转结果", image_bytes, stem_name, "rotated", output_format)
         except Exception as exc:
             render_error_feedback(f"图片旋转失败: {exc}")
@@ -787,10 +812,15 @@ def _render_crop_tab(
     preserve_metadata: bool,
 ) -> None:
     crop_method = st.radio("裁剪方式", ["自由裁剪", "按比例裁剪"], horizontal=True, key="image_tool_crop_method")
-    crop_interaction_options = ["拖拽裁剪框", "数值微调"] if INTERACTIVE_CROP_AVAILABLE else ["数值微调"]
+    # 数值微调优先：交互裁剪组件（streamlit-cropper）在部分 Streamlit Cloud 环境下
+    # iframe 高度会失控膨胀（issue #598），把功能区按钮顶出视口，表现为"点了没反应"。
+    # 默认走零依赖的数值微调，只有用户主动选择"拖拽裁剪框"时才加载该组件。
+    crop_interaction_options = ["数值微调", "拖拽裁剪框"] if INTERACTIVE_CROP_AVAILABLE else ["数值微调"]
     crop_interaction = st.radio("裁剪交互", crop_interaction_options, horizontal=True, key="image_tool_crop_interaction")
     if not INTERACTIVE_CROP_AVAILABLE:
         st.caption("当前环境未安装交互裁剪组件，已自动回退为数值微调模式。")
+    elif crop_interaction == "拖拽裁剪框":
+        st.caption("拖拽裁剪依赖交互组件，若页面被撑高或按钮错位，请切回「数值微调」。")
 
     aspect_ratio_tuple = None
     if crop_method == "按比例裁剪":
@@ -850,7 +880,7 @@ def _render_crop_tab(
             if crop_box is not None:
                 _render_crop_metrics_card(crop_box, original_width, original_height)
                 if cropped_preview is not None:
-                    st.image(cropped_preview, caption="裁剪预览", use_container_width=True)
+                    show_preview(cropped_preview, "裁剪预览")
     else:
         if crop_method == "自由裁剪":
             col_setting, col_preview = st.columns([1, 1])
@@ -865,7 +895,7 @@ def _render_crop_tab(
             with col_preview:
                 preview_image = processor.crop_image(image, crop_box)
                 crop_width, crop_height, usage_ratio = _get_crop_metrics(crop_box, original_width, original_height)
-                st.image(preview_image, caption="裁剪预览", use_container_width=True)
+                show_preview(preview_image, "裁剪预览")
                 st.caption(
                     f"位置 ({crop_box[0]}, {crop_box[1]}) 到 ({crop_box[2]}, {crop_box[3]})，"
                     f"尺寸 {crop_width} × {crop_height}，原图利用率 {usage_ratio:.1f}%"
@@ -901,7 +931,7 @@ def _render_crop_tab(
             with col_preview:
                 preview_image = processor.crop_image(image, crop_box)
                 preview_width, preview_height, usage_ratio = _get_crop_metrics(crop_box, original_width, original_height)
-                st.image(preview_image, caption="比例裁剪预览", use_container_width=True)
+                show_preview(preview_image, "比例裁剪预览")
                 st.caption(
                     f"位置 ({crop_box[0]}, {crop_box[1]}) 到 ({crop_box[2]}, {crop_box[3]})，"
                     f"尺寸 {preview_width} × {preview_height}，原图利用率 {usage_ratio:.1f}%"
@@ -922,7 +952,7 @@ def _render_crop_tab(
                 quality=95, preserve_metadata=preserve_metadata,
             )
             render_success_feedback(f"图片裁剪完成，输出 {_format_dimensions(cropped)}{animation_note}。")
-            st.image(cropped, caption="裁剪结果预览", use_container_width=True)
+            show_preview(cropped, "裁剪结果预览")
             _render_processed_download("导出裁剪结果", image_bytes, stem_name, "cropped", output_format)
         except Exception as exc:
             render_error_feedback(f"图片裁剪失败: {exc}")
@@ -972,7 +1002,7 @@ def _render_watermark_tab(
                 processor, image, transform, "PNG",
                 quality=95, preserve_metadata=preserve_metadata,
             )
-            st.image(watermarked, caption="水印效果预览", use_container_width=True)
+            show_preview(watermarked, "水印效果预览")
             if animation_note:
                 st.caption(animation_note)
             _render_processed_download("导出水印图片", image_bytes, stem_name, "watermarked", "PNG")
@@ -981,7 +1011,8 @@ def _render_watermark_tab(
 
 
 def render_image_processor_page() -> None:
-    show_doc("image_processor")
+    # 8 个 tab 的功能区较长，使用说明默认收起，避免操作按钮被顶出首屏（issue #598）。
+    show_doc("image_processor", usage_expanded=False)
     render_tool_page_hero(
         "🖼️",
         "图片处理工具",
@@ -1031,7 +1062,7 @@ def render_image_processor_page() -> None:
     processor = ImageProcessor()
     stem_name = _safe_download_stem(Path(uploaded_file.name).stem)
     upload_signature = _build_upload_signature(uploaded_file)
-    st.image(image, caption="原图预览", use_container_width=True)
+    show_preview(image, "原图预览")
     _render_source_summary(image, uploaded_file)
     preserve_metadata = st.checkbox(
         "导出时保留 EXIF（可能包含拍摄位置与设备信息）",

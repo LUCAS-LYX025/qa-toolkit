@@ -54,7 +54,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.54.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1011%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1088%20passed-blue)](#测试)
 
 </div>
 
@@ -430,6 +430,9 @@ register_workflow(WorkflowSpec(
 | [Keploy](https://github.com/keploy/keploy) | 真实流量录制 / 回放与依赖 mock 平台 | 高（eBPF 或系统 hook） | 零侵入录制真实 API 流量 | 噪声字段归一化与严格作用域思路被吸收进 HAR 回放（不抓包、不做托管 mock） |
 | [gotests](https://github.com/cweill/gotests) | Go 表驱动测试生成器 | 低（go install） | 批量生成 Go 测试脚手架 | 模板参数注入、模板集外置与 golden 回归思路被吸收进用例生成器（不生成 Go 代码） |
 | [qodo-cover](https://github.com/qodo-ai/qodo-cover) | 覆盖率驱动的 AI 单测生成（已停维） | 中（要接 LLM 与覆盖率工具） | 单元测试覆盖率补齐 | 生成—校验—留痕闭环与失败原因回灌思路被吸收（不用其 AGPL 代码、不在 CI 跑真实模型） |
+| [DevPulse](https://github.com/scalefirstai/DevPulse) | 结果型研发健康度指标平台（KPI + 健康分） | 高（要接 GitHub / Jira / PagerDuty） | 团队级交付健康度持续监测 | 结果型 KPI + 0–100 健康分 + 四档分层 + 跨期偏移护栏被吸收进缺陷绩效分析（不接 DORA 采集器、不做常驻服务） |
+| [coverity_metrics](https://github.com/lejouni/coverity_metrics) | Coverity 静态分析指标导出（离线 HTML / ZIP） | 中（要有 Coverity 数据库） | 大规模静态扫描的离线报表与趋势 | 可携带 ZIP 反向渲染、匿名化稳定映射、大表格上限被吸收进报告链（不接 Coverity、不引 Plotly） |
+| [MantisBT](https://github.com/mantisbt/mantisbt) | 经典缺陷跟踪系统（PHP + DB） | 高（部署 + 数据库） | 团队缺陷全流程管理 | 默认配置与用户覆盖分层、升级前备份纪律被吸收进分层配置（不做缺陷平台、不引数据库） |
 | **QA Toolkit** | 测试工程师的本地工具箱 | 低（pip / Docker） | 个人或小团队产出完整交付物 | — |
 
 **怎么选**：
@@ -447,6 +450,9 @@ register_workflow(WorkflowSpec(
 - 要录制真实流量并自动 mock 依赖 → Keploy 更对口；这里只导入 HAR，用声明式噪声字段让回放稳定
 - 要给 Go 函数批量生成表驱动测试骨架 → gotests 更对口；这里借鉴的是模板参数机制，不生成 Go 代码
 - 想让覆盖率驱动单测补齐 → qodo-cover 是思路参考（已停维且 AGPL）；这里只做静态质量体检与尝试留痕
+- 要团队级研发健康度持续监测（Cycle Time / MTTR 等）→ DevPulse 更对口；这里只借结果型健康分与四档分层，不做数据采集器
+- 要 Coverity 静态扫描的离线报表与跨季度趋势 → coverity_metrics 更对口；这里借的是 ZIP 反向渲染与匿名化交付
+- 要团队缺陷全流程管理（工作流 / 权限 / 自定义字段）→ MantisBT 是成熟选择；这里只借配置分层与安全升级纪律
 - 需要「需求 → 用例 → 执行 → 报告 → 签字」一条龙、数据不出本机 → 这种场景才轮到 QA Toolkit
 
 这些项目里好的设计我们尽量吸收（取舍记录在 `DESIGN.md`），但边界也清楚：QA Toolkit 不做多租户、不做托管 Mock、不做重型脚本引擎——单机工具的确定性和低门槛优先。
@@ -464,6 +470,9 @@ register_workflow(WorkflowSpec(
 | 云端应用会休眠 | 定时任务每 6 小时用真实浏览器唤醒，兼容休眠确认按钮 |
 | 密钥散落在代码里 | 敏感配置统一走 Streamlit Secrets，模板入库、真实值不入库 |
 | 提示词要反复调 | 提示词放 YAML，改配置即生效、不发包不重启；关键设计取舍见 [DESIGN.md](DESIGN.md) |
+| 绩效结果好不好、比上轮差在哪 | 缺陷绩效健康分（0–100 + 四档分层）+ 基线快照对比；只有一轮数据时不臆测趋势 |
+| 报告交付外部怕泄密、对方又没原始目录 | `--anonymize` 把用例名/ID 换稳定别名（映射单独存），归档 zip 用 `report-from-zip` 直接反向渲染成离线 HTML |
+| 配置改了怕升级被覆盖 | 分层配置（内置默认 + 用户覆盖），写入前自动备份、权限收紧 |
 
 ```mermaid
 flowchart TB
@@ -587,6 +596,9 @@ flowchart TB
 | ✅ 已完成 | 对标 Keploy：HAR / 接口回放噪声字段（动态值只校验存在，CLI/UI/产物三处贯通） |
 | ✅ 已完成 | 对标 gotests：用例生成模板参数（JSON 附加约束）+ 提示词占位符与回归锁 |
 | ✅ 已完成 | 对标 qodo-cover：生成质量体检（重复/缺字段/分布/评分）+ 失败尝试 JSON 留痕 |
+| ✅ 已完成 | 对标 DevPulse：缺陷绩效结果型健康分（0–100 + 四档分层 + 基线偏移护栏） |
+| ✅ 已完成 | 对标 coverity_metrics：报告 ZIP 反向渲染、匿名化稳定映射、大表格上限 |
+| ✅ 已完成 | 对标 MantisBT：分层配置（内置默认 + 用户覆盖）、写入前备份 |
 | ✅ 已完成 | TypeScript 交互式报告查看器（单文件离线）、`report-viewer` 子命令、架构审视与语言选型判断 |
 | ✅ 已完成 | 依赖分层（删 13 个零引用包）、`pyproject.toml` + `qa-toolkit` 命令、CI 全量 pytest、CodeQL 双语言矩阵 |
 | 进行中 | 更多工具页的浏览器回归覆盖 |
@@ -611,7 +623,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1011 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1088 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |

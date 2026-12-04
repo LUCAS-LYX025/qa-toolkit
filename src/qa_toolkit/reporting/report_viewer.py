@@ -46,6 +46,21 @@ def _json_for_html(value: Any) -> str:
     )
 
 
+def _trace_from_payload(payload: Any) -> Optional[Dict[str, Any]]:
+    """把一个 trace JSON 对象压成查看器需要的精简结构；非法则返回 None。"""
+    if not isinstance(payload, dict):
+        return None
+    phases = payload.get("phases")
+    if not isinstance(phases, list):
+        return None
+    return {
+        "case_id": str(payload.get("case_id") or ""),
+        "test_name": str(payload.get("test_name") or ""),
+        "status": str(payload.get("status") or ""),
+        "phases": phases,
+    }
+
+
 def load_trace_files(
     attachment_dir: Union[str, Path, None], max_files: int = 200, max_bytes: int = 8 * 1024 * 1024
 ) -> List[Dict[str, Any]]:
@@ -70,21 +85,63 @@ def load_trace_files(
             payload = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError, UnicodeDecodeError):
             continue
-        if not isinstance(payload, dict):
-            continue
-        phases = payload.get("phases")
-        if not isinstance(phases, list):
+        trace = _trace_from_payload(payload)
+        if trace is None:
             continue
         total += size
-        traces.append(
-            {
-                "case_id": str(payload.get("case_id") or ""),
-                "test_name": str(payload.get("test_name") or ""),
-                "status": str(payload.get("status") or ""),
-                "phases": phases,
-            }
-        )
+        traces.append(trace)
     return traces
+
+
+def load_bundle_payload(
+    bundle_path: Union[str, Path],
+    *,
+    max_files: int = 200,
+    max_bytes: int = 8 * 1024 * 1024,
+    max_results_bytes: int = 16 * 1024 * 1024,
+) -> tuple:
+    """从归档 zip 反向读出 (results, traces)（对标 coverity_metrics 的 ZIP 回灌）。
+
+    只在内存里读，不解压到磁盘；results.json / trace 都有数量与体积护栏，
+    防止恶意 zip 造成的解压炸弹。缺条目时对应项返回空值，由调用方降级处理。
+    """
+    import zipfile
+
+    results: Dict[str, Any] = {}
+    traces: List[Dict[str, Any]] = []
+    path = Path(bundle_path)
+    if not path.is_file():
+        return results, traces
+
+    try:
+        with zipfile.ZipFile(path) as archive:
+            infos = [i for i in archive.infolist() if not i.is_dir()]
+            if any(i.file_size > max_results_bytes for i in infos):
+                return results, traces
+            if len(infos) > max_files * 2 + 50:
+                return results, traces
+            for info in infos:
+                name = info.filename
+                if name == "results.json":
+                    try:
+                        raw = json.loads(archive.read(info))
+                    except (json.JSONDecodeError, UnicodeDecodeError, OSError, RuntimeError):
+                        continue
+                    if isinstance(raw, dict):
+                        results = raw
+                elif name.startswith("attachments/") and name.endswith("_trace.json"):
+                    if len(traces) >= max_files:
+                        continue
+                    try:
+                        raw = json.loads(archive.read(info))
+                    except (json.JSONDecodeError, UnicodeDecodeError, OSError, RuntimeError):
+                        continue
+                    trace = _trace_from_payload(raw)
+                    if trace is not None:
+                        traces.append(trace)
+    except (zipfile.BadZipFile, OSError, RuntimeError):
+        return results, traces
+    return results, traces
 
 
 def render_viewer_html(
@@ -110,9 +167,10 @@ def write_viewer_html(
     output_path: Union[str, Path],
     results: Dict[str, Any],
     attachment_dir: Union[str, Path, None] = None,
+    traces: Optional[Iterable[Dict[str, Any]]] = None,
 ) -> str:
     """写出查看器 HTML，返回路径；模板不可用时返回空串，由调用方决定是否降级。"""
-    html = render_viewer_html(results, attachment_dir=attachment_dir)
+    html = render_viewer_html(results, traces=traces, attachment_dir=attachment_dir)
     if not html:
         return ""
     target = Path(output_path)

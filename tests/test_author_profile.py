@@ -44,3 +44,20 @@ def test_sidebar_compact_author_profile_html_contains_avatar_overlay_fallback() 
     # 动图已改为体积更小的 WebP 内联（转换失败时仍是 GIF），确保始终是本地 data URI
     assert "data:image/webp;base64" in html or "data:image/gif;base64" in html
     assert "data:image" in html
+
+
+def test_sidebar_iframe_height_has_no_positive_feedback_loop() -> None:
+    """issue #598：setFrameHeight 曾因观察 documentElement/body + 用 scrollHeight
+    形成正反馈，iframe 高度能涨到几万像素，把功能区按钮顶出视口。回归锁断言：
+    高度只来自 .cards 内容区、有硬上限、ResizeObserver 只观察 .author-deck。
+    """
+    html = AuthorProfile()._build_sidebar_compact_component_html()
+
+    assert "MAX_FRAME_HEIGHT" in html
+    assert "Math.min(MAX_FRAME_HEIGHT" in html
+    assert "document.documentElement.scrollHeight" not in html
+    assert "document.body.scrollHeight" not in html
+    assert "cards.offsetTop + cards.offsetHeight" in html
+    assert "resizeObserver.observe(deckRoot)" in html
+    assert "resizeObserver.observe(document.documentElement)" not in html
+    assert "resizeObserver.observe(document.body)" not in html

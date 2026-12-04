@@ -369,4 +369,19 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 3. **质量体检是静态判据，不是覆盖率代理**。`core/test_case_quality.py` 只算必填字段、重复 ID/名称、完全重复签名、优先级/类型分布与唯一值占比，给 0–100 分；失败也写 `status=failed` 的尝试记录，下载 JSON 可审计。没有引入 coverage.py / JaCoCo，也没有把“覆盖率必须提升”作为唯一门禁——那会诱发浅层测试，且和第 19 节「本地、确定性、零新增重依赖」的定位冲突。
 4. **AI 相关验证继续留在本地可选**。模板参数、质量体检、失败留痕都是确定性的，能进 CI；真实模型调用仍由用户在本机点按钮触发，CI 只跑假 API / 静态解析。qodo-cover 已停维且为 AGPL，只借思路不借代码。
 
-**验证**：全量 1011 passed（本轮新增 16 条回归锁：噪声路径归一化/通配与条数上限、产物哨兵、CLI flag、模板参数冲突与跨调用隔离、质量评分、失败留痕、覆盖维度多选框无默认值警告，以及文档一致性、News 版本、深度文档、安全策略与工具内嵌说明锁）。E2E 另补 8 条浏览器用例，覆盖噪声字段正反向、产物落地、配置过期、模板参数护栏、失败留痕与空态。回归锁在 `tests/test_benchmark_keploy_gotests_qodo.py`、`tests/test_docs_consistency.py` 与 `tests/test_tool_docs_consistency.py`。
+**验证**：全量 1088 passed（本轮新增 16 条回归锁：噪声路径归一化/通配与条数上限、产物哨兵、CLI flag、模板参数冲突与跨调用隔离、质量评分、失败留痕、覆盖维度多选框无默认值警告，以及文档一致性、News 版本、深度文档、安全策略与工具内嵌说明锁）。E2E 另补 8 条浏览器用例，覆盖噪声字段正反向、产物落地、配置过期、模板参数护栏、失败留痕与空态。回归锁在 `tests/test_benchmark_keploy_gotests_qodo.py`、`tests/test_docs_consistency.py` 与 `tests/test_tool_docs_consistency.py`。
+
+## 42. 对标 DevPulse / coverity_metrics / MantisBT：只取结果指标、离线交付与配置纪律
+
+**决策**：本轮落地三项——缺陷绩效结果型健康分（0–100 + 四档分层 + 基线偏移护栏）、报告链离线可携带化（ZIP 反向渲染 + 匿名化稳定映射 + 大表格上限）、分层配置（内置默认 + 用户覆盖 + 写入前备份）。明确不做 DORA 数据采集器、不做 Coverity 集成与 Plotly 图表、不做 PHP/数据库缺陷平台、不引入任何 npm 依赖、不把匿名化设为默认行为。
+
+**为什么**：三个仓库的共同点是「把可信度做成机制」而不是「功能多」。DevPulse 拒绝活动量指标，只留 5 个结果型 KPI 并合成健康分与分层；coverity_metrics 把产物做成离线可携带 ZIP，支持反向渲染、匿名化交付与跨期趋势；MantisBT 用 config_defaults / config_inc 两层配置让升级不覆盖用户改动。QA Toolkit 的缺陷绩效页此前只有超时率表格，读者答不出「这轮好不好、比上轮差在哪」；报告 zip 只能解包看 JSON；配置多为进程内覆盖、没有落盘用户层。这三点都能增量补，不需要新运行时。
+
+**实现方式与取舍**：
+
+1. **健康分只算结果型 KPI，不做趋势臆测**。新增 `core/metric_health.py`，从绩效汇总行与超时明细构造四个 KPI（超时响应率、一级超时占比、受影响人员占比、平均超时倍率），各有 Elite/Alert 阈值，归一到 0–100 加权成综合分，再按 Elite/Strong/Moderate/Alert 四档分层。偏移检测要求「本次 + 基线」两份快照，只有一份时不判断，和第 33 节 `run_history` 的 `len(trend)<2` 护栏同源。没有引入 DevPulse 的 Cycle Time / MTTR / 架构漂移采集——那需要接 GitHub / Jira / PagerDuty，与「单机、零常驻服务」冲突。
+2. **报告 zip 可反向回灌，匿名化默认关闭**。新增 CLI `report-from-zip`，从归档 zip 在内存里读 `results.json` 与 trace 重建单文件 HTML（体积/数量护栏防解压炸弹），不需要当初的结果目录。`bundle-report --anonymize` 把用例名/ID 换成稳定 `case_NNN`，mapping 写在 zip 外、权限 600；原始附件不进匿名包（附件 JSON 含真实用例名会绕过脱敏）。匿名化函数幂等——CLI 先匿名 results、再连同 trace 匿名一次，二次映射会产生 `case_002 → case_004` 的假别名（回归锁已做负向验证）。
+3. **大表格上限在前端，筛选仍覆盖全部**。查看器用例列表默认铺前 50 条，超出时给「展开全部」按钮；筛选状态作用于全部用例，避免「搜到第 60 条却看不到」。和 coverity_metrics 的 `--table-row-cap` 同源，但数据在内联 HTML 里，所以上限写进 TS 并随构建产物提交，使用者零安装。
+4. **配置分层走原子写 + 备份**。新增 `config/settings.py`，内置默认随代码升级、用户 JSON 单独放 `workspace/settings.json`，深合并只接受已知键、未知键告警；写入用临时文件 + `os.replace`，已有文件先备份成带时间戳的 `.bak`，权限收紧到 600。对应 MantisBT 的升级前备份纪律，但不引入数据库与 web 安装流程。
+
+**验证**：全量 1088 passed（本轮新增 22 条回归锁：KPI 归一/分层边界、偏移护栏、空集与除零、ZIP 回灌正反与体积护栏、CLI 反向渲染、匿名化幂等与 mapping 不出包、默认不匿名、表格上限、配置深合并/损坏回退/备份/CLI，以及四语 tool_docs 健康分说明锁）。E2E 另补 6 条浏览器/CLI 用例，覆盖缺陷绩效健康分空态、报告往返与损坏护栏、匿名化映射、分层配置。回归锁在 `tests/test_benchmark_devpulse_coverity_mantis.py`、`tests/test_docs_consistency.py` 与 `tests/test_tool_docs_consistency.py`。

@@ -54,7 +54,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.54.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.54.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1011%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1088%20passed-blue)](#tests)
 
 </div>
 
@@ -430,6 +430,9 @@ If you use or have heard of these projects, this table shows how QA Toolkit rela
 | [Keploy](https://github.com/keploy/keploy) | Real-traffic record/replay and dependency mocking platform | High (eBPF or host hooks) | Zero-instrumentation capture of real API traffic | Noise-field normalization and strict scoping informed HAR replay (no traffic capture, no hosted mocks) |
 | [gotests](https://github.com/cweill/gotests) | Go table-driven test generator | Low (`go install`) | Generating Go test scaffolding in bulk | Template parameter injection, external templates and golden tests informed the case generator (no Go code emitted) |
 | [qodo-cover](https://github.com/qodo-ai/qodo-cover) | Coverage-driven AI unit-test generation (unmaintained) | Mid (LLM + coverage tooling) | Closing unit-test coverage gaps | The generate → validate → log loop and failure feedback informed this project (no AGPL code, no live model calls in CI) |
+| [DevPulse](https://github.com/scalefirstai/DevPulse) | Outcome-based engineering health metrics (KPIs + health score) | High (GitHub / Jira / PagerDuty hooks) | Continuous team delivery health monitoring | Outcome KPIs + 0–100 health score + four bands + cross-period shift guardrails informed defect performance (no DORA collectors, no always-on server) |
+| [coverity_metrics](https://github.com/lejouni/coverity_metrics) | Coverity static-analysis metrics export (offline HTML / ZIP) | Mid (needs a Coverity DB) | Offline reports and trends for large static scans | Portable ZIP reverse-render, anonymized stable mapping and large-table cap informed the report chain (no Coverity integration, no Plotly) |
+| [MantisBT](https://github.com/mantisbt/mantisbt) | Classic bug tracker (PHP + DB) | High (deploy + database) | Team-wide defect lifecycle management | Defaults/user override split and upgrade-backup discipline informed layered settings (no bug tracker, no database) |
 | **QA Toolkit** | Local toolbox for test engineers | Low (pip / Docker) | Producing complete deliverables for individuals or small teams | — |
 
 **How to choose:**
@@ -447,6 +450,9 @@ If you use or have heard of these projects, this table shows how QA Toolkit rela
 - Recording real traffic and auto-mocking dependencies → Keploy is the better fit; here you import HAR and declare noise fields for stable replay
 - Generating table-driven test scaffolding for Go functions → gotests is purpose-built; this project only borrows its template-parameter mechanism
 - Want coverage-driven unit-test generation → qodo-cover is a reference design (unmaintained, AGPL); here you get a static quality check and audit trail instead
+- Need continuous team delivery health monitoring (Cycle Time / MTTR) → DevPulse is the better fit; this project borrows only the outcome health score and four bands, not the data collectors
+- Need offline reports and quarter-over-quarter trends for Coverity static scans → coverity_metrics is purpose-built; here you get ZIP reverse-render and anonymized delivery
+- Need team-wide defect lifecycle management (workflows / permissions / custom fields) → MantisBT is mature; this project borrows only config layering and upgrade-backup discipline
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
 
 We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.
@@ -464,6 +470,9 @@ We adopt good designs from these projects where they fit (trade-offs recorded in
 | Cloud app goes to sleep | A scheduled task wakes it with a real browser every 6 hours, handling the sleep confirmation button |
 | Keys scattered in code | Secrets go through Streamlit Secrets; template in repo, real values out of repo |
 | Prompts need frequent tuning | Prompts live in YAML — edit and it takes effect without a rebuild; key design trade-offs in [DESIGN.md](DESIGN.md) |
+| Wondering if defect performance improved | Outcome-based health score (0–100 + four bands) plus baseline snapshot comparison; no trend guesswork from a single run |
+| Sharing reports externally without leaking names or needing the original folder | `--anonymize` swaps case names/IDs for stable aliases (mapping kept separate); `report-from-zip` reverse-renders the archive into offline HTML |
+| Config edits surviving upgrades | Layered settings (built-in defaults + user override), backed up before write with tightened permissions |
 
 ```mermaid
 flowchart TB
@@ -587,6 +596,9 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 | ✅ Shipped | Keploy inspired: HAR/API replay noise fields (dynamic values checked for presence only; wired through CLI, UI and artifacts) |
 | ✅ Shipped | gotests inspired: case-generation template parameters (JSON constraints) with prompt placeholders and regression locks |
 | ✅ Shipped | qodo-cover inspired: generation quality check (duplicates / missing fields / distribution / score) plus failed-attempt JSON trail |
+| ✅ Shipped | DevPulse inspired: outcome-based health score for defect performance (0–100 + four bands + baseline shift guardrail) |
+| ✅ Shipped | coverity_metrics inspired: report ZIP reverse-render, anonymized stable mapping, large-table cap |
+| ✅ Shipped | MantisBT inspired: layered settings (built-in defaults + user override) with upgrade backup |
 | ✅ Shipped | TypeScript interactive report viewer (offline single file), `report-viewer` command, architecture review and language trade-offs |
 | ✅ Shipped | Layered dependencies (13 unused packages removed), `pyproject.toml` + `qa-toolkit` command, CI pytest suite, CodeQL dual-language matrix |
 | In progress | Browser regression coverage for more tool pages |
@@ -611,7 +623,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1011 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1088 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |

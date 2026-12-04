@@ -6,12 +6,14 @@
 """
 from __future__ import annotations
 
+import json
 from datetime import date, timedelta
 from typing import Any, Dict, List, Optional
 
 import pandas as pd
 import streamlit as st
 
+from qa_toolkit.core import metric_health
 from qa_toolkit.core import tracking_registry as registry
 from qa_toolkit.core.i18n import t
 from qa_toolkit.integrations.tracking import rules
@@ -65,6 +67,8 @@ def _ensure_defaults() -> None:
         _key("details"): [],
         _key("warnings"): [],
         _key("field_values"): {},
+        _key("health"): {},
+        _key("health_baseline"): {},
     }
     for k, v in defaults.items():
         if k not in st.session_state:
@@ -197,6 +201,7 @@ def _run() -> None:
     st.session_state[_key("rows")] = summary_rows
     st.session_state[_key("details")] = details
     st.session_state[_key("warnings")] = warnings
+    st.session_state[_key("health")] = metric_health.build_tracking_snapshot(summary_rows, details)
     for w in warnings:
         render_warning_feedback(w)
     if summary_rows:
@@ -233,6 +238,63 @@ def _text_summary() -> str:
          "errors": 0, "rate": 100.0 * (len(rows) - affected) / len(rows) if rows else 0.0,
          "degrade": "", "failed_hint": f"；超时 {total_timeout} 次" if total_timeout else "",
          "coverage": ""},
+    )
+
+
+def _render_health_section() -> None:
+    """DevPulse 式结果型健康分：综合分 + 四档分层 + 可选基线偏移。"""
+    st.subheader("质量健康分")
+    health = st.session_state.get(_key("health")) or {}
+    if not health:
+        render_info_feedback("先点「开始分析」生成健康分。")
+        return
+    band = health.get("band") or {}
+    col_score, col_kpi = st.columns([1, 3])
+    with col_score:
+        st.metric("综合健康分", f"{health.get('score', 0)}/100")
+        st.caption(f"分层：{band.get('code', '—')} · {band.get('label', '—')}")
+    with col_kpi:
+        kpi_rows = [
+            {
+                "指标": k.get("label", k.get("key", "")),
+                "当前值": f"{k.get('value', 0)}{k.get('unit', '')}",
+                "归一得分": k.get("score", 0),
+                "Elite / Alert": f"{k.get('elite', 0)} / {k.get('alert', 0)}",
+            }
+            for k in (health.get("kpis") or [])
+        ]
+        st.dataframe(pd.DataFrame(kpi_rows), use_container_width=True, hide_index=True)
+
+    with st.expander("趋势偏移（对比基线）", expanded=False):
+        uploaded = st.file_uploader("导入上轮导出的健康分快照 JSON", type=["json"],
+                                    key=_key("health_baseline_upload"))
+        if uploaded is not None:
+            try:
+                payload = json.loads(uploaded.getvalue().decode("utf-8"))
+                if isinstance(payload, dict) and "score" in payload:
+                    st.session_state[_key("health_baseline")] = payload
+                else:
+                    render_warning_feedback("快照格式不对：缺少 score 字段。")
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                render_warning_feedback(f"快照 JSON 解析失败：{exc}")
+        baseline = st.session_state.get(_key("health_baseline")) or {}
+        if not baseline:
+            st.caption("只有一份数据不做趋势判断；导入上一轮快照后才比较分层与分数变化。")
+        else:
+            shifts = metric_health.detect_shift(health, baseline)
+            if shifts:
+                for shift in shifts:
+                    render_warning_feedback(shift)
+            else:
+                render_success_feedback("与基线相比无显著偏移。")
+
+    snapshot = json.dumps(health, ensure_ascii=False, indent=2).encode("utf-8")
+    render_download_panel(
+        title="导出健康分快照",
+        description="下轮可导入作为基线；阈值与分层随快照保存，便于跨期对比。",
+        items=[{"label": "📥 下载快照 JSON", "data": snapshot,
+                "file_name": "tracking_health.json", "mime": "application/json"}],
+        key_prefix="tracking_health_download",
     )
 
 
@@ -338,6 +400,8 @@ def render_tracking_performance_page() -> None:
         )
     else:
         render_info_feedback("还没有汇总结果，请先「开始分析」。")
+
+    _render_health_section()
 
     st.subheader("超时明细")
     detail = _detail_dataframe()

@@ -523,3 +523,5 @@ qa-toolkit report-viewer results.json --output report.html --attachments traces/
 | Reproduction | Start the app with [README quick start](../README.en.md#quick-start) and follow the steps above |
 
 > Want to add or update demo material? See "Demo asset spec" in the [contributing guide](../CONTRIBUTING.md). Note the written demo entries currently live in the [Chinese page](SCREENSHOTS.zh-CN.md).
+
+> **No new animations were recorded for this round**: the defect-performance health score and trend shift sit below the summary table; `report-from-zip`, `--anonymize` and layered `settings` are CLI subcommands with no UI animation. See the [MANUAL](../MANUAL.md) and the [report viewer deep dive](tools/report-viewer.md) for steps.
