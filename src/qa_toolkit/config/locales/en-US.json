@@ -1914,7 +1914,17 @@
         "最长长度": "Maximum length",
         "仅为数字": "Digits only",
         "非空": "Non-empty",
-        "长度阈值需为整数，当前忽略该规则。": "Length threshold must be an integer; rule ignored."
+        "长度阈值需为整数，当前忽略该规则。": "Length threshold must be an integer; rule ignored.",
+        "展开产品介绍": "Expand product intro",
+        "收起产品介绍": "Collapse product intro",
+        "文本与数据": "Text & Data",
+        "接口与性能": "API & Performance",
+        "质量与分析": "Quality & Analytics",
+        "安全与网络": "Security & Network",
+        "造数、比对与文本处理基础工具": "Data generation, comparison and text utilities",
+        "接口自动化、压测、研发辅助与时间处理": "API automation, load testing, dev helpers and time tools",
+        "用例、缺陷绩效、日志与 BI 分析": "Test cases, defect metrics, logs and BI",
+        "安全审计、加解密、图片与网络查询": "Security audit, crypto, image and network tools"
     },
     "tool_docs": {
         "data_generator": {

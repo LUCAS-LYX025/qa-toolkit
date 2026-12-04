@@ -88,28 +88,28 @@ def _inject_styles() -> None:
             padding: 12px 14px 14px;
             margin: 10px 0;
             background: linear-gradient(145deg, rgba(250,252,255,0.98), rgba(241,246,252,0.96));
-            box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 8px 18px rgba(15,23,42,0.05);
+            box-shadow: inset 0 1px 0 rgba(var(--rgb-white), 0.9), 0 8px 18px rgba(var(--rgb-ink-shadow), 0.05);
         }
         .qa-accept-head {
             display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-            font-size: 0.92rem; font-weight: 700; color: #17324a; margin-bottom: 8px;
+            font-size: 0.92rem; font-weight: 700; color: var(--color-ink); margin-bottom: 8px;
         }
         .qa-accept-pill {
             padding: 3px 9px; border-radius: 999px; font-size: 0.76rem; font-weight: 700;
-            background: rgba(37,99,235,0.09); border: 1px solid rgba(37,99,235,0.22); color: #1d4ed8;
+            background: rgba(var(--rgb-info), 0.09); border: 1px solid rgba(var(--rgb-info), 0.22); color: var(--color-info-600);
         }
-        .qa-accept-pill.ok { background: rgba(22,163,74,0.10); border-color: rgba(22,163,74,0.28); color: #15803d; }
-        .qa-accept-pill.no { background: rgba(220,38,38,0.09); border-color: rgba(220,38,38,0.26); color: #b91c1c; }
+        .qa-accept-pill.ok { background: rgba(var(--rgb-success), 0.10); border-color: rgba(var(--rgb-success), 0.28); color: var(--color-success-600); }
+        .qa-accept-pill.no { background: rgba(220,38,38,0.09); border-color: rgba(220,38,38,0.26); color: var(--color-error-700); }
         .qa-accept-row {
             display: flex; gap: 9px; align-items: flex-start; padding: 7px 0;
             border-top: 1px solid rgba(213,220,232,0.8); font-size: 0.88rem; line-height: 1.5;
         }
         .qa-accept-icon { flex: 0 0 auto; width: 20px; font-weight: 800; }
-        .qa-accept-label { color: #17324a; font-weight: 700; }
-        .qa-accept-evidence { color: #5a7186; margin-left: 6px; font-weight: 500; }
+        .qa-accept-label { color: var(--color-ink); font-weight: 700; }
+        .qa-accept-evidence { color: var(--color-ink-mute); margin-left: 6px; font-weight: 500; }
         .qa-accept-sign {
-            border-left: 4px solid #15803d; border-radius: 10px; padding: 9px 12px;
-            margin: 8px 0; background: rgba(240,253,244,0.92); color: #166534; font-size: 0.88rem;
+            border-left: 4px solid var(--color-success-600); border-radius: 10px; padding: 9px 12px;
+            margin: 8px 0; background: rgba(var(--rgb-success-100), 0.92); color: var(--color-success-800); font-size: 0.88rem;
         }
         </style>
         """,
@@ -132,7 +132,7 @@ def render_verification_report(report: Dict[str, Any]) -> None:
         manual = bool(item.get("manual"))
         passed = bool(item.get("passed"))
         icon = "✓" if passed else ("◔" if manual else "×")
-        color = "#15803d" if passed else ("#b45309" if manual else "#b91c1c")
+        color = "var(--color-success-600)" if passed else ("var(--color-warning-600)" if manual else "var(--color-error-700)")
         label = html.escape(str(item.get("label") or item.get("key") or ""))
         evidence = html.escape(str(item.get("evidence") or ""))
         tag = " · " + html.escape(t("人工确认")) if manual else ""
@@ -159,7 +159,7 @@ def render_verification_report(report: Dict[str, Any]) -> None:
         f'<span class="qa-accept-pill {status_class}">{html.escape(status_text)}</span>',
         manual_pill,
         '</div>',
-        '<div class="qa-accept-head" style="font-weight:500;color:#5a7186;font-size:0.78rem;">',
+        '<div class="qa-accept-head" style="font-weight:500;color:var(--color-ink-mute);font-size:0.78rem;">',
         f'<span>{html.escape(t("校验时间"))}: {checked_at}</span>',
         f'<span>{html.escape(t("产物指纹"))}: <code>{digest}</code></span>',
         '</div>',

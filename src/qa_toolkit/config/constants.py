@@ -570,118 +570,276 @@ LOWERCASE = "abcdefghijklmnopqrstuvwxyz"
 UPPERCASE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 # 工具类别定义
+# 工具按能力域分组；组内色标同色相族分层，17 个工具 17 色唯一可辨（#578）。
+# 色标约定：颜色是「工具身份」，全站唯一，不得复用；亮色端仅用于图标描边（深色卡片），
+# 横幅白字场景由 color-mix 暗化兜底对比度（#574）。
+TOOL_GROUP_ORDER = ["文本与数据", "接口与性能", "质量与分析", "安全与网络"]
+
+TOOL_GROUP_META = {
+    "文本与数据": {
+        "icon": "✏️",
+        "description": "造数、比对与文本处理基础工具",
+        "color": "#2f6fed",
+    },
+    "接口与性能": {
+        "icon": "🔌",
+        "description": "接口自动化、压测、研发辅助与时间处理",
+        "color": "#c2703d",
+    },
+    "质量与分析": {
+        "icon": "📈",
+        "description": "用例、缺陷绩效、日志与 BI 分析",
+        "color": "#7c5cbf",
+    },
+    "安全与网络": {
+        "icon": "🛡️",
+        "description": "安全审计、加解密、图片与网络查询",
+        "color": "#c0392b",
+    },
+}
+
 TOOL_CATEGORIES = {
     "数据生成工具": {
         "icon": "🧬",
         "description": "生成测试数据、随机内容、模拟用户信息",
-        "color": "#667eea"
+        "color": "#2f6fed",
+        "group": "文本与数据",
     },
     "测试用例生成器": {
         "icon": "📑",
         "description": "AI生成测试用例，支持导出用例",
-        "color": "#ed64a6"
+        "color": "#7c5cbf",
+        "group": "质量与分析",
     },
     "缺陷绩效分析": {
         "icon": "📊",
         "description": "连接 JIRA/TAPD/云效/禅道等多平台，按统一模型计算 SLA 绩效",
-        "color": "#2563eb"
+        "color": "#8c6dc8",
+        "group": "质量与分析",
     },
     "日志分析工具": {
         "icon": "📜",
         "description": "日志解析、级别统计、模式识别",
-        "color": "#4299e1"
+        "color": "#9b7dd4",
+        "group": "质量与分析",
     },
     "BI数据分析工具": {
         "icon": "📊",
-        "description": "商业智能数据分析"
+        "description": "商业智能数据分析",
+        "color": "#a98ddd",
+        "group": "质量与分析",
     },
     "文本对比工具": {
         "icon": "🆚",
         "description": "文本差异比较、规范化对比、Diff 导出",
-        "color": "#ed8936"
+        "color": "#6b98f4",
+        "group": "文本与数据",
     },
     "字数统计工具": {
         "icon": "🔢",
         "description": "文本分析、字符统计、频率分析",
-        "color": "#48bb78"
+        "color": "#8ab0f8",
+        "group": "文本与数据",
     },
     "正则测试工具": {
         "icon": "🔣",
         "description": "正则测试、模式匹配、替换操作",
-        "color": "#9f7aea"
+        "color": "#a9c8f7",
+        "group": "文本与数据",
     },
     "加密/解密工具": {
         "icon": "🔐",
         "description": "各种加密解密算法工具",
-        "color": "#ed64a6"
+        "color": "#d4563f",
+        "group": "安全与网络",
     },
     "JSON处理工具": {
         "icon": "🧩",
         "description": "JSON格式验证、差异比较、数据解析",
-        "color": "#f56565"
+        "color": "#4d80f1",
+        "group": "文本与数据",
     },
     "时间处理工具": {
         "icon": "🕒",
         "description": "时间转换、日期计算、时间分析",
-        "color": "#38b2ac"
+        "color": "#2a9d8f",
+        "group": "接口与性能",
     },
     "图片处理工具": {
         "icon": "🖼️",
         "description": "格式转换、压缩、尺寸调整，加水印",
-        "color": "#ed64a6"
+        "color": "#dd6b20",
+        "group": "安全与网络",
     },
     "IP/域名查询工具": {
         "icon": "🌐",
         "description": "IP定位、域名解析、网络信息查询",
-        "color": "#ed64a6"
+        "color": "#e08a4a",
+        "group": "安全与网络",
     },
     "接口性能测试": {
         "icon": "🚀",
         "description": "JMeter风格接口压测、CSV参数化、事务链路",
-        "color": "#dd6b20"
+        "color": "#c9804f",
+        "group": "接口与性能",
     },
     "接口安全测试": {
         "icon": "🛡️",
         "description": "API/移动端/Web 安全审计、基线探测、清单和报告",
-        "color": "#15803d"
+        "color": "#c0392b",
+        "group": "安全与网络",
     },
     "接口研发辅助": {
         "icon": "🔧",
         "description": "接口变更分析、Mock服务、调试代码生成",
-        "color": "#3182ce"
+        "color": "#d19062",
+        "group": "接口与性能",
     },
     "接口自动化测试": {
         "icon": "🤖",
-        "description": "基于接口文档自动生成和执行测试用例"
+        "description": "基于接口文档自动生成和执行测试用例",
+        "color": "#c2703d",
+        "group": "接口与性能",
     },
 }
 
 # # CSS样式
 CSS_STYLES = """
 <style>
-    :root {
-        --qa-btn-primary-start: #071427;
-        --qa-btn-primary-mid: #13294b;
-        --qa-btn-primary-end: #224d79;
-        --qa-btn-primary-shadow: rgba(7, 20, 39, 0.26);
-        --qa-btn-primary-border: rgba(250, 204, 21, 0.22);
-        --qa-btn-primary-light: linear-gradient(135deg, #fff6d5 0%, #f5edd0 50%, #e7eef8 100%);
-        --qa-btn-primary-light-border: rgba(250, 204, 21, 0.24);
-        --qa-btn-secondary-text: #13294b;
-        --qa-btn-secondary-border: rgba(250, 204, 21, 0.18);
-        --qa-btn-secondary-shadow: rgba(7, 20, 39, 0.10);
-        --qa-btn-secondary-surface: linear-gradient(135deg, #10233f 0%, #17345c 62%, #2a5788 100%);
-        --qa-btn-download-surface: linear-gradient(135deg, #fb923c 0%, #ea580c 52%, #7c2d12 100%);
-        --qa-btn-download-light: linear-gradient(135deg, #fff1c7 0%, #ffd9a1 52%, #f7ecda 100%);
-        --qa-btn-download-border: rgba(251, 146, 60, 0.28);
-        --qa-btn-download-light-border: rgba(234, 88, 12, 0.24);
-        --qa-btn-download-shadow: rgba(124, 45, 18, 0.24);
-        --qa-surface-border: #d5dce8;
-        --qa-surface-border-strong: #c7a44f;
-        --qa-surface-panel: linear-gradient(145deg, #f7f9fd 0%, #eef3fa 56%, #f7efdf 100%);
-        --qa-surface-panel-soft: linear-gradient(145deg, rgba(247,249,253,0.98) 0%, rgba(238,243,250,0.98) 56%, rgba(247,239,223,0.98) 100%);
-        --qa-surface-panel-alt: linear-gradient(145deg, #fbfcff 0%, #f8f0e2 100%);
-        --qa-surface-radial: radial-gradient(circle at top right, rgba(250, 204, 21, 0.10) 0%, rgba(250, 204, 21, 0) 42%);
+        :root {
+        /* ============ Design Tokens（唯一视觉来源，issue #576）============ */
+        /* 语义色约定（固化防漂移）：error=红 · warning=琥珀 · success=绿 · info=蓝 */
+        /* — 中性（冷纸感） — */
+        --color-bg: #eef1f6;
+        --color-surface: #ffffff;
+        --color-surface-2: #f8fafc;
+        --color-surface-3: #eef3fa;
+        --color-line: #d8dfe8;
+        --color-ink: #17324a;
+        --color-ink-soft: #436176;
+        --color-ink-mute: #476179;
+        --color-on-dark: #f8fafc;
+        --color-on-dark-soft: #e2e8f0;
+        --color-white: #ffffff;
+
+        /* — 品牌（深海蓝墨） — */
+        --color-brand-950: #09111f;
+        --color-brand-900: #071427;
+        --color-brand-850: #10233f;
+        --color-brand-800: #13294b;
+        --color-brand-750: #17345c;
+        --color-brand-700: #224d79;
+        --color-brand-650: #2a5788;
+        --color-brand-600: #2360c4;
+        --color-brand-500: #2f6fed;
+        --color-brand-100: #dbe7fb;
+        --color-brand-050: #eef4fe;
+
+        /* — 铜橙点缀（区别于泛 AI 紫蓝渐变） — */
+        --color-copper-800: #7c2d12;
+        --color-copper-600: #c2703d;
+        --color-copper-500: #d4703f;
+        --color-copper-400: #e08a4a;
+        --color-copper-300: #eaa76f;
+        --color-copper-200: #f0d9c2;
+        --color-copper-100: #f6e7d8;
+        --color-copper-050: #fdf6ee;
+
+        /* — 语义（红/琥珀/绿/蓝 通用状态矩阵） — */
+        --color-error-800: #991b1b;
+        --color-error-700: #b91c1c;
+        --color-error-600: #c0392b;
+        --color-error-100: #faddd8;
+        --color-warning-700: #92400e;
+        --color-warning-600: #b45309;
+        --color-warning-500: #d97706;
+        --color-warning-400: #f59e0b;
+        --color-warning-100: #fae8c8;
+        --color-success-600: #1a7f4b;
+        --color-success-800: #14532d;
+        --color-success-100: #d9f2e3;
+        --color-info-600: #2360c4;
+        --color-info-100: #dbe7fb;
+
+        /* — RGB 三元组（供 rgba() 引用） — */
+        --rgb-accent: 194, 112, 61;
+        --rgb-white: 255, 255, 255;
+        --rgb-ink: 23, 50, 74;
+        --rgb-ink-deep: 7, 20, 39;
+        --rgb-ink-shadow: 15, 23, 42;
+        --rgb-brand-700: 34, 77, 121;
+        --rgb-copper-800: 124, 45, 18;
+        --rgb-copper-100: 255, 246, 213;
+        --rgb-teal: 45, 212, 191;
+        --rgb-success: 26, 127, 75;
+        --rgb-success-100: 217, 242, 227;
+        --rgb-info: 35, 96, 196;
+
+        /* — 字体系统（展示字 + 正文字 + 数据字） — */
+        --font-display: "Space Grotesk", "PingFang SC", "Microsoft YaHei", sans-serif;
+        --font-body: "IBM Plex Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
+        --font-mono: "IBM Plex Mono", "Courier New", Consolas, monospace;
+
+        /* — 字号比例（1.2） — */
+        --fs-xs: 0.75rem;
+        --fs-sm: 0.875rem;
+        --fs-base: 1rem;
+        --fs-lg: 1.125rem;
+        --fs-xl: 1.25rem;
+        --fs-2xl: 1.5rem;
+        --fs-3xl: 1.875rem;
+
+        /* — 间距（4px 基准） — */
+        --sp-1: 4px;
+        --sp-2: 8px;
+        --sp-3: 12px;
+        --sp-4: 16px;
+        --sp-6: 24px;
+        --sp-8: 32px;
+        --sp-12: 48px;
+        --sp-16: 64px;
+
+        /* — 圆角 4 档 — */
+        --radius-sm: 6px;
+        --radius-md: 10px;
+        --radius-lg: 16px;
+        --radius-pill: 999px;
+
+        /* — 浮层 5 档（3 elevation + 2 inset） — */
+        --shadow-sm: 0 1px 2px rgba(var(--rgb-ink), 0.06);
+        --shadow-md: 0 6px 16px rgba(var(--rgb-ink), 0.08);
+        --shadow-lg: 0 18px 40px rgba(var(--rgb-ink), 0.12);
+        --shadow-inset-soft: inset 0 1px 0 rgba(var(--rgb-white), 0.22);
+        --shadow-inset-strong: inset 0 1px 0 rgba(var(--rgb-white), 0.9);
+
+        /* — 动效 — */
+        --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+        --dur-1: 120ms;
+        --dur-2: 220ms;
+
+        /* ============ 既有组件变量（值收敛到 token） ============ */
+        --qa-btn-primary-start: var(--color-brand-900);
+        --qa-btn-primary-mid: var(--color-brand-800);
+        --qa-btn-primary-end: var(--color-brand-700);
+        --qa-btn-primary-shadow: rgba(var(--rgb-ink-deep), 0.26);
+        --qa-btn-primary-border: rgba(var(--rgb-accent), 0.22);
+        --qa-btn-primary-light: linear-gradient(135deg, var(--color-copper-100) 0%, var(--color-copper-200) 50%, var(--color-surface-3) 100%);
+        --qa-btn-primary-light-border: rgba(var(--rgb-accent), 0.24);
+        --qa-btn-secondary-text: var(--color-brand-800);
+        --qa-btn-secondary-border: rgba(var(--rgb-accent), 0.18);
+        --qa-btn-secondary-shadow: rgba(var(--rgb-ink-deep), 0.10);
+        --qa-btn-secondary-surface: linear-gradient(135deg, var(--color-brand-850) 0%, var(--color-brand-750) 62%, var(--color-brand-650) 100%);
+        --qa-btn-download-surface: linear-gradient(135deg, var(--color-copper-400) 0%, var(--color-copper-600) 52%, var(--color-copper-800) 100%);
+        --qa-btn-download-light: linear-gradient(135deg, var(--color-copper-100) 0%, var(--color-copper-200) 52%, var(--color-copper-050) 100%);
+        --qa-btn-download-border: rgba(var(--rgb-copper-800), 0.28);
+        --qa-btn-download-light-border: rgba(var(--rgb-copper-800), 0.24);
+        --qa-btn-download-shadow: rgba(var(--rgb-copper-800), 0.24);
+        --qa-surface-border: var(--color-line);
+        --qa-surface-border-strong: var(--color-copper-600);
+        --qa-surface-panel: linear-gradient(145deg, var(--color-surface-2) 0%, var(--color-surface-3) 56%, var(--color-copper-050) 100%);
+        --qa-surface-panel-soft: linear-gradient(145deg, rgba(247, 249, 253, 0.98) 0%, rgba(238, 243, 250, 0.98) 56%, rgba(253, 246, 238, 0.98) 100%);
+        --qa-surface-panel-alt: linear-gradient(145deg, var(--color-surface) 0%, var(--color-copper-050) 100%);
+        --qa-surface-radial: radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.10) 0%, rgba(var(--rgb-accent), 0) 42%);
         --qa-flow-space-xs: 0.38rem;
         --qa-flow-space-sm: 0.68rem;
         --qa-flow-space-md: 0.95rem;
@@ -690,7 +848,7 @@ CSS_STYLES = """
 
     /* 全局样式 */
     .main {
-        background: linear-gradient(180deg, #f7f9fd 0%, #eef3fa 58%, #f8f0e2 100%);
+        background: linear-gradient(180deg, var(--color-surface-2) 0%, var(--color-surface-3) 58%, var(--color-copper-050) 100%);
     }
 
     .main .block-container {
@@ -725,8 +883,8 @@ CSS_STYLES = """
     }
 
     @keyframes qaHeroCorePulse {
-        0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.18); }
-        50% { transform: scale(1.04); box-shadow: 0 0 0 16px rgba(250, 204, 21, 0); }
+        0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(var(--rgb-accent), 0.18); }
+        50% { transform: scale(1.04); box-shadow: 0 0 0 16px rgba(var(--rgb-accent), 0); }
     }
 
     @keyframes qaHeroOrbitFloat {
@@ -751,21 +909,21 @@ CSS_STYLES = """
         overflow: hidden;
         padding: 2.6rem 2rem;
         margin: -1rem -1rem 1.75rem -1rem;
-        border-radius: 0 0 28px 28px;
+        border-radius: 0 0 var(--radius-lg) var(--radius-lg);
         background:
-            radial-gradient(circle at 14% 16%, rgba(250, 204, 21, 0.22), transparent 24%),
-            radial-gradient(circle at 88% 18%, rgba(45, 212, 191, 0.16), transparent 22%),
-            linear-gradient(160deg, #071427 0%, #13294b 48%, #09111f 100%);
-        border-bottom: 1px solid rgba(250, 204, 21, 0.18);
-        box-shadow: 0 22px 38px rgba(7, 20, 39, 0.20);
+            radial-gradient(circle at 14% 16%, rgba(var(--rgb-accent), 0.22), transparent 24%),
+            radial-gradient(circle at 88% 18%, rgba(var(--rgb-teal), 0.16), transparent 22%),
+            linear-gradient(160deg, var(--color-brand-900) 0%, var(--color-brand-800) 48%, var(--color-brand-950) 100%);
+        border-bottom: 1px solid rgba(var(--rgb-accent), 0.18);
+        box-shadow: 0 22px 38px rgba(var(--rgb-ink-deep), 0.20);
     }
 
     .qa-app-hero::before {
         content: "";
         position: absolute;
         inset: 14px;
-        border-radius: 24px;
-        border: 1px solid rgba(255,255,255,0.10);
+        border-radius: var(--radius-lg);
+        border: 1px solid rgba(var(--rgb-white), 0.10);
         pointer-events: none;
     }
 
@@ -775,7 +933,7 @@ CSS_STYLES = """
         bottom: -8%;
         width: 28%;
         z-index: 2;
-        background: linear-gradient(180deg, #fb923c 0%, #ea580c 44%, #7c2d12 100%);
+        background: linear-gradient(180deg, var(--color-copper-400) 0%, var(--color-copper-600) 44%, var(--color-copper-800) 100%);
     }
 
     .qa-app-hero__curtain::after {
@@ -784,8 +942,8 @@ CSS_STYLES = """
         inset: 0;
         background: repeating-linear-gradient(
             90deg,
-            rgba(255,255,255,0.14) 0,
-            rgba(255,255,255,0.14) 6px,
+            rgba(var(--rgb-white), 0.14) 0,
+            rgba(var(--rgb-white), 0.14) 6px,
             transparent 6px,
             transparent 18px
         );
@@ -794,21 +952,21 @@ CSS_STYLES = """
 
     .qa-app-hero__curtain--left {
         left: -4%;
-        border-radius: 0 24px 24px 0;
-        box-shadow: inset -12px 0 20px rgba(124, 45, 18, 0.28);
+        border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+        box-shadow: inset -12px 0 20px rgba(var(--rgb-copper-800), 0.28);
         animation: qaHeroCurtainLeft 1.18s cubic-bezier(.66,0,.2,1) forwards;
     }
 
     .qa-app-hero__curtain--right {
         right: -4%;
-        border-radius: 24px 0 0 24px;
-        box-shadow: inset 12px 0 20px rgba(124, 45, 18, 0.28);
+        border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+        box-shadow: inset 12px 0 20px rgba(var(--rgb-copper-800), 0.28);
         animation: qaHeroCurtainRight 1.18s cubic-bezier(.66,0,.2,1) forwards;
     }
 
     .qa-app-hero__glow {
         position: absolute;
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
         filter: blur(10px);
         animation: qaHeroGlowDrift 4.6s ease-in-out infinite;
         pointer-events: none;
@@ -819,7 +977,7 @@ CSS_STYLES = """
         bottom: 8%;
         width: 180px;
         height: 180px;
-        background: radial-gradient(circle, rgba(250, 204, 21, 0.26), rgba(250, 204, 21, 0));
+        background: radial-gradient(circle, rgba(var(--rgb-accent), 0.26), rgba(var(--rgb-accent), 0));
     }
 
     .qa-app-hero__glow--teal {
@@ -827,7 +985,7 @@ CSS_STYLES = """
         top: 14%;
         width: 160px;
         height: 160px;
-        background: radial-gradient(circle, rgba(45, 212, 191, 0.22), rgba(45, 212, 191, 0));
+        background: radial-gradient(circle, rgba(var(--rgb-teal), 0.22), rgba(var(--rgb-teal), 0));
         animation-delay: 0.8s;
     }
 
@@ -851,11 +1009,11 @@ CSS_STYLES = """
         gap: 0.5rem;
         margin-bottom: 0.9rem;
         padding: 0.38rem 0.82rem;
-        border-radius: 999px;
-        border: 1px solid rgba(250, 204, 21, 0.20);
+        border-radius: var(--radius-pill);
+        border: 1px solid rgba(var(--rgb-accent), 0.20);
         background: rgba(9, 17, 31, 0.52);
-        color: #fef3c7;
-        font-size: 0.74rem;
+        color: var(--color-copper-100);
+        font-size: var(--fs-xs);
         font-weight: 800;
         letter-spacing: 0.16em;
         text-transform: uppercase;
@@ -870,43 +1028,43 @@ CSS_STYLES = """
         position: relative;
         margin: 0 0 0.8rem 0;
         padding: 0.18em 0.34em 0.24em;
-        border-radius: 24px;
+        border-radius: var(--radius-lg);
         font-size: clamp(2rem, 4vw, 3.35rem);
         line-height: 1.05;
         font-weight: 900;
-        color: #f8fafc;
-        background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
-        border: 1px solid rgba(250, 204, 21, 0.16);
+        color: var(--color-on-dark);
+        background: linear-gradient(135deg, rgba(var(--rgb-white), 0.08), rgba(var(--rgb-white), 0.02));
+        border: 1px solid rgba(var(--rgb-accent), 0.16);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.14),
-            0 16px 30px rgba(7, 20, 39, 0.18);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.14),
+            0 16px 30px rgba(var(--rgb-ink-deep), 0.18);
         text-shadow:
-            0 2px 0 rgba(7, 20, 39, 0.28),
-            0 14px 28px rgba(7, 20, 39, 0.22);
+            0 2px 0 rgba(var(--rgb-ink-deep), 0.28),
+            0 14px 28px rgba(var(--rgb-ink-deep), 0.22);
         backdrop-filter: blur(10px);
     }
 
     .qa-app-hero__title-main {
-        color: #f8fafc;
+        color: var(--color-on-dark);
         text-shadow:
             0 0 16px rgba(191, 219, 254, 0.16),
-            0 2px 0 rgba(7, 20, 39, 0.24),
-            0 14px 28px rgba(7, 20, 39, 0.22);
+            0 2px 0 rgba(var(--rgb-ink-deep), 0.24),
+            0 14px 28px rgba(var(--rgb-ink-deep), 0.22);
     }
 
     .qa-app-hero__title-focus {
-        color: #fef3c7;
-        background: linear-gradient(90deg, #fff7b2 0%, #facc15 24%, #fb923c 52%, #fef3c7 76%, #fde68a 100%);
+        color: var(--color-copper-100);
+        background: linear-gradient(90deg, var(--color-copper-100) 0%, var(--color-copper-500) 24%, var(--color-copper-400) 52%, var(--color-copper-100) 76%, var(--color-copper-200) 100%);
         background-size: 200% 200%;
         -webkit-background-clip: text;
         background-clip: text;
         -webkit-text-fill-color: transparent;
         animation: qaHeroTitleShimmer 6s ease-in-out infinite;
-        filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.22));
+        filter: drop-shadow(0 0 14px rgba(var(--rgb-accent), 0.22));
         text-shadow:
-            0 0 20px rgba(250, 204, 21, 0.22),
-            0 2px 0 rgba(124, 45, 18, 0.20),
-            0 14px 28px rgba(7, 20, 39, 0.22);
+            0 0 20px rgba(var(--rgb-accent), 0.22),
+            0 2px 0 rgba(var(--rgb-copper-800), 0.20),
+            0 14px 28px rgba(var(--rgb-ink-deep), 0.22);
     }
 
     .qa-app-hero__title::after {
@@ -916,8 +1074,8 @@ CSS_STYLES = """
         right: 0.42em;
         bottom: 0.18em;
         height: 0.22em;
-        border-radius: 999px;
-        background: linear-gradient(90deg, rgba(250, 204, 21, 0), rgba(250, 204, 21, 0.68), rgba(45, 212, 191, 0.34), rgba(45, 212, 191, 0));
+        border-radius: var(--radius-pill);
+        background: linear-gradient(90deg, rgba(var(--rgb-accent), 0), rgba(var(--rgb-accent), 0.68), rgba(var(--rgb-teal), 0.34), rgba(var(--rgb-teal), 0));
         filter: blur(4px);
         opacity: 0.84;
     }
@@ -929,18 +1087,18 @@ CSS_STYLES = """
         margin: 0 0 1rem 0;
         padding: 0.78rem 1rem;
         max-width: 44rem;
-        border-radius: 18px;
-        border: 1px solid rgba(255,255,255,0.12);
-        background: linear-gradient(135deg, rgba(7, 20, 39, 0.72), rgba(19, 41, 75, 0.48));
+        border-radius: var(--radius-lg);
+        border: 1px solid rgba(var(--rgb-white), 0.12);
+        background: linear-gradient(135deg, rgba(var(--rgb-ink-deep), 0.72), rgba(19, 41, 75, 0.48));
         backdrop-filter: blur(10px);
-        color: #f8fafc;
-        font-size: 1.05rem;
+        color: var(--color-on-dark);
+        font-size: var(--fs-base);
         font-weight: 800;
         line-height: 1.8;
-        box-shadow: 0 14px 28px rgba(7, 20, 39, 0.18);
+        box-shadow: 0 14px 28px rgba(var(--rgb-ink-deep), 0.18);
         text-shadow:
-            0 1px 4px rgba(7, 20, 39, 0.42),
-            0 0 16px rgba(15, 23, 42, 0.22);
+            0 1px 4px rgba(var(--rgb-ink-deep), 0.42),
+            0 0 16px rgba(var(--rgb-ink-shadow), 0.22);
     }
 
     .qa-app-hero__chip-row,
@@ -958,25 +1116,25 @@ CSS_STYLES = """
     .qa-app-hero__meta {
         display: inline-flex;
         align-items: center;
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
         font-weight: 700;
         backdrop-filter: blur(12px);
     }
 
     .qa-app-hero__chip {
         padding: 0.48rem 0.82rem;
-        background: rgba(255,255,255,0.08);
-        border: 1px solid rgba(255,255,255,0.12);
-        color: #e2e8f0;
-        font-size: 0.88rem;
+        background: rgba(var(--rgb-white), 0.08);
+        border: 1px solid rgba(var(--rgb-white), 0.12);
+        color: var(--color-on-dark-soft);
+        font-size: var(--fs-sm);
     }
 
     .qa-app-hero__meta {
         padding: 0.42rem 0.74rem;
-        background: rgba(15, 23, 42, 0.58);
+        background: rgba(var(--rgb-ink-shadow), 0.58);
         border: 1px solid rgba(148, 163, 184, 0.18);
         color: rgba(226, 232, 240, 0.88);
-        font-size: 0.82rem;
+        font-size: var(--fs-sm);
     }
 
     .qa-app-hero__stage {
@@ -1006,8 +1164,8 @@ CSS_STYLES = """
     }
 
     .qa-app-hero__ring {
-        border: 1px solid rgba(250, 204, 21, 0.16);
-        background: radial-gradient(circle, rgba(255,255,255,0.04), rgba(255,255,255,0));
+        border: 1px solid rgba(var(--rgb-accent), 0.16);
+        background: radial-gradient(circle, rgba(var(--rgb-white), 0.04), rgba(var(--rgb-white), 0));
     }
 
     .qa-app-hero__ring::before {
@@ -1017,7 +1175,7 @@ CSS_STYLES = """
 
     .qa-app-hero__ring::after {
         inset: 46px;
-        border: 1px solid rgba(45, 212, 191, 0.14);
+        border: 1px solid rgba(var(--rgb-teal), 0.14);
     }
 
     .qa-app-hero__scan {
@@ -1026,11 +1184,11 @@ CSS_STYLES = """
         border-radius: 50%;
         background: conic-gradient(
             from 0deg,
-            rgba(250, 204, 21, 0) 0deg,
-            rgba(250, 204, 21, 0.06) 46deg,
-            rgba(45, 212, 191, 0.2) 62deg,
-            rgba(45, 212, 191, 0) 82deg,
-            rgba(250, 204, 21, 0) 360deg
+            rgba(var(--rgb-accent), 0) 0deg,
+            rgba(var(--rgb-accent), 0.06) 46deg,
+            rgba(var(--rgb-teal), 0.2) 62deg,
+            rgba(var(--rgb-teal), 0) 82deg,
+            rgba(var(--rgb-accent), 0) 360deg
         );
         filter: blur(2px);
         animation: qaHeroScanSweep 8.5s linear infinite;
@@ -1043,9 +1201,9 @@ CSS_STYLES = """
         height: 134px;
         border-radius: 50%;
         padding: 3px;
-        background: linear-gradient(135deg, #facc15 0%, #fb7185 100%);
+        background: linear-gradient(135deg, var(--color-copper-500) 0%, var(--color-copper-400) 100%);
         animation: qaHeroCorePulse 3.8s ease-in-out infinite;
-        box-shadow: 0 18px 28px rgba(15, 23, 42, 0.24);
+        box-shadow: 0 18px 28px rgba(var(--rgb-ink-shadow), 0.24);
     }
 
     .qa-app-hero__core-inner {
@@ -1058,22 +1216,22 @@ CSS_STYLES = """
         justify-content: center;
         gap: 0.35rem;
         background:
-            radial-gradient(circle at 50% 30%, rgba(255,255,255,0.16), rgba(255,255,255,0)),
-            linear-gradient(180deg, #13294b 0%, #09111f 100%);
-        color: #f8fafc;
+            radial-gradient(circle at 50% 30%, rgba(var(--rgb-white), 0.16), rgba(var(--rgb-white), 0)),
+            linear-gradient(180deg, var(--color-brand-800) 0%, var(--color-brand-950) 100%);
+        color: var(--color-on-dark);
         text-align: center;
-        border: 1px solid rgba(255,255,255,0.12);
+        border: 1px solid rgba(var(--rgb-white), 0.12);
     }
 
     .qa-app-hero__core-label {
-        font-size: 0.72rem;
+        font-size: var(--fs-xs);
         font-weight: 800;
         letter-spacing: 0.16em;
-        color: rgba(250, 204, 21, 0.94);
+        color: rgba(var(--rgb-accent), 0.94);
     }
 
     .qa-app-hero__core-title {
-        font-size: 1.45rem;
+        font-size: var(--fs-2xl);
         font-weight: 900;
     }
 
@@ -1081,13 +1239,13 @@ CSS_STYLES = """
         position: absolute;
         z-index: 3;
         padding: 0.48rem 0.8rem;
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
         background: rgba(9, 17, 31, 0.74);
-        border: 1px solid rgba(255,255,255,0.12);
-        color: #e2e8f0;
-        font-size: 0.8rem;
+        border: 1px solid rgba(var(--rgb-white), 0.12);
+        color: var(--color-on-dark-soft);
+        font-size: var(--fs-sm);
         font-weight: 700;
-        box-shadow: 0 10px 20px rgba(7, 20, 39, 0.18);
+        box-shadow: 0 10px 20px rgba(var(--rgb-ink-deep), 0.18);
         animation: qaHeroOrbitFloat 4.8s ease-in-out infinite;
         white-space: nowrap;
         text-decoration: none;
@@ -1099,9 +1257,9 @@ CSS_STYLES = """
 
     .qa-app-hero__node:hover {
         transform: translateY(-3px) scale(1.03);
-        border-color: rgba(250, 204, 21, 0.28);
-        background: rgba(15, 23, 42, 0.88);
-        box-shadow: 0 14px 28px rgba(7, 20, 39, 0.24);
+        border-color: rgba(var(--rgb-accent), 0.28);
+        background: rgba(var(--rgb-ink-shadow), 0.88);
+        box-shadow: 0 14px 28px rgba(var(--rgb-ink-deep), 0.24);
     }
 
     .qa-app-hero__node--1 { top: 16px; left: 18px; animation-delay: 0.2s; }
@@ -1112,7 +1270,7 @@ CSS_STYLES = """
     .qa-app-hero__footnote {
         margin-top: 1rem;
         color: rgba(191, 219, 254, 0.82);
-        font-size: 0.84rem;
+        font-size: var(--fs-sm);
         line-height: 1.7;
     }
 
@@ -1121,18 +1279,18 @@ CSS_STYLES = """
         overflow: hidden;
         margin: 0.8rem 0 0.72rem;
         padding: 0.78rem 1rem 0.78rem 1.24rem;
-        border-radius: 18px;
+        border-radius: var(--radius-lg);
         background:
-            radial-gradient(circle at top right, rgba(250, 204, 21, 0.14), rgba(250, 204, 21, 0) 36%),
+            radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.14), rgba(var(--rgb-accent), 0) 36%),
             linear-gradient(145deg, rgba(247,249,253,0.98) 0%, rgba(238,243,250,0.98) 58%, rgba(247,239,223,0.98) 100%);
-        border: 1px solid rgba(199, 164, 79, 0.20);
-        color: #17324a;
-        font-size: 1.08rem;
+        border: 1px solid rgba(var(--rgb-accent), 0.20);
+        color: var(--color-ink);
+        font-size: var(--fs-lg);
         font-weight: 800;
         letter-spacing: 0.01em;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
-            0 12px 24px rgba(15, 23, 42, 0.08);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+            0 12px 24px rgba(var(--rgb-ink-shadow), 0.08);
     }
 
     .sub-header::before {
@@ -1142,9 +1300,9 @@ CSS_STYLES = """
         top: 0.6rem;
         bottom: 0.6rem;
         width: 4px;
-        border-radius: 999px;
-        background: linear-gradient(180deg, #facc15 0%, #f59e0b 100%);
-        box-shadow: 0 0 14px rgba(250, 204, 21, 0.28);
+        border-radius: var(--radius-pill);
+        background: linear-gradient(180deg, var(--color-copper-500) 0%, var(--color-warning-400) 100%);
+        box-shadow: 0 0 14px rgba(var(--rgb-accent), 0.28);
     }
 
     .section-header {
@@ -1152,42 +1310,42 @@ CSS_STYLES = """
         overflow: hidden;
         margin: 0.75rem 0 1rem;
         padding: 1rem 1.15rem;
-        border-radius: 18px;
+        border-radius: var(--radius-lg);
         background:
-            radial-gradient(circle at top right, rgba(250, 204, 21, 0.16), rgba(250, 204, 21, 0) 36%),
-            linear-gradient(135deg, #071427 0%, #13294b 62%, #224d79 100%);
-        border: 1px solid rgba(250, 204, 21, 0.20);
-        color: #f8fafc;
-        font-size: 1.06rem;
+            radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.16), rgba(var(--rgb-accent), 0) 36%),
+            linear-gradient(135deg, var(--color-brand-900) 0%, var(--color-brand-800) 62%, var(--color-brand-700) 100%);
+        border: 1px solid rgba(var(--rgb-accent), 0.20);
+        color: var(--color-on-dark);
+        font-size: var(--fs-base);
         font-weight: 800;
         letter-spacing: 0.01em;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.12),
-            0 16px 28px rgba(7, 20, 39, 0.16);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.12),
+            0 16px 28px rgba(var(--rgb-ink-deep), 0.16);
     }
 
     section[data-testid="stSidebar"] > div:first-child {
         background:
-            radial-gradient(circle at top right, rgba(250, 204, 21, 0.12), rgba(250, 204, 21, 0) 34%),
-            linear-gradient(180deg, #f7f9fd 0%, #eef3fa 60%, #f8f0e2 100%) !important;
+            radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.12), rgba(var(--rgb-accent), 0) 34%),
+            linear-gradient(180deg, var(--color-surface-2) 0%, var(--color-surface-3) 60%, var(--color-copper-050) 100%) !important;
     }
 
     section[data-testid="stSidebar"] .stMarkdown,
     section[data-testid="stSidebar"] label,
     section[data-testid="stSidebar"] p,
     section[data-testid="stSidebar"] span {
-        color: #17324a;
+        color: var(--color-ink);
     }
 
     details[data-testid="stExpander"] {
         border: 1px solid var(--qa-surface-border) !important;
-        border-radius: 18px !important;
+        border-radius: var(--radius-lg) !important;
         background:
             var(--qa-surface-radial),
             var(--qa-surface-panel-soft) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
-            0 10px 20px rgba(15, 23, 42, 0.06) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+            0 10px 20px rgba(var(--rgb-ink-shadow), 0.06) !important;
         overflow: hidden;
     }
 
@@ -1198,13 +1356,13 @@ CSS_STYLES = """
 
     details[data-testid="stExpander"] > div[role="button"],
     details[data-testid="stExpander"] summary p {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         font-weight: 700 !important;
     }
 
     details[data-testid="stExpander"] > div[data-testid="stExpanderDetails"] {
         border-top: 1px solid rgba(213, 220, 232, 0.86) !important;
-        background: rgba(255, 255, 255, 0.36) !important;
+        background: rgba(var(--rgb-white), 0.36) !important;
     }
 
     /* 工具卡片网格布局 */
@@ -1217,10 +1375,10 @@ CSS_STYLES = """
 
     .tool-card {
         background: linear-gradient(135deg, var(--qa-btn-primary-start) 0%, var(--qa-btn-primary-mid) 62%, var(--qa-btn-primary-end) 100%);
-        border-radius: 16px;
+        border-radius: var(--radius-lg);
         padding: 1.5rem;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.12),
+            inset 0 1px 0 rgba(var(--rgb-white), 0.12),
             0 12px 24px var(--qa-btn-primary-shadow);
         border: 1px solid var(--qa-btn-primary-border);
         transition: all 0.3s ease;
@@ -1233,8 +1391,8 @@ CSS_STYLES = """
 
     .tool-card:hover {
         transform: translateY(-4px);
-        box-shadow: 0 18px 32px rgba(7, 20, 39, 0.28);
-        border-color: rgba(250, 204, 21, 0.30);
+        box-shadow: 0 18px 32px rgba(var(--rgb-ink-deep), 0.28);
+        border-color: rgba(var(--rgb-accent), 0.30);
     }
     /* 选中的卡片样式 */
     .tool-card.selected {
@@ -1242,38 +1400,38 @@ CSS_STYLES = """
         border-color: var(--qa-btn-primary-light-border);
         transform: scale(1.02);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.82),
-            0 15px 35px rgba(250, 204, 21, 0.18);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.82),
+            0 15px 35px rgba(var(--rgb-accent), 0.18);
     }
 
     .tool-card.selected .tool-icon {
-        color: #7c2d12;
+        color: var(--color-copper-800);
     }
 
     .tool-card.selected .tool-title {
-        color: #17324a;
+        color: var(--color-ink);
     }
 
     .tool-card.selected .tool-desc {
-        color: #436176;
+        color: var(--color-ink-soft);
     }
 
     .tool-icon {
         font-size: 2.5rem;
         margin-bottom: 1rem;
-        color: #ffffff;
+        color: var(--color-white);
     }
 
     .tool-title {
-        font-size: 1.3rem;
+        font-size: var(--fs-xl);
         font-weight: 600;
-        color: #ffffff;
+        color: var(--color-white);
         margin-bottom: 0.5rem;
     }
 
     .tool-desc {
-        color: rgba(255, 255, 255, 0.88);
-        font-size: 0.95rem;
+        color: rgba(var(--rgb-white), 0.88);
+        font-size: var(--fs-base);
         line-height: 1.5;
     }
 
@@ -1281,10 +1439,10 @@ CSS_STYLES = """
     .section-card {
         background:
             var(--qa-surface-panel-soft);
-        border-radius: 16px;
+        border-radius: var(--radius-lg);
         padding: 2rem;
         margin: 1.5rem 0;
-        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+        box-shadow: 0 8px 20px rgba(var(--rgb-ink-shadow), 0.08);
         border: 1px solid var(--qa-surface-border);
     }
 
@@ -1293,18 +1451,18 @@ CSS_STYLES = """
             var(--qa-surface-radial),
             var(--qa-surface-panel);
         border: 1px solid var(--qa-surface-border);
-        border-radius: 12px;
+        border-radius: var(--radius-md);
         padding: 1.5rem;
         margin: 1rem 0;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.84),
-            0 8px 18px rgba(15, 23, 42, 0.06);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.84),
+            0 8px 18px rgba(var(--rgb-ink-shadow), 0.06);
     }
 
     /* 按钮样式 */
     .stButton button,
     .stDownloadButton button {
-        border-radius: 12px;
+        border-radius: var(--radius-md);
         font-weight: 700;
         padding: 0.75rem 1.2rem;
         transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease, background 0.24s ease;
@@ -1317,8 +1475,8 @@ CSS_STYLES = """
     .copy-btn,
     .card-button {
         text-shadow:
-            0 1px 0 rgba(7, 20, 39, 0.38),
-            0 0 10px rgba(255, 255, 255, 0.04);
+            0 1px 0 rgba(var(--rgb-ink-deep), 0.38),
+            0 0 10px rgba(var(--rgb-white), 0.04);
     }
 
     .stButton button,
@@ -1329,7 +1487,7 @@ CSS_STYLES = """
     .copy-btn *,
     .card-button,
     .card-button * {
-        color: #ffffff !important;
+        color: var(--color-white) !important;
         fill: currentColor !important;
         stroke: currentColor !important;
         -webkit-text-fill-color: currentColor !important;
@@ -1343,20 +1501,20 @@ CSS_STYLES = """
     .stDownloadButton button div[data-testid="stMarkdownContainer"],
     .stDownloadButton button div[data-testid="stMarkdownContainer"] p,
     .stDownloadButton button div[data-testid="stMarkdownContainer"] span {
-        color: #ffffff !important;
+        color: var(--color-white) !important;
         fill: currentColor !important;
         stroke: currentColor !important;
         -webkit-text-fill-color: currentColor !important;
         font-weight: 800 !important;
         letter-spacing: 0.01em !important;
-        text-shadow: 0 1px 0 rgba(7, 20, 39, 0.44) !important;
+        text-shadow: 0 1px 0 rgba(var(--rgb-ink-deep), 0.44) !important;
         opacity: 1 !important;
     }
 
     .stDownloadButton button div[data-testid="stMarkdownContainer"],
     .stDownloadButton button div[data-testid="stMarkdownContainer"] p,
     .stDownloadButton button div[data-testid="stMarkdownContainer"] span {
-        text-shadow: 0 1px 1px rgba(124, 45, 18, 0.54) !important;
+        text-shadow: 0 1px 1px rgba(var(--rgb-copper-800), 0.54) !important;
     }
 
     .stButton button,
@@ -1365,7 +1523,7 @@ CSS_STYLES = """
         color: white;
         border: 1px solid var(--qa-btn-primary-border);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.12),
+            inset 0 1px 0 rgba(var(--rgb-white), 0.12),
             0 12px 22px var(--qa-btn-primary-shadow);
     }
 
@@ -1373,8 +1531,8 @@ CSS_STYLES = """
     .stButton button[kind="primary"]:hover {
         transform: translateY(-2px);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.14),
-            0 16px 28px rgba(7, 20, 39, 0.28);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.14),
+            0 16px 28px rgba(var(--rgb-ink-deep), 0.28);
     }
 
     .stButton button:active,
@@ -1382,18 +1540,18 @@ CSS_STYLES = """
     .stButton button:focus-visible,
     .stButton button[kind="primary"]:focus-visible {
         background: var(--qa-btn-primary-light);
-        color: #17324a;
+        color: var(--color-ink);
         border-color: var(--qa-btn-primary-light-border);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.82),
-            0 10px 22px rgba(250, 204, 21, 0.16);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.82),
+            0 10px 22px rgba(var(--rgb-accent), 0.16);
     }
 
     .stButton button:active *,
     .stButton button[kind="primary"]:active *,
     .stButton button:focus-visible *,
     .stButton button[kind="primary"]:focus-visible * {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         fill: currentColor !important;
         stroke: currentColor !important;
         -webkit-text-fill-color: currentColor !important;
@@ -1411,7 +1569,7 @@ CSS_STYLES = """
     .stButton button[kind="primary"]:focus-visible div[data-testid="stMarkdownContainer"],
     .stButton button[kind="primary"]:focus-visible div[data-testid="stMarkdownContainer"] p,
     .stButton button[kind="primary"]:focus-visible div[data-testid="stMarkdownContainer"] span {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         fill: currentColor !important;
         stroke: currentColor !important;
         -webkit-text-fill-color: currentColor !important;
@@ -1420,34 +1578,34 @@ CSS_STYLES = """
 
     .stButton button[kind="secondary"] {
         background: var(--qa-btn-secondary-surface);
-        color: #ffffff;
+        color: var(--color-white);
         border: 1px solid var(--qa-btn-secondary-border);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.12),
-            0 10px 20px rgba(7, 20, 39, 0.22);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.12),
+            0 10px 20px rgba(var(--rgb-ink-deep), 0.22);
     }
 
     .stButton button[kind="secondary"]:hover {
         transform: translateY(-2px);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.14),
-            0 14px 24px rgba(7, 20, 39, 0.24);
-        border-color: rgba(250, 204, 21, 0.30);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.14),
+            0 14px 24px rgba(var(--rgb-ink-deep), 0.24);
+        border-color: rgba(var(--rgb-accent), 0.30);
     }
 
     .stButton button[kind="secondary"]:active,
     .stButton button[kind="secondary"]:focus-visible {
         background: var(--qa-btn-primary-light);
-        color: #17324a;
+        color: var(--color-ink);
         border-color: var(--qa-btn-primary-light-border);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.82),
-            0 10px 22px rgba(250, 204, 21, 0.16);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.82),
+            0 10px 22px rgba(var(--rgb-accent), 0.16);
     }
 
     .stButton button[kind="secondary"]:active *,
     .stButton button[kind="secondary"]:focus-visible * {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         fill: currentColor !important;
         stroke: currentColor !important;
         -webkit-text-fill-color: currentColor !important;
@@ -1459,7 +1617,7 @@ CSS_STYLES = """
     .stButton button[kind="secondary"]:focus-visible div[data-testid="stMarkdownContainer"],
     .stButton button[kind="secondary"]:focus-visible div[data-testid="stMarkdownContainer"] p,
     .stButton button[kind="secondary"]:focus-visible div[data-testid="stMarkdownContainer"] span {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         fill: currentColor !important;
         stroke: currentColor !important;
         -webkit-text-fill-color: currentColor !important;
@@ -1470,13 +1628,13 @@ CSS_STYLES = """
     .stDownloadButton button[kind="primary"],
     .stDownloadButton button[kind="secondary"] {
         background: var(--qa-btn-download-surface);
-        color: #ffffff;
+        color: var(--color-white);
         border: 1px solid var(--qa-btn-download-border);
         text-shadow:
-            0 1px 1px rgba(124, 45, 18, 0.54),
-            0 0 12px rgba(124, 45, 18, 0.16);
+            0 1px 1px rgba(var(--rgb-copper-800), 0.54),
+            0 0 12px rgba(var(--rgb-copper-800), 0.16);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.12),
+            inset 0 1px 0 rgba(var(--rgb-white), 0.12),
             0 12px 22px var(--qa-btn-download-shadow);
     }
 
@@ -1485,8 +1643,8 @@ CSS_STYLES = """
     .stDownloadButton button[kind="secondary"]:hover {
         transform: translateY(-2px);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.14),
-            0 16px 28px rgba(124, 45, 18, 0.28);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.14),
+            0 16px 28px rgba(var(--rgb-copper-800), 0.28);
         border-color: rgba(251, 146, 60, 0.34);
     }
 
@@ -1497,10 +1655,10 @@ CSS_STYLES = """
     .stDownloadButton button[kind="primary"]:focus-visible,
     .stDownloadButton button[kind="secondary"]:focus-visible {
         background: var(--qa-btn-download-light);
-        color: #7c2d12;
+        color: var(--color-copper-800);
         border-color: var(--qa-btn-download-light-border);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.84),
+            inset 0 1px 0 rgba(var(--rgb-white), 0.84),
             0 10px 22px rgba(251, 146, 60, 0.18);
     }
 
@@ -1510,7 +1668,7 @@ CSS_STYLES = """
     .stDownloadButton button:focus-visible *,
     .stDownloadButton button[kind="primary"]:focus-visible *,
     .stDownloadButton button[kind="secondary"]:focus-visible * {
-        color: #7c2d12 !important;
+        color: var(--color-copper-800) !important;
         fill: currentColor !important;
         stroke: currentColor !important;
         -webkit-text-fill-color: currentColor !important;
@@ -1534,7 +1692,7 @@ CSS_STYLES = """
     .stDownloadButton button[kind="secondary"]:focus-visible div[data-testid="stMarkdownContainer"],
     .stDownloadButton button[kind="secondary"]:focus-visible div[data-testid="stMarkdownContainer"] p,
     .stDownloadButton button[kind="secondary"]:focus-visible div[data-testid="stMarkdownContainer"] span {
-        color: #7c2d12 !important;
+        color: var(--color-copper-800) !important;
         fill: currentColor !important;
         stroke: currentColor !important;
         -webkit-text-fill-color: currentColor !important;
@@ -1554,7 +1712,7 @@ CSS_STYLES = """
         color: white;
         border: 1px solid var(--qa-btn-primary-border);
         padding: 0.6rem 1.5rem;
-        border-radius: 12px;
+        border-radius: var(--radius-md);
         font-weight: 700;
         transition: all 0.3s ease;
         margin: 5px;
@@ -1563,24 +1721,24 @@ CSS_STYLES = """
 
     .copy-btn:hover {
         transform: translateY(-2px);
-        box-shadow: 0 16px 28px rgba(7, 20, 39, 0.28);
+        box-shadow: 0 16px 28px rgba(var(--rgb-ink-deep), 0.28);
     }
 
     .copy-btn:active,
     .copy-btn:focus-visible {
         background: var(--qa-btn-primary-light);
-        color: #17324a;
+        color: var(--color-ink);
         border-color: var(--qa-btn-primary-light-border);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.82),
-            0 10px 22px rgba(250, 204, 21, 0.16);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.82),
+            0 10px 22px rgba(var(--rgb-accent), 0.16);
     }
 
     .copy-btn:active,
     .copy-btn:focus-visible,
     .copy-btn:active *,
     .copy-btn:focus-visible * {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         fill: currentColor !important;
         stroke: currentColor !important;
         -webkit-text-fill-color: currentColor !important;
@@ -1592,14 +1750,14 @@ CSS_STYLES = """
         background:
             var(--qa-surface-panel-soft);
         border: 2px dashed var(--qa-surface-border-strong);
-        border-radius: 12px;
+        border-radius: var(--radius-md);
         padding: 1.5rem;
         margin: 1rem 0;
         font-family: 'Courier New', monospace;
         white-space: pre-wrap;
         max-height: 400px;
         overflow-y: auto;
-        font-size: 0.9rem;
+        font-size: var(--fs-sm);
     }
 
     /* 标签页样式 */
@@ -1610,28 +1768,28 @@ CSS_STYLES = """
             var(--qa-surface-panel);
         padding: 0.5rem;
         margin-bottom: 0.95rem;
-        border-radius: 14px;
+        border-radius: var(--radius-lg);
         border: 1px solid var(--qa-surface-border);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.84),
-            0 10px 18px rgba(15, 23, 42, 0.06);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.84),
+            0 10px 18px rgba(var(--rgb-ink-shadow), 0.06);
     }
 
     .stTabs [data-baseweb="tab"] {
         height: 50px;
         white-space: pre-wrap;
         background: linear-gradient(135deg, var(--qa-btn-primary-start) 0%, var(--qa-btn-primary-mid) 62%, var(--qa-btn-primary-end) 100%);
-        color: #ffffff;
+        color: var(--color-white);
         border: 1px solid var(--qa-btn-primary-border);
-        border-radius: 10px;
+        border-radius: var(--radius-md);
         gap: 1rem;
         padding: 0 1.5rem;
         font-weight: 700;
-        font-size: 0.96rem;
+        font-size: var(--fs-base);
         letter-spacing: 0.01em;
         text-shadow:
-            0 1px 1px rgba(7, 20, 39, 0.42),
-            0 0 10px rgba(255, 255, 255, 0.04);
+            0 1px 1px rgba(var(--rgb-ink-deep), 0.42),
+            0 0 10px rgba(var(--rgb-white), 0.04);
         transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
     }
 
@@ -1640,7 +1798,7 @@ CSS_STYLES = """
     .stTabs [data-baseweb="tab"] div,
     .stTabs [data-baseweb="tab"] p,
     .stTabs [data-baseweb="tab"] span {
-        color: #ffffff !important;
+        color: var(--color-white) !important;
         fill: currentColor !important;
         stroke: currentColor !important;
         -webkit-text-fill-color: currentColor !important;
@@ -1650,17 +1808,17 @@ CSS_STYLES = """
 
     .stTabs [data-baseweb="tab"]:hover {
         transform: translateY(-1px);
-        border-color: rgba(250, 204, 21, 0.30);
-        box-shadow: 0 8px 16px rgba(7, 20, 39, 0.16);
+        border-color: rgba(var(--rgb-accent), 0.30);
+        box-shadow: 0 8px 16px rgba(var(--rgb-ink-deep), 0.16);
     }
 
     .stTabs [aria-selected="true"] {
         background: var(--qa-btn-primary-light) !important;
         border-color: var(--qa-btn-primary-light-border) !important;
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.82),
-            0 12px 22px rgba(250, 204, 21, 0.14);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.82),
+            0 12px 22px rgba(var(--rgb-accent), 0.14);
     }
 
     .stTabs [aria-selected="true"],
@@ -1668,7 +1826,7 @@ CSS_STYLES = """
     .stTabs [aria-selected="true"] div,
     .stTabs [aria-selected="true"] p,
     .stTabs [aria-selected="true"] span {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         fill: currentColor !important;
         stroke: currentColor !important;
         -webkit-text-fill-color: currentColor !important;
@@ -1694,10 +1852,10 @@ CSS_STYLES = """
             var(--qa-surface-radial),
             var(--qa-surface-panel-soft) !important;
         border: 1px solid var(--qa-surface-border) !important;
-        border-radius: 14px !important;
+        border-radius: var(--radius-lg) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
-            0 8px 18px rgba(15, 23, 42, 0.06) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+            0 8px 18px rgba(var(--rgb-ink-shadow), 0.06) !important;
         transition: border-color 0.24s ease, box-shadow 0.24s ease, transform 0.24s ease;
     }
 
@@ -1709,8 +1867,8 @@ CSS_STYLES = """
     div[data-testid="stDateInputField"] > div:hover {
         border-color: var(--qa-surface-border-strong) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.92),
-            0 12px 20px rgba(15, 23, 42, 0.10) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.92),
+            0 12px 20px rgba(var(--rgb-ink-shadow), 0.10) !important;
     }
 
     div[data-baseweb="select"] > div:focus-within,
@@ -1722,7 +1880,7 @@ CSS_STYLES = """
         border-color: rgba(29, 78, 216, 0.42) !important;
         box-shadow:
             0 0 0 1px rgba(29, 78, 216, 0.18),
-            0 14px 22px rgba(15, 23, 42, 0.10) !important;
+            0 14px 22px rgba(var(--rgb-ink-shadow), 0.10) !important;
         outline: none !important;
     }
 
@@ -1732,24 +1890,24 @@ CSS_STYLES = """
     div[data-testid="stTextArea"] textarea,
     div[data-testid="stNumberInputContainer"] input,
     div[data-testid="stDateInputField"] input {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
     }
 
     div[data-baseweb="select"] [data-baseweb="tag"] {
-        background: linear-gradient(135deg, rgba(23, 50, 74, 0.10) 0%, rgba(29, 78, 216, 0.12) 100%) !important;
+        background: linear-gradient(135deg, rgba(var(--rgb-ink), 0.10) 0%, rgba(29, 78, 216, 0.12) 100%) !important;
         border: 1px solid rgba(29, 78, 216, 0.18) !important;
-        color: #17324a !important;
-        border-radius: 999px !important;
+        color: var(--color-ink) !important;
+        border-radius: var(--radius-pill) !important;
         font-weight: 700;
     }
 
     div[data-baseweb="select"] svg,
     div[data-baseweb="base-input"] svg {
-        fill: #476179 !important;
+        fill: var(--color-ink-mute) !important;
     }
 
     label[data-testid="stWidgetLabel"] p {
-        color: #36506a !important;
+        color: var(--color-ink-soft) !important;
         font-weight: 700 !important;
         letter-spacing: 0.01em;
     }
@@ -1784,14 +1942,14 @@ CSS_STYLES = """
     div[data-testid="stForm"] {
         margin: var(--qa-flow-space-sm) 0 var(--qa-flow-space-lg) !important;
         padding: 1rem 1rem 0.42rem !important;
-        border-radius: 20px !important;
+        border-radius: var(--radius-lg) !important;
         border: 1px solid rgba(213, 220, 232, 0.82) !important;
         background:
             var(--qa-surface-radial),
-            rgba(255,255,255,0.38) !important;
+            rgba(var(--rgb-white), 0.38) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.72),
-            0 12px 24px rgba(15, 23, 42, 0.06) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.72),
+            0 12px 24px rgba(var(--rgb-ink-shadow), 0.06) !important;
     }
 
     div[data-testid="stForm"] [data-testid="stFormSubmitButton"] {
@@ -1809,10 +1967,10 @@ CSS_STYLES = """
             var(--qa-surface-radial),
             var(--qa-surface-panel-soft) !important;
         border: 1px solid var(--qa-surface-border) !important;
-        border-radius: 14px !important;
+        border-radius: var(--radius-lg) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
-            0 8px 18px rgba(15, 23, 42, 0.06) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+            0 8px 18px rgba(var(--rgb-ink-shadow), 0.06) !important;
         transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
         padding: 0.45rem 0.75rem !important;
     }
@@ -1822,13 +1980,13 @@ CSS_STYLES = """
         transform: translateY(-1px);
         border-color: var(--qa-surface-border-strong) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.92),
-            0 12px 20px rgba(15, 23, 42, 0.10) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.92),
+            0 12px 20px rgba(var(--rgb-ink-shadow), 0.10) !important;
     }
 
     div[data-testid="stRadio"] label[data-baseweb="radio"] p,
     div[data-testid="stCheckbox"] label[data-baseweb="checkbox"] p {
-        color: #36506a !important;
+        color: var(--color-ink-soft) !important;
         font-weight: 700 !important;
     }
 
@@ -1837,25 +1995,25 @@ CSS_STYLES = """
         background: linear-gradient(135deg, var(--qa-btn-primary-start) 0%, var(--qa-btn-primary-mid) 62%, var(--qa-btn-primary-end) 100%) !important;
         border-color: var(--qa-btn-primary-border) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.12),
-            0 12px 22px rgba(23, 50, 74, 0.20) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.12),
+            0 12px 22px rgba(var(--rgb-ink), 0.20) !important;
     }
 
     div[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) p,
     div[data-testid="stCheckbox"] label[data-baseweb="checkbox"]:has(input:checked) p {
-        color: #ffffff !important;
+        color: var(--color-white) !important;
     }
 
     div[data-testid="stRadio"] label[data-baseweb="radio"] svg,
     div[data-testid="stCheckbox"] label[data-baseweb="checkbox"] svg {
-        fill: #476179 !important;
-        color: #476179 !important;
+        fill: var(--color-ink-mute) !important;
+        color: var(--color-ink-mute) !important;
     }
 
     div[data-testid="stRadio"] label[data-baseweb="radio"]:has(input:checked) svg,
     div[data-testid="stCheckbox"] label[data-baseweb="checkbox"]:has(input:checked) svg {
-        fill: #ffffff !important;
-        color: #ffffff !important;
+        fill: var(--color-white) !important;
+        color: var(--color-white) !important;
     }
 
     div[data-testid="stFileUploader"] section,
@@ -1864,10 +2022,10 @@ CSS_STYLES = """
             var(--qa-surface-radial),
             var(--qa-surface-panel-soft) !important;
         border: 1px dashed var(--qa-surface-border-strong) !important;
-        border-radius: 18px !important;
+        border-radius: var(--radius-lg) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
-            0 10px 20px rgba(15, 23, 42, 0.08) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+            0 10px 20px rgba(var(--rgb-ink-shadow), 0.08) !important;
         transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
     }
 
@@ -1876,15 +2034,15 @@ CSS_STYLES = """
         transform: translateY(-1px);
         border-color: rgba(29, 78, 216, 0.42) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.92),
-            0 14px 24px rgba(15, 23, 42, 0.12) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.92),
+            0 14px 24px rgba(var(--rgb-ink-shadow), 0.12) !important;
     }
 
     div[data-testid="stFileUploader"] small,
     div[data-testid="stFileUploader"] p,
     div[data-testid="stFileUploaderDropzoneInstructions"] small,
     div[data-testid="stFileUploaderDropzoneInstructions"] p {
-        color: #476179 !important;
+        color: var(--color-ink-mute) !important;
     }
 
     /* 上传限制提示（"Limit 50MB per file • ..."）默认 nowrap，窄容器里会被截断；
@@ -1896,7 +2054,7 @@ CSS_STYLES = """
 
     div[data-testid="stFileUploader"] [data-testid="stFileUploaderDropzone"] button,
     div[data-testid="stFileUploader"] section button {
-        border-radius: 12px !important;
+        border-radius: var(--radius-md) !important;
     }
 
     div[data-testid="stTable"],
@@ -1905,10 +2063,10 @@ CSS_STYLES = """
             var(--qa-surface-radial),
             var(--qa-surface-panel-soft) !important;
         border: 1px solid var(--qa-surface-border) !important;
-        border-radius: 18px !important;
+        border-radius: var(--radius-lg) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
-            0 12px 24px rgba(15, 23, 42, 0.08) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+            0 12px 24px rgba(var(--rgb-ink-shadow), 0.08) !important;
         overflow: hidden !important;
     }
 
@@ -1916,53 +2074,53 @@ CSS_STYLES = """
     div[data-testid="stDataFrame"]:hover {
         border-color: var(--qa-surface-border-strong) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.92),
-            0 16px 28px rgba(15, 23, 42, 0.10) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.92),
+            0 16px 28px rgba(var(--rgb-ink-shadow), 0.10) !important;
         transition: border-color 0.24s ease, box-shadow 0.24s ease, transform 0.24s ease;
     }
 
     div[data-testid="stDataFrameResizable"] {
         border: 0 !important;
-        border-radius: 18px !important;
+        border-radius: var(--radius-lg) !important;
         background:
-            radial-gradient(circle at top right, rgba(250, 204, 21, 0.08), rgba(250, 204, 21, 0) 34%),
-            linear-gradient(180deg, rgba(255,255,255,0.82) 0%, rgba(245, 239, 226, 0.48) 100%) !important;
+            radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.08), rgba(var(--rgb-accent), 0) 34%),
+            linear-gradient(180deg, rgba(var(--rgb-white), 0.82) 0%, rgba(245, 239, 226, 0.48) 100%) !important;
         padding: 0.15rem !important;
     }
 
     div[data-testid="stDataFrameGlideDataEditor"] {
-        border-radius: 16px !important;
+        border-radius: var(--radius-lg) !important;
         overflow: hidden !important;
-        background: rgba(255,255,255,0.74) !important;
+        background: rgba(var(--rgb-white), 0.74) !important;
     }
 
     div[data-testid="stDataFrameGlideDataEditor"] * {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
     }
 
     table[data-testid="stTableStyledTable"] {
         width: 100%;
         border-collapse: separate !important;
         border-spacing: 0;
-        background: rgba(255,255,255,0.72) !important;
-        border-radius: 16px !important;
+        background: rgba(var(--rgb-white), 0.72) !important;
+        border-radius: var(--radius-lg) !important;
         overflow: hidden !important;
     }
 
     table[data-testid="stTableStyledTable"] thead tr {
-        background: linear-gradient(135deg, rgba(7, 20, 39, 0.96) 0%, rgba(19, 41, 75, 0.94) 62%, rgba(34, 77, 121, 0.92) 100%) !important;
+        background: linear-gradient(135deg, rgba(var(--rgb-ink-deep), 0.96) 0%, rgba(19, 41, 75, 0.94) 62%, rgba(var(--rgb-brand-700), 0.92) 100%) !important;
     }
 
     table[data-testid="stTableStyledTable"] thead th {
-        color: #f8fafc !important;
+        color: var(--color-on-dark) !important;
         font-weight: 800 !important;
-        border-bottom: 1px solid rgba(250, 204, 21, 0.18) !important;
+        border-bottom: 1px solid rgba(var(--rgb-accent), 0.18) !important;
         padding-top: 0.8rem !important;
         padding-bottom: 0.8rem !important;
     }
 
     table[data-testid="stTableStyledTable"] tbody tr:nth-child(odd) {
-        background: rgba(255,255,255,0.76) !important;
+        background: rgba(var(--rgb-white), 0.76) !important;
     }
 
     table[data-testid="stTableStyledTable"] tbody tr:nth-child(even) {
@@ -1970,11 +2128,11 @@ CSS_STYLES = """
     }
 
     table[data-testid="stTableStyledTable"] tbody tr:hover {
-        background: rgba(255, 246, 213, 0.94) !important;
+        background: rgba(var(--rgb-copper-100), 0.94) !important;
     }
 
     table[data-testid="stTableStyledTable"] tbody td {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         border-top: 1px solid rgba(213, 220, 232, 0.78) !important;
     }
 
@@ -1985,12 +2143,12 @@ CSS_STYLES = """
         background:
             var(--qa-surface-radial),
             var(--qa-surface-panel-soft) !important;
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         border: 1px solid var(--qa-surface-border) !important;
-        border-radius: 16px !important;
+        border-radius: var(--radius-lg) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
-            0 14px 26px rgba(15, 23, 42, 0.12) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+            0 14px 26px rgba(var(--rgb-ink-shadow), 0.12) !important;
         overflow: hidden !important;
     }
 
@@ -1998,7 +2156,7 @@ CSS_STYLES = """
     div[data-testid="stDataFrameColumnFormattingMenu"] *,
     div[data-testid="stDataFrameColumnVisibilityMenu"] *,
     div[data-testid="stDataFrameTooltipContent"] * {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
     }
 
     div[data-testid="stDataFrameColumnMenu"] [role="menuitem"],
@@ -2008,7 +2166,7 @@ CSS_STYLES = """
 
     div[data-testid="stDataFrameColumnMenu"] [role="menuitem"]:hover,
     div[data-testid="stDataFrameColumnFormattingMenu"] [role="menuitem"]:hover {
-        background: rgba(255, 246, 213, 0.86) !important;
+        background: rgba(var(--rgb-copper-100), 0.86) !important;
     }
 
     .stDataFrameGlideDataEditor .gdg-search-bar {
@@ -2017,14 +2175,14 @@ CSS_STYLES = """
             var(--qa-surface-panel-soft) !important;
         border: 1px solid var(--qa-surface-border) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
-            0 12px 22px rgba(15, 23, 42, 0.08) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+            0 12px 22px rgba(var(--rgb-ink-shadow), 0.08) !important;
     }
 
     .stDataFrameGlideDataEditor .gdg-search-bar input,
     .stDataFrameGlideDataEditor .gdg-search-bar button,
     .stDataFrameGlideDataEditor .gdg-search-bar .gdg-search-status {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
     }
 
     div[data-testid="stPlotlyChart"],
@@ -2037,10 +2195,10 @@ CSS_STYLES = """
             var(--qa-surface-radial),
             var(--qa-surface-panel-soft) !important;
         border: 1px solid var(--qa-surface-border) !important;
-        border-radius: 20px !important;
+        border-radius: var(--radius-lg) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
-            0 14px 28px rgba(15, 23, 42, 0.08) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+            0 14px 28px rgba(var(--rgb-ink-shadow), 0.08) !important;
         padding: 0.7rem 0.8rem 0.55rem !important;
         overflow: hidden !important;
     }
@@ -2053,8 +2211,8 @@ CSS_STYLES = """
     div.element-container:has(.vega-embed):hover {
         border-color: var(--qa-surface-border-strong) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.92),
-            0 18px 30px rgba(15, 23, 42, 0.10) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.92),
+            0 18px 30px rgba(var(--rgb-ink-shadow), 0.10) !important;
         transition: border-color 0.24s ease, box-shadow 0.24s ease;
     }
 
@@ -2068,29 +2226,29 @@ CSS_STYLES = """
 
     .js-plotly-plot .modebar {
         background: rgba(247, 239, 223, 0.84) !important;
-        border: 1px solid rgba(199, 164, 79, 0.26) !important;
-        border-radius: 12px !important;
-        box-shadow: 0 8px 16px rgba(15, 23, 42, 0.08) !important;
+        border: 1px solid rgba(var(--rgb-accent), 0.26) !important;
+        border-radius: var(--radius-md) !important;
+        box-shadow: 0 8px 16px rgba(var(--rgb-ink-shadow), 0.08) !important;
     }
 
     .js-plotly-plot .modebar-btn svg,
     .js-plotly-plot .modebar-btn path {
-        fill: #17324a !important;
+        fill: var(--color-ink) !important;
     }
 
     .js-plotly-plot .modebar-btn:hover {
-        background: rgba(255, 246, 213, 0.82) !important;
+        background: rgba(var(--rgb-copper-100), 0.82) !important;
     }
 
     div[data-testid="stMarkdownContainer"] h3 {
         position: relative;
         margin: 1.35rem 0 0.8rem !important;
         padding: 0.1rem 0 0.55rem 1rem !important;
-        color: #17324a !important;
-        font-size: 1.18rem !important;
+        color: var(--color-ink) !important;
+        font-size: var(--fs-lg)!important;
         font-weight: 800 !important;
         letter-spacing: 0.01em !important;
-        border-bottom: 1px solid rgba(199, 164, 79, 0.20) !important;
+        border-bottom: 1px solid rgba(var(--rgb-accent), 0.20) !important;
     }
 
     div[data-testid="stMarkdownContainer"] h3::before {
@@ -2100,15 +2258,15 @@ CSS_STYLES = """
         top: 0.18rem;
         bottom: 0.62rem;
         width: 4px;
-        border-radius: 999px;
-        background: linear-gradient(180deg, #facc15 0%, #f59e0b 100%);
-        box-shadow: 0 0 12px rgba(250, 204, 21, 0.24);
+        border-radius: var(--radius-pill);
+        background: linear-gradient(180deg, var(--color-copper-500) 0%, var(--color-warning-400) 100%);
+        box-shadow: 0 0 12px rgba(var(--rgb-accent), 0.24);
     }
 
     div[data-testid="stMarkdownContainer"] h4 {
         margin: 1.15rem 0 0.65rem !important;
-        color: #17324a !important;
-        font-size: 1.02rem !important;
+        color: var(--color-ink) !important;
+        font-size: var(--fs-base)!important;
         font-weight: 760 !important;
         letter-spacing: 0.01em !important;
     }
@@ -2116,8 +2274,8 @@ CSS_STYLES = """
     div[data-testid="stMarkdownContainer"] h5,
     div[data-testid="stMarkdownContainer"] h6 {
         margin: 1rem 0 0.55rem !important;
-        color: #34506b !important;
-        font-size: 0.92rem !important;
+        color: var(--color-ink-soft) !important;
+        font-size: var(--fs-sm)!important;
         font-weight: 700 !important;
         letter-spacing: 0.02em !important;
         text-transform: uppercase;
@@ -2140,7 +2298,7 @@ CSS_STYLES = """
     div[data-testid="stMarkdownContainer"] ol {
         margin-top: var(--qa-flow-space-xs) !important;
         margin-bottom: var(--qa-flow-space-sm) !important;
-        color: #34506b !important;
+        color: var(--color-ink-soft) !important;
         line-height: 1.72 !important;
     }
 
@@ -2151,7 +2309,7 @@ CSS_STYLES = """
 
     div[data-testid="stMarkdownContainer"] li {
         margin: 0.24rem 0 !important;
-        color: #34506b !important;
+        color: var(--color-ink-soft) !important;
         line-height: 1.68 !important;
     }
 
@@ -2181,44 +2339,44 @@ CSS_STYLES = """
         margin: 1rem 0 !important;
         padding: 0.9rem 1rem 0.9rem 1.1rem !important;
         background:
-            radial-gradient(circle at top right, rgba(250, 204, 21, 0.10), rgba(250, 204, 21, 0) 34%),
+            radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.10), rgba(var(--rgb-accent), 0) 34%),
             linear-gradient(145deg, rgba(247,249,253,0.96) 0%, rgba(238,243,250,0.96) 56%, rgba(247,239,223,0.96) 100%) !important;
         border: 1px solid rgba(213, 220, 232, 0.84) !important;
-        border-left: 4px solid #f59e0b !important;
-        border-radius: 16px !important;
-        color: #476179 !important;
+        border-left: 4px solid var(--color-warning-400) !important;
+        border-radius: var(--radius-lg) !important;
+        color: var(--color-ink-mute) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
-            0 10px 20px rgba(15, 23, 42, 0.08) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+            0 10px 20px rgba(var(--rgb-ink-shadow), 0.08) !important;
     }
 
     div[data-testid="stMarkdownContainer"] blockquote p,
     div[data-testid="stMarkdownContainer"] blockquote li,
     div[data-testid="stMarkdownContainer"] blockquote span {
-        color: #476179 !important;
+        color: var(--color-ink-mute) !important;
     }
 
     div[data-testid="stMarkdownContainer"] :not(pre) > code {
-        background: linear-gradient(145deg, rgba(7, 20, 39, 0.08) 0%, rgba(34, 77, 121, 0.10) 100%) !important;
-        color: #17324a !important;
-        border: 1px solid rgba(199, 164, 79, 0.18) !important;
-        border-radius: 10px !important;
+        background: linear-gradient(145deg, rgba(var(--rgb-ink-deep), 0.08) 0%, rgba(var(--rgb-brand-700), 0.10) 100%) !important;
+        color: var(--color-ink) !important;
+        border: 1px solid rgba(var(--rgb-accent), 0.18) !important;
+        border-radius: var(--radius-md) !important;
         padding: 0.16rem 0.42rem !important;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,0.76);
+        box-shadow: inset 0 1px 0 rgba(var(--rgb-white), 0.76);
     }
 
     div[data-testid="stMarkdownContainer"] pre,
     div[data-testid="stCode"] pre,
     div.stCode pre {
         background:
-            radial-gradient(circle at top right, rgba(250, 204, 21, 0.08), rgba(250, 204, 21, 0) 32%),
-            linear-gradient(160deg, rgba(7, 20, 39, 0.98) 0%, rgba(19, 41, 75, 0.98) 62%, rgba(9, 17, 31, 0.98) 100%) !important;
-        border: 1px solid rgba(250, 204, 21, 0.16) !important;
-        border-radius: 18px !important;
+            radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.08), rgba(var(--rgb-accent), 0) 32%),
+            linear-gradient(160deg, rgba(var(--rgb-ink-deep), 0.98) 0%, rgba(19, 41, 75, 0.98) 62%, rgba(9, 17, 31, 0.98) 100%) !important;
+        border: 1px solid rgba(var(--rgb-accent), 0.16) !important;
+        border-radius: var(--radius-lg) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.08),
-            0 16px 28px rgba(7, 20, 39, 0.18) !important;
-        color: #e8eef8 !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.08),
+            0 16px 28px rgba(var(--rgb-ink-deep), 0.18) !important;
+        color: var(--color-on-dark-soft) !important;
     }
 
     div[data-testid="stMarkdownContainer"] pre code,
@@ -2233,7 +2391,7 @@ CSS_STYLES = """
 
     div[data-testid="stCode"],
     div.stCode {
-        border-radius: 18px !important;
+        border-radius: var(--radius-lg) !important;
         background: transparent !important;
     }
 
@@ -2241,23 +2399,23 @@ CSS_STYLES = """
     div.stCode button[data-testid="stCodeCopyButton"] {
         background:
             linear-gradient(135deg, rgba(247,249,253,0.90) 0%, rgba(247,239,223,0.92) 100%) !important;
-        border: 1px solid rgba(199, 164, 79, 0.26) !important;
-        border-radius: 12px !important;
-        color: #17324a !important;
-        box-shadow: 0 8px 16px rgba(7, 20, 39, 0.12) !important;
+        border: 1px solid rgba(var(--rgb-accent), 0.26) !important;
+        border-radius: var(--radius-md) !important;
+        color: var(--color-ink) !important;
+        box-shadow: 0 8px 16px rgba(var(--rgb-ink-deep), 0.12) !important;
     }
 
     div[data-testid="stCode"] button[data-testid="stCodeCopyButton"]:hover,
     div.stCode button[data-testid="stCodeCopyButton"]:hover {
-        background: rgba(255, 246, 213, 0.92) !important;
+        background: rgba(var(--rgb-copper-100), 0.92) !important;
     }
 
     div[data-testid="stCode"] button[data-testid="stCodeCopyButton"] svg,
     div[data-testid="stCode"] button[data-testid="stCodeCopyButton"] path,
     div.stCode button[data-testid="stCodeCopyButton"] svg,
     div.stCode button[data-testid="stCodeCopyButton"] path {
-        fill: #17324a !important;
-        color: #17324a !important;
+        fill: var(--color-ink) !important;
+        color: var(--color-ink) !important;
     }
 
     div[data-testid="stMarkdownContainer"] pre::-webkit-scrollbar,
@@ -2270,16 +2428,16 @@ CSS_STYLES = """
     div[data-testid="stMarkdownContainer"] pre::-webkit-scrollbar-thumb,
     div[data-testid="stCode"] pre::-webkit-scrollbar-thumb,
     div.stCode pre::-webkit-scrollbar-thumb {
-        background: linear-gradient(180deg, rgba(250, 204, 21, 0.52) 0%, rgba(34, 77, 121, 0.56) 100%);
-        border-radius: 999px;
-        border: 2px solid rgba(7, 20, 39, 0.78);
+        background: linear-gradient(180deg, rgba(var(--rgb-accent), 0.52) 0%, rgba(var(--rgb-brand-700), 0.56) 100%);
+        border-radius: var(--radius-pill);
+        border: 2px solid rgba(var(--rgb-ink-deep), 0.78);
     }
 
     div[data-testid="stMarkdownContainer"] pre::-webkit-scrollbar-track,
     div[data-testid="stCode"] pre::-webkit-scrollbar-track,
     div.stCode pre::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.08);
-        border-radius: 999px;
+        background: rgba(var(--rgb-white), 0.08);
+        border-radius: var(--radius-pill);
     }
 
     div[data-testid="stMarkdownContainer"] table {
@@ -2289,23 +2447,23 @@ CSS_STYLES = """
         margin: 1rem 0 1.1rem !important;
         background:
             var(--qa-surface-radial),
-            rgba(255,255,255,0.82) !important;
+            rgba(var(--rgb-white), 0.82) !important;
         border: 1px solid var(--qa-surface-border) !important;
-        border-radius: 18px !important;
+        border-radius: var(--radius-lg) !important;
         overflow: hidden !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
-            0 12px 24px rgba(15, 23, 42, 0.08) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+            0 12px 24px rgba(var(--rgb-ink-shadow), 0.08) !important;
     }
 
     div[data-testid="stMarkdownContainer"] table thead tr {
-        background: linear-gradient(135deg, rgba(7, 20, 39, 0.96) 0%, rgba(19, 41, 75, 0.94) 62%, rgba(34, 77, 121, 0.92) 100%) !important;
+        background: linear-gradient(135deg, rgba(var(--rgb-ink-deep), 0.96) 0%, rgba(19, 41, 75, 0.94) 62%, rgba(var(--rgb-brand-700), 0.92) 100%) !important;
     }
 
     div[data-testid="stMarkdownContainer"] table thead th {
-        color: #f8fafc !important;
+        color: var(--color-on-dark) !important;
         font-weight: 800 !important;
-        border-bottom: 1px solid rgba(250, 204, 21, 0.16) !important;
+        border-bottom: 1px solid rgba(var(--rgb-accent), 0.16) !important;
     }
 
     div[data-testid="stMarkdownContainer"] table th,
@@ -2315,7 +2473,7 @@ CSS_STYLES = """
     }
 
     div[data-testid="stMarkdownContainer"] table tbody tr:nth-child(odd) {
-        background: rgba(255,255,255,0.76) !important;
+        background: rgba(var(--rgb-white), 0.76) !important;
     }
 
     div[data-testid="stMarkdownContainer"] table tbody tr:nth-child(even) {
@@ -2323,11 +2481,11 @@ CSS_STYLES = """
     }
 
     div[data-testid="stMarkdownContainer"] table tbody tr:hover {
-        background: rgba(255, 246, 213, 0.94) !important;
+        background: rgba(var(--rgb-copper-100), 0.94) !important;
     }
 
     div[data-testid="stMarkdownContainer"] table tbody td {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         border-top: 1px solid rgba(213, 220, 232, 0.76) !important;
     }
 
@@ -2340,13 +2498,13 @@ CSS_STYLES = """
         background:
             linear-gradient(
                 90deg,
-                rgba(34, 77, 121, 0.04) 0%,
-                rgba(199, 164, 79, 0.78) 18%,
-                rgba(34, 77, 121, 0.78) 50%,
-                rgba(199, 164, 79, 0.78) 82%,
-                rgba(34, 77, 121, 0.04) 100%
+                rgba(var(--rgb-brand-700), 0.04) 0%,
+                rgba(var(--rgb-accent), 0.78) 18%,
+                rgba(var(--rgb-brand-700), 0.78) 50%,
+                rgba(var(--rgb-accent), 0.78) 82%,
+                rgba(var(--rgb-brand-700), 0.04) 100%
             ) !important;
-        box-shadow: 0 0 12px rgba(199, 164, 79, 0.10);
+        box-shadow: 0 0 12px rgba(var(--rgb-accent), 0.10);
     }
 
     div[data-testid="stCaptionContainer"],
@@ -2358,25 +2516,25 @@ CSS_STYLES = """
     div[data-testid="stImageCaption"],
     div[data-testid="stImageCaption"] p,
     div[data-testid="stImageCaption"] span {
-        color: #476179 !important;
-        font-size: 0.84rem !important;
+        color: var(--color-ink-mute) !important;
+        font-size: var(--fs-sm)!important;
         line-height: 1.62 !important;
         letter-spacing: 0.01em !important;
     }
 
     /* 侧边栏样式 */
     .css-1d391kg {
-        background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+        background: linear-gradient(180deg, var(--color-surface-2) 0%, var(--color-surface-2) 100%);
     }
 
     /* 指标卡片 */
     .metric-card {
         background: var(--qa-surface-panel-soft);
-        border-radius: 12px;
+        border-radius: var(--radius-md);
         padding: 1.5rem;
-        box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+        box-shadow: 0 8px 18px rgba(var(--rgb-ink-shadow), 0.08);
         text-align: center;
-        border-left: 4px solid #f59e0b;
+        border-left: 4px solid var(--color-warning-400);
     }
 
     div[data-testid="stMetric"] {
@@ -2384,42 +2542,42 @@ CSS_STYLES = """
             var(--qa-surface-radial),
             var(--qa-surface-panel-soft);
         border: 1px solid var(--qa-surface-border);
-        border-left: 4px solid #f59e0b;
-        border-radius: 16px;
+        border-left: 4px solid var(--color-warning-400);
+        border-radius: var(--radius-lg);
         padding: 0.9rem 1rem;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.84),
-            0 10px 20px rgba(15, 23, 42, 0.08);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.84),
+            0 10px 20px rgba(var(--rgb-ink-shadow), 0.08);
     }
 
     div[data-testid="stMetric"]:hover {
         transform: translateY(-2px);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
-            0 14px 24px rgba(15, 23, 42, 0.12);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+            0 14px 24px rgba(var(--rgb-ink-shadow), 0.12);
         transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
         border-color: var(--qa-surface-border-strong);
     }
 
     div[data-testid="stMetricLabel"] p {
-        color: #476179 !important;
-        font-size: 0.88rem !important;
+        color: var(--color-ink-mute) !important;
+        font-size: var(--fs-sm)!important;
         font-weight: 700 !important;
         letter-spacing: 0.01em;
     }
 
     div[data-testid="stMetricValue"] {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
     }
 
     div[data-testid="stMetricValue"] > div,
     div[data-testid="stMetricValue"] p {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         font-weight: 800 !important;
     }
 
     div[data-testid="stMetricDelta"] {
-        color: #b45309 !important;
+        color: var(--color-warning-600) !important;
         font-weight: 700 !important;
     }
 
@@ -2431,58 +2589,58 @@ CSS_STYLES = """
         background:
             linear-gradient(145deg, rgba(255, 247, 230, 0.98) 0%, rgba(250, 238, 206, 0.98) 54%, rgba(247, 240, 226, 0.98) 100%) !important;
         border: 1px solid rgba(251, 146, 60, 0.24) !important;
-        border-left: 4px solid #f59e0b !important;
-        border-radius: 16px !important;
+        border-left: 4px solid var(--color-warning-400) !important;
+        border-radius: var(--radius-lg) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.86),
-            0 12px 24px rgba(124, 45, 18, 0.12) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.86),
+            0 12px 24px rgba(var(--rgb-copper-800), 0.12) !important;
     }
 
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentSuccess"]) div[data-testid="stMarkdownContainer"],
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentSuccess"]) div[data-testid="stMarkdownContainer"] p,
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentSuccess"]) div[data-testid="stMarkdownContainer"] li,
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentSuccess"]) div[data-testid="stMarkdownContainer"] span {
-        color: #9a3412 !important;
+        color: var(--color-copper-800) !important;
     }
 
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentSuccess"]) [data-testid="stAlertDynamicIcon"] svg,
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentSuccess"]) [data-testid="stAlertDynamicIcon"] path {
-        fill: #b45309 !important;
-        color: #b45309 !important;
+        fill: var(--color-warning-600) !important;
+        color: var(--color-warning-600) !important;
     }
 
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentInfo"]) div[data-testid="stAlertContainer"] {
         background:
             linear-gradient(145deg, rgba(238, 244, 255, 0.98) 0%, rgba(230, 237, 247, 0.98) 58%, rgba(243, 246, 251, 0.98) 100%) !important;
-        border: 1px solid rgba(34, 77, 121, 0.20) !important;
-        border-left: 4px solid #224d79 !important;
-        border-radius: 16px !important;
+        border: 1px solid rgba(var(--rgb-brand-700), 0.20) !important;
+        border-left: 4px solid var(--color-brand-700) !important;
+        border-radius: var(--radius-lg) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
-            0 12px 24px rgba(7, 20, 39, 0.10) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+            0 12px 24px rgba(var(--rgb-ink-deep), 0.10) !important;
     }
 
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentInfo"]) div[data-testid="stMarkdownContainer"],
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentInfo"]) div[data-testid="stMarkdownContainer"] p,
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentInfo"]) div[data-testid="stMarkdownContainer"] li,
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentInfo"]) div[data-testid="stMarkdownContainer"] span {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
     }
 
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentInfo"]) [data-testid="stAlertDynamicIcon"] svg,
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentInfo"]) [data-testid="stAlertDynamicIcon"] path {
-        fill: #224d79 !important;
-        color: #224d79 !important;
+        fill: var(--color-brand-700) !important;
+        color: var(--color-brand-700) !important;
     }
 
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentWarning"]) div[data-testid="stAlertContainer"] {
         background:
             linear-gradient(145deg, rgba(255, 248, 229, 0.98) 0%, rgba(251, 239, 200, 0.98) 56%, rgba(248, 242, 223, 0.98) 100%) !important;
         border: 1px solid rgba(217, 119, 6, 0.22) !important;
-        border-left: 4px solid #d97706 !important;
-        border-radius: 16px !important;
+        border-left: 4px solid var(--color-warning-500) !important;
+        border-radius: var(--radius-lg) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
             0 12px 24px rgba(146, 64, 14, 0.10) !important;
     }
 
@@ -2490,23 +2648,23 @@ CSS_STYLES = """
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentWarning"]) div[data-testid="stMarkdownContainer"] p,
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentWarning"]) div[data-testid="stMarkdownContainer"] li,
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentWarning"]) div[data-testid="stMarkdownContainer"] span {
-        color: #92400e !important;
+        color: var(--color-warning-700) !important;
     }
 
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentWarning"]) [data-testid="stAlertDynamicIcon"] svg,
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentWarning"]) [data-testid="stAlertDynamicIcon"] path {
-        fill: #b45309 !important;
-        color: #b45309 !important;
+        fill: var(--color-warning-600) !important;
+        color: var(--color-warning-600) !important;
     }
 
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentError"]) div[data-testid="stAlertContainer"] {
         background:
             linear-gradient(145deg, rgba(255, 241, 238, 0.98) 0%, rgba(253, 230, 223, 0.98) 56%, rgba(248, 236, 232, 0.98) 100%) !important;
         border: 1px solid rgba(220, 38, 38, 0.18) !important;
-        border-left: 4px solid #dc2626 !important;
-        border-radius: 16px !important;
+        border-left: 4px solid var(--color-error-600) !important;
+        border-radius: var(--radius-lg) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
             0 12px 24px rgba(153, 27, 27, 0.10) !important;
     }
 
@@ -2514,13 +2672,13 @@ CSS_STYLES = """
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentError"]) div[data-testid="stMarkdownContainer"] p,
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentError"]) div[data-testid="stMarkdownContainer"] li,
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentError"]) div[data-testid="stMarkdownContainer"] span {
-        color: #991b1b !important;
+        color: var(--color-error-800) !important;
     }
 
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentError"]) [data-testid="stAlertDynamicIcon"] svg,
     div[data-testid="stAlert"]:has(div[data-testid="stAlertContentError"]) [data-testid="stAlertDynamicIcon"] path {
-        fill: #b91c1c !important;
-        color: #b91c1c !important;
+        fill: var(--color-error-700) !important;
+        color: var(--color-error-700) !important;
     }
 
     div[data-testid="stPopoverBody"],
@@ -2529,11 +2687,11 @@ CSS_STYLES = """
             var(--qa-surface-radial),
             var(--qa-surface-panel-soft) !important;
         border: 1px solid var(--qa-surface-border) !important;
-        border-radius: 24px !important;
+        border-radius: var(--radius-lg) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.88),
-            0 20px 40px rgba(15, 23, 42, 0.14) !important;
-        color: #17324a !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.88),
+            0 20px 40px rgba(var(--rgb-ink-shadow), 0.14) !important;
+        color: var(--color-ink) !important;
     }
 
     div[data-testid="stPopoverBody"] *,
@@ -2556,8 +2714,8 @@ CSS_STYLES = """
     div[data-baseweb="popover"] li[role="option"],
     div[data-baseweb="popover"] div[role="option"],
     div[data-baseweb="popover"] div[role="menuitem"] {
-        color: #17324a !important;
-        border-radius: 14px !important;
+        color: var(--color-ink) !important;
+        border-radius: var(--radius-lg) !important;
         border: 1px solid transparent !important;
         transition: background 0.22s ease, border-color 0.22s ease, transform 0.22s ease;
     }
@@ -2565,35 +2723,35 @@ CSS_STYLES = """
     div[data-baseweb="popover"] li[role="option"]:hover,
     div[data-baseweb="popover"] div[role="option"]:hover,
     div[data-baseweb="popover"] div[role="menuitem"]:hover {
-        background: rgba(255, 246, 213, 0.86) !important;
-        border-color: rgba(199, 164, 79, 0.22) !important;
+        background: rgba(var(--rgb-copper-100), 0.86) !important;
+        border-color: rgba(var(--rgb-accent), 0.22) !important;
     }
 
     div[data-baseweb="popover"] li[role="option"][aria-selected="true"],
     div[data-baseweb="popover"] div[role="option"][aria-selected="true"],
     div[data-baseweb="popover"] div[role="menuitem"][aria-selected="true"] {
-        background: linear-gradient(135deg, rgba(7, 20, 39, 0.96) 0%, rgba(19, 41, 75, 0.94) 62%, rgba(34, 77, 121, 0.92) 100%) !important;
-        color: #f8fafc !important;
-        border-color: rgba(250, 204, 21, 0.18) !important;
-        box-shadow: 0 10px 18px rgba(7, 20, 39, 0.12) !important;
+        background: linear-gradient(135deg, rgba(var(--rgb-ink-deep), 0.96) 0%, rgba(19, 41, 75, 0.94) 62%, rgba(var(--rgb-brand-700), 0.92) 100%) !important;
+        color: var(--color-on-dark) !important;
+        border-color: rgba(var(--rgb-accent), 0.18) !important;
+        box-shadow: 0 10px 18px rgba(var(--rgb-ink-deep), 0.12) !important;
     }
 
     div[data-baseweb="popover"] li[role="option"][aria-selected="true"] *,
     div[data-baseweb="popover"] div[role="option"][aria-selected="true"] *,
     div[data-baseweb="popover"] div[role="menuitem"][aria-selected="true"] * {
-        color: #f8fafc !important;
+        color: var(--color-on-dark) !important;
     }
 
     div[data-baseweb="popover"] div[role="tooltip"] {
         max-width: 320px !important;
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         line-height: 1.65 !important;
     }
 
     div[data-baseweb="popover"] div[role="tooltip"] p,
     div[data-baseweb="popover"] div[role="tooltip"] span,
     div[data-baseweb="popover"] div[role="tooltip"] li {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
     }
 
     div[data-baseweb="popover"]::-webkit-scrollbar,
@@ -2606,8 +2764,8 @@ CSS_STYLES = """
     div[data-baseweb="popover"]::-webkit-scrollbar-thumb,
     div[data-baseweb="popover"] [role="listbox"]::-webkit-scrollbar-thumb,
     div[data-baseweb="popover"] [role="menu"]::-webkit-scrollbar-thumb {
-        background: linear-gradient(180deg, rgba(34, 77, 121, 0.58) 0%, rgba(180, 83, 9, 0.56) 100%);
-        border-radius: 999px;
+        background: linear-gradient(180deg, rgba(var(--rgb-brand-700), 0.58) 0%, rgba(180, 83, 9, 0.56) 100%);
+        border-radius: var(--radius-pill);
         border: 2px solid rgba(247, 249, 253, 0.78);
     }
 
@@ -2615,24 +2773,24 @@ CSS_STYLES = """
     div[data-baseweb="popover"] [role="listbox"]::-webkit-scrollbar-track,
     div[data-baseweb="popover"] [role="menu"]::-webkit-scrollbar-track {
         background: rgba(238, 243, 250, 0.72);
-        border-radius: 999px;
+        border-radius: var(--radius-pill);
     }
 
     div[data-testid="stDialog"] {
-        background: rgba(7, 20, 39, 0.38) !important;
+        background: rgba(var(--rgb-ink-deep), 0.38) !important;
         backdrop-filter: blur(10px);
     }
 
     div[data-testid="stDialog"] [role="dialog"] {
         background:
-            radial-gradient(circle at top right, rgba(250, 204, 21, 0.12), rgba(250, 204, 21, 0) 34%),
+            radial-gradient(circle at top right, rgba(var(--rgb-accent), 0.12), rgba(var(--rgb-accent), 0) 34%),
             linear-gradient(145deg, rgba(247,249,253,0.99) 0%, rgba(238,243,250,0.99) 56%, rgba(247,239,223,0.99) 100%) !important;
-        border: 1px solid rgba(199, 164, 79, 0.38) !important;
-        border-radius: 28px !important;
+        border: 1px solid rgba(var(--rgb-accent), 0.38) !important;
+        border-radius: var(--radius-lg) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.92),
-            0 28px 60px rgba(7, 20, 39, 0.22) !important;
-        color: #17324a !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.92),
+            0 28px 60px rgba(var(--rgb-ink-deep), 0.22) !important;
+        color: var(--color-ink) !important;
     }
 
     div[data-testid="stDialog"] [role="dialog"] * {
@@ -2646,25 +2804,25 @@ CSS_STYLES = """
     div[data-testid="stDialog"] [role="dialog"] label,
     div[data-testid="stDialog"] [role="dialog"] span,
     div[data-testid="stDialog"] [role="dialog"] li {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
     }
 
     div[data-testid="stDialog"] button[aria-label="Close"],
     div[data-testid="stDialog"] button[aria-label="关闭"] {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
     }
 
     div[data-testid="stDialog"] button[aria-label="Close"]:hover,
     div[data-testid="stDialog"] button[aria-label="关闭"]:hover {
-        background: rgba(255, 246, 213, 0.82) !important;
+        background: rgba(var(--rgb-copper-100), 0.82) !important;
     }
 
     div[data-testid="stDialog"] button[aria-label="Close"] svg,
     div[data-testid="stDialog"] button[aria-label="Close"] path,
     div[data-testid="stDialog"] button[aria-label="关闭"] svg,
     div[data-testid="stDialog"] button[aria-label="关闭"] path {
-        fill: #17324a !important;
-        color: #17324a !important;
+        fill: var(--color-ink) !important;
+        color: var(--color-ink) !important;
     }
 
     /* 响应式调整 */
@@ -2680,7 +2838,7 @@ CSS_STYLES = """
         .qa-app-hero {
             padding: 2rem 1.2rem 2.1rem;
             margin: -1rem -1rem 1.4rem -1rem;
-            border-radius: 0 0 22px 22px;
+            border-radius: 0 0 var(--radius-lg) var(--radius-lg);
         }
 
         .qa-app-hero__grid {
@@ -2697,7 +2855,7 @@ CSS_STYLES = """
         }
 
         .qa-app-hero__node {
-            font-size: 0.74rem;
+            font-size: var(--fs-xs);
             padding: 0.42rem 0.7rem;
         }
 
@@ -2722,10 +2880,10 @@ CSS_STYLES = """
     /* 卡片按钮样式 */
     .card-button {
         background: linear-gradient(135deg, var(--qa-btn-primary-start) 0%, var(--qa-btn-primary-mid) 62%, var(--qa-btn-primary-end) 100%) !important;
-        color: #ffffff !important;
+        color: var(--color-white) !important;
         border: 1px solid var(--qa-btn-primary-border) !important;
         padding: 1.5rem !important;
-        border-radius: 16px !important;
+        border-radius: var(--radius-lg) !important;
         font-weight: 700 !important;
         transition: all 0.3s ease !important;
         width: 100% !important;
@@ -2737,32 +2895,32 @@ CSS_STYLES = """
         justify-content: center !important;
         text-align: center !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.12),
-            0 12px 24px rgba(7, 20, 39, 0.24) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.12),
+            0 12px 24px rgba(var(--rgb-ink-deep), 0.24) !important;
     }
 
     .card-button:hover {
         transform: translateY(-4px) !important;
-        box-shadow: 0 18px 30px rgba(7, 20, 39, 0.28) !important;
-        border-color: rgba(250, 204, 21, 0.30) !important;
+        box-shadow: 0 18px 30px rgba(var(--rgb-ink-deep), 0.28) !important;
+        border-color: rgba(var(--rgb-accent), 0.30) !important;
         background: linear-gradient(135deg, var(--qa-btn-primary-start) 0%, var(--qa-btn-primary-mid) 62%, var(--qa-btn-primary-end) 100%) !important;
-        color: #ffffff !important;
+        color: var(--color-white) !important;
     }
 
     /* 选中状态的卡片按钮 */
     .selected-card-button {
         background: var(--qa-btn-primary-light) !important;
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         border: 1px solid var(--qa-btn-primary-light-border) !important;
         transform: scale(1.02) !important;
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.82),
-            0 16px 28px rgba(250, 204, 21, 0.18) !important;
+            inset 0 1px 0 rgba(var(--rgb-white), 0.82),
+            0 16px 28px rgba(var(--rgb-accent), 0.18) !important;
     }
 
     .selected-card-button,
     .selected-card-button * {
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         fill: currentColor !important;
         stroke: currentColor !important;
         -webkit-text-fill-color: currentColor !important;
@@ -2771,18 +2929,18 @@ CSS_STYLES = """
 
     .selected-card-button:hover {
         background: var(--qa-btn-primary-light) !important;
-        color: #17324a !important;
+        color: var(--color-ink) !important;
         transform: translateY(-4px) scale(1.02) !important;
-        box-shadow: 0 20px 34px rgba(250, 204, 21, 0.20) !important;
+        box-shadow: 0 20px 34px rgba(var(--rgb-accent), 0.20) !important;
     }
 
     .tool-picker-card {
         background: linear-gradient(135deg, var(--qa-btn-primary-start) 0%, var(--qa-btn-primary-mid) 62%, var(--qa-btn-primary-end) 100%);
-        border-radius: 16px;
+        border-radius: var(--radius-lg);
         border: 1px solid var(--qa-btn-primary-border);
         box-shadow:
-            0 14px 30px rgba(7, 20, 39, 0.24),
-            inset 0 1px 0 rgba(255,255,255,0.12);
+            0 14px 30px rgba(var(--rgb-ink-deep), 0.24),
+            inset 0 1px 0 rgba(var(--rgb-white), 0.12);
         padding: 1.25rem;
         min-height: 188px;
         margin-bottom: 0;
@@ -2794,8 +2952,8 @@ CSS_STYLES = """
         background: var(--qa-btn-primary-light);
         border-color: var(--qa-btn-primary-light-border);
         box-shadow:
-            inset 1px 1px 0 rgba(255,255,255,0.82),
-            0 16px 28px rgba(250, 204, 21, 0.18);
+            inset 1px 1px 0 rgba(var(--rgb-white), 0.82),
+            0 16px 28px rgba(var(--rgb-accent), 0.18);
         transform: translateY(-1px);
     }
 
@@ -2821,17 +2979,17 @@ CSS_STYLES = """
     .tool-picker-linklike:focus .tool-picker-card {
         transform: translateY(-4px);
         box-shadow:
-            0 18px 32px rgba(7, 20, 39, 0.28),
-            inset 0 1px 0 rgba(255,255,255,0.14);
+            0 18px 32px rgba(var(--rgb-ink-deep), 0.28),
+            inset 0 1px 0 rgba(var(--rgb-white), 0.14);
     }
 
     .tool-picker-linklike:focus-visible .tool-picker-card {
         transform: translateY(-4px);
-        border-color: rgba(250, 204, 21, 0.42);
+        border-color: rgba(var(--rgb-accent), 0.42);
         box-shadow:
-            0 0 0 3px rgba(250, 204, 21, 0.16),
-            0 18px 32px rgba(7, 20, 39, 0.28),
-            inset 0 1px 0 rgba(255,255,255,0.14);
+            0 0 0 3px rgba(var(--rgb-accent), 0.16),
+            0 18px 32px rgba(var(--rgb-ink-deep), 0.28),
+            inset 0 1px 0 rgba(var(--rgb-white), 0.14);
     }
 
     .tool-picker-linklike:hover .tool-picker-card.selected,
@@ -2839,45 +2997,45 @@ CSS_STYLES = """
         background: var(--qa-btn-primary-light);
         border-color: var(--qa-btn-primary-light-border);
         box-shadow:
-            inset 1px 1px 0 rgba(255,255,255,0.82),
-            0 20px 34px rgba(250, 204, 21, 0.20);
+            inset 1px 1px 0 rgba(var(--rgb-white), 0.82),
+            0 20px 34px rgba(var(--rgb-accent), 0.20);
     }
 
     .tool-picker-linklike:focus-visible .tool-picker-card.selected {
         background: var(--qa-btn-primary-light);
-        border-color: rgba(250, 204, 21, 0.46);
+        border-color: rgba(var(--rgb-accent), 0.46);
         box-shadow:
-            0 0 0 3px rgba(250, 204, 21, 0.16),
-            inset 1px 1px 0 rgba(255,255,255,0.82),
-            0 20px 34px rgba(250, 204, 21, 0.20);
+            0 0 0 3px rgba(var(--rgb-accent), 0.16),
+            inset 1px 1px 0 rgba(var(--rgb-white), 0.82),
+            0 20px 34px rgba(var(--rgb-accent), 0.20);
     }
 
     .tool-picker-linklike:active .tool-picker-card {
         transform: translateY(-1px) scale(0.992);
         box-shadow:
-            0 10px 20px rgba(7, 20, 39, 0.20),
-            inset 0 1px 0 rgba(255,255,255,0.12);
+            0 10px 20px rgba(var(--rgb-ink-deep), 0.20),
+            inset 0 1px 0 rgba(var(--rgb-white), 0.12);
     }
 
     .tool-picker-linklike:active .tool-picker-card.selected {
         background: var(--qa-btn-primary-light);
         border-color: var(--qa-btn-primary-light-border);
         box-shadow:
-            inset 1px 1px 0 rgba(255,255,255,0.82),
-            0 12px 22px rgba(250, 204, 21, 0.16);
+            inset 1px 1px 0 rgba(var(--rgb-white), 0.82),
+            0 12px 22px rgba(var(--rgb-accent), 0.16);
     }
 
     .tool-picker-linklike:hover + .tool-picker-status,
     .tool-picker-linklike:focus-visible + .tool-picker-status {
-        color: #17324a;
+        color: var(--color-ink);
     }
 
     .tool-picker-linklike:hover .tool-picker-icon-badge,
     .tool-picker-linklike:focus .tool-picker-icon-badge {
         transform: translateY(-1px) scale(1.03);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.26),
-            0 16px 26px rgba(7, 20, 39, 0.2);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.26),
+            0 16px 26px rgba(var(--rgb-ink-deep), 0.2);
     }
 
     div[data-testid="stElementContainer"][class*="st-key-tool_picker_card_trigger_"] {
@@ -2904,28 +3062,10 @@ CSS_STYLES = """
         box-shadow: none !important;
     }
 
+    /* hero 触发按钮仅供 JS 桥接点击，display:none 整体移出布局，
+       否则父级 flex gap 会留下成片空隙（#577）。 */
     div[data-testid="stElementContainer"][class*="st-key-hero_tool_trigger_"] {
-        margin: 0 !important;
-        height: 0 !important;
-        min-height: 0 !important;
-        overflow: hidden !important;
-    }
-
-    div[data-testid="stElementContainer"][class*="st-key-hero_tool_trigger_"] .stButton {
-        height: 0 !important;
-        min-height: 0 !important;
-        opacity: 0 !important;
-        pointer-events: none !important;
-    }
-
-    div[data-testid="stElementContainer"][class*="st-key-hero_tool_trigger_"] .stButton button {
-        height: 0 !important;
-        min-height: 0 !important;
-        padding: 0 !important;
-        border: 0 !important;
-        margin: 0 !important;
-        opacity: 0 !important;
-        box-shadow: none !important;
+        display: none !important;
     }
 
     .tool-picker-icon {
@@ -2943,7 +3083,7 @@ CSS_STYLES = """
         justify-content: center;
         width: var(--tool-icon-size, 54px);
         height: var(--tool-icon-size, 54px);
-        border-radius: 16px;
+        border-radius: var(--radius-lg);
         flex: 0 0 auto;
         overflow: hidden;
         transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
@@ -2955,41 +3095,41 @@ CSS_STYLES = """
         position: absolute;
         inset: 0;
         background:
-            linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,255,255,0)),
-            radial-gradient(circle at 76% 78%, rgba(255,255,255,0.10), transparent 60%);
+            linear-gradient(135deg, rgba(var(--rgb-white), 0.18), rgba(var(--rgb-white), 0)),
+            radial-gradient(circle at 76% 78%, rgba(var(--rgb-white), 0.10), transparent 60%);
         pointer-events: none;
     }
 
     .tool-picker-icon-badge {
-        color: var(--tool-icon-accent, #60a5fa);
+        color: var(--tool-icon-accent, var(--color-brand-500));
         background:
-            radial-gradient(circle at 28% 24%, rgba(255,255,255,0.28), rgba(255,255,255,0)),
-            linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04));
-        border: 1px solid rgba(255,255,255,0.14);
+            radial-gradient(circle at 28% 24%, rgba(var(--rgb-white), 0.28), rgba(var(--rgb-white), 0)),
+            linear-gradient(180deg, rgba(var(--rgb-white), 0.12), rgba(var(--rgb-white), 0.04));
+        border: 1px solid rgba(var(--rgb-white), 0.14);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.22),
-            0 12px 22px rgba(7, 20, 39, 0.18);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.22),
+            0 12px 22px rgba(var(--rgb-ink-deep), 0.18);
     }
 
     .tool-picker-card.selected .tool-picker-icon-badge {
         background:
-            radial-gradient(circle at 28% 24%, rgba(255,255,255,0.72), rgba(255,255,255,0)),
-            linear-gradient(180deg, rgba(255,255,255,0.92), rgba(255,255,255,0.72));
-        border-color: rgba(23, 50, 74, 0.08);
+            radial-gradient(circle at 28% 24%, rgba(var(--rgb-white), 0.72), rgba(var(--rgb-white), 0)),
+            linear-gradient(180deg, rgba(var(--rgb-white), 0.92), rgba(var(--rgb-white), 0.72));
+        border-color: rgba(var(--rgb-ink), 0.08);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.96),
-            0 10px 18px rgba(15, 23, 42, 0.08);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.96),
+            0 10px 18px rgba(var(--rgb-ink-shadow), 0.08);
     }
 
     .tool-picker-banner-icon {
-        color: #ffffff;
+        color: var(--color-white);
         background:
-            radial-gradient(circle at 28% 24%, rgba(255,255,255,0.24), rgba(255,255,255,0)),
-            linear-gradient(180deg, rgba(255,255,255,0.14), rgba(255,255,255,0.07));
-        border: 1px solid rgba(255,255,255,0.2);
+            radial-gradient(circle at 28% 24%, rgba(var(--rgb-white), 0.24), rgba(var(--rgb-white), 0)),
+            linear-gradient(180deg, rgba(var(--rgb-white), 0.14), rgba(var(--rgb-white), 0.07));
+        border: 1px solid rgba(var(--rgb-white), 0.2);
         box-shadow:
-            inset 0 1px 0 rgba(255,255,255,0.18),
-            0 10px 20px rgba(7, 20, 39, 0.18);
+            inset 0 1px 0 rgba(var(--rgb-white), 0.18),
+            0 10px 20px rgba(var(--rgb-ink-deep), 0.18);
     }
 
     .tool-picker-icon-badge svg,
@@ -3002,37 +3142,37 @@ CSS_STYLES = """
     }
 
     .tool-picker-title {
-        font-size: 1.12rem;
+        font-size: var(--fs-lg);
         font-weight: 700;
-        color: #ffffff;
+        color: var(--color-white);
         text-shadow:
-            0 1px 0 rgba(7, 20, 39, 0.42),
-            0 0 10px rgba(255, 255, 255, 0.04);
+            0 1px 0 rgba(var(--rgb-ink-deep), 0.42),
+            0 0 10px rgba(var(--rgb-white), 0.04);
         margin-bottom: 0.5rem;
     }
 
     .tool-picker-desc {
-        color: rgba(255, 255, 255, 0.96);
-        font-size: 0.93rem;
+        color: rgba(var(--rgb-white), 0.96);
+        font-size: var(--fs-base);
         line-height: 1.55;
         min-height: 3.2rem;
         font-weight: 600;
-        text-shadow: 0 1px 0 rgba(7, 20, 39, 0.32);
+        text-shadow: 0 1px 0 rgba(var(--rgb-ink-deep), 0.32);
     }
 
     .tool-picker-card.selected .tool-picker-title {
-        color: #17324a;
+        color: var(--color-ink);
         text-shadow: none;
     }
 
     .tool-picker-card.selected .tool-picker-desc {
-        color: #436176;
+        color: var(--color-ink-soft);
         text-shadow: none;
     }
 
     .tool-picker-status {
-        color: #64748b;
-        font-size: 0.85rem;
+        color: var(--color-ink-mute);
+        font-size: var(--fs-sm);
         margin-top: 0.45rem;
         margin-bottom: 0.75rem;
         text-align: center;
@@ -3040,8 +3180,107 @@ CSS_STYLES = """
     }
 
     .tool-picker-status.selected {
-        color: #17324a;
+        color: var(--color-ink);
     }
+
+
+    /* ===== 动效可关闭（WCAG 2.3.3，issue #577） ===== */
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+
+        .qa-app-hero__scan,
+        .qa-app-hero__ring,
+        .qa-app-hero__glow {
+            animation: none !important;
+        }
+
+        .tool-picker-linklike:hover .tool-picker-card,
+        .tool-picker-linklike:focus .tool-picker-card {
+            transform: none !important;
+        }
+    }
+
+    /* ===== 紧凑标题条（hero 默认折叠态，issue #577） ===== */
+    /* 选择器提升到两级类，压过 Streamlit 对 h1/p 的元素级着色 */
+    .qa-app-headline-compact {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--sp-3) var(--sp-4);
+        min-height: 72px;
+        padding: var(--sp-3) var(--sp-6);
+        margin-bottom: var(--sp-4);
+        background: linear-gradient(135deg, var(--color-brand-900) 0%, var(--color-brand-800) 62%, var(--color-brand-750) 100%);
+        border: 1px solid rgba(var(--rgb-accent), 0.22);
+        border-radius: var(--radius-lg);
+        box-shadow: var(--shadow-md);
+    }
+
+    .qa-app-headline-compact .qa-app-headline-compact__kicker {
+        font-family: var(--font-mono);
+        font-size: var(--fs-xs);
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: var(--color-copper-300);
+        padding: 2px 10px;
+        border: 1px solid rgba(var(--rgb-accent), 0.35);
+        border-radius: var(--radius-pill);
+    }
+
+    .qa-app-headline-compact .qa-app-headline-compact__title {
+        font-family: var(--font-display);
+        font-size: var(--fs-xl);
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--color-on-dark);
+        margin: 0;
+    }
+
+    .qa-app-headline-compact .qa-app-headline-compact__desc {
+        flex: 1 1 260px;
+        min-width: 0;
+        font-family: var(--font-body);
+        font-size: var(--fs-sm);
+        line-height: 1.65;
+        color: var(--color-on-dark-soft);
+        margin: 0;
+    }
+
+    /* ===== 工具分组导航（issue #578） ===== */
+    .tool-group-header {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-2);
+        margin: var(--sp-6) 0 var(--sp-3);
+        font-family: var(--font-display);
+        font-size: var(--fs-lg);
+        font-weight: 700;
+        color: var(--color-ink);
+    }
+
+    .tool-group-header__dot {
+        width: 12px;
+        height: 12px;
+        border-radius: var(--radius-sm);
+        background: var(--tool-group-color, var(--color-brand-500));
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--tool-group-color, var(--color-brand-500)) 22%, transparent);
+    }
+
+    .tool-group-header__desc {
+        font-family: var(--font-body);
+        font-size: var(--fs-xs);
+        font-weight: 400;
+        color: var(--color-ink-mute);
+        margin-left: auto;
+    }
+
 </style>
 """
 # 顶部标题区域
@@ -3300,6 +3539,7 @@ COMPLEX_EXAMPLE = """需求描述：测试电商平台的完整订单流程
 # 导出所有常量
 __all__ = ['PROVINCES', 'COUNTRIES', 'CATEGORIES', 'PROVINCE_MAP', 'TO_SECONDS', 'RANDOM_STRING_TYPES',
            'PASSWORD_OPTIONS',
-           'DOMAINS_PRESET', 'PHONE_TYPES', 'GENDERS', 'TOOL_CATEGORIES', 'CSS_STYLES', 'HEADLINE_STYLES',
+           'DOMAINS_PRESET', 'PHONE_TYPES', 'GENDERS', 'TOOL_CATEGORIES', 'TOOL_GROUP_ORDER', 'TOOL_GROUP_META',
+           'CSS_STYLES', 'HEADLINE_STYLES',
            'PROVINCE_CITY_AREA_CODES', 'PREDEFINED_PATTERNS', 'LANGUAGE_TEMPLATES', 'JSON_CONTENT', 'PLATFORM_MAPPING',
            'STYLE_PREVIEWS', 'LANGUAGE_DESCRIPTIONS']
