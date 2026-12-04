@@ -24,7 +24,7 @@
 
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
-> **📢 News · v1.6.0**：缺陷绩效新增结果型健康分（0–100 + 四档分层 + 基线偏移），报告产物支持 ZIP 反向渲染与匿名化交付，新增分层配置；同时修复线上图片工具按钮被顶出视口的问题，依赖升到 Streamlit 1.65 / pandas 2.3 / NumPy 2.2。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.6.0)。
+> **📢 News · v1.7.0**：接口自动化的子进程执行支持取消与流式输出，生成脚本运行时外置为真实模块、跨页状态收进 typed store 门面；依赖升到 Streamlit 1.65 / pandas 2.3 / NumPy 2.2 / Plotly 7，E2E 全量适配新版前端后 99 条全绿。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.0)。
 
 <img src="docs/images/demo-navigate.webp" alt="QA Toolkit 操作演示：浏览 17 个工具并切换到其中一个" width="100%" />
 
@@ -171,7 +171,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.6.0`（CLI 版对应 `v1.6.0-cli`）。本地构建两个目标：
+浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.0`（CLI 版对应 `v1.7.0-cli`）。本地构建两个目标：
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -622,12 +622,15 @@ flowchart TB
 
 按版本倒序排列，最近 3 个版本默认展开，更早版本折叠在下方。每个版本标注发布日期。
 
-### 开发中（尚未发布）
+### v1.7.0 · 2026-12-04
 
 | 状态 | 事项 |
 | --- | --- |
-| ✅ 已完成 | UI 工程判断 6 项改进：响应式三级断点、无障碍焦点环与 skip link、`html lang` 随语言同步、禅道适配器 core-only 解耦、反馈文案诚实化、版本面板与单一版本来源 |
-| ✅ 已完成 | 内核整理三项：生成脚本运行时外置为真实模块、跨页 `session_state` typed store 门面、可取消/流式的子进程执行句柄 |
+| ✅ 已完成 | 内核整理：生成脚本运行时外置为真实模块，静态分析与 IDE 导航恢复（#583 / #604） |
+| ✅ 已完成 | 内核整理：跨页 `session_state` 收进 typed store 门面（#584 / #605） |
+| ✅ 已完成 | 新能力：接口自动化执行支持取消与流式输出（#585 / #606） |
+| ✅ 已完成 | 依赖升级：Streamlit 1.65 / pandas 2.3 / NumPy 2.2 / Plotly 7（#603） |
+| ✅ 已完成 | UI 工程判断 6 项 + 设计系统落地（#574–#578、#590，随 1.6.0 合入） |
 
 ### v1.6.0 · 2026-12-04
 
