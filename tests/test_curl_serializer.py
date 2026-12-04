@@ -63,3 +63,26 @@ def test_已注册为导出格式():
     curl_items = [i for i in items if i["file_name"].endswith(".sh")]
     assert curl_items
     assert "curl -X 'POST'" in curl_items[0]["data"]
+
+
+def test_fragment_url_inserts_query_before_hash():
+    """#536: URL 含 fragment 时查询参数必须插到 # 之前，否则复现丢参数。"""
+    cmd = build_curl_from_detail({
+        "method": "GET", "url": "https://api.example.com/page#section2",
+        "parameters": {"page": 2},
+    })
+    assert "page=2" in cmd
+    # 参数在 # 之前：形如 ...?page=2#section2
+    assert "page=2#section2" in cmd
+    assert "?page=2&" not in cmd.split("#")[-1]
+
+
+def test_script_comment_sanitizes_newlines():
+    """#559: 用例名/status 含换行时不得"越狱"注释行注入 shell 命令。"""
+    script = build_curl_script([_detail(name="test\nrm -rf /tmp/pwned", status="fail\nwhoami")])
+    # 每条注释必须单行；注入命令不应作为独立行出现
+    for line in script.splitlines():
+        assert "rm -rf /tmp/pwned" not in line or line.lstrip().startswith("#")
+        assert "whoami" not in line or line.lstrip().startswith("#")
+    # 换行被压成空格
+    assert "# 1. test rm -rf /tmp/pwned (fail whoami)" in script

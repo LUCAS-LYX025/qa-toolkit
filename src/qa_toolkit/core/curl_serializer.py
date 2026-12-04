@@ -43,8 +43,11 @@ def build_curl_from_detail(detail: Dict[str, Any]) -> str:
         pairs = [(k, v) for k, v in parameters.items() if v is not None]
         query = urlencode(pairs, doseq=True)
         if query:
-            sep = "&" if "?" in url else "?"
-            url = f"{url}{sep}{query}"
+            # URL 可能含 fragment（#section）；查询参数必须插到 # 之前，
+            # 否则参数会被当成 fragment 的一部分，复现时丢失（#536）。
+            base, hashmark, fragment = url.partition("#")
+            sep = "&" if "?" in base else "?"
+            url = f"{base}{sep}{query}" + (f"{hashmark}{fragment}" if hashmark else "")
 
     body = detail.get("body")
     if body not in (None, ""):
@@ -58,6 +61,13 @@ def build_curl_from_detail(detail: Dict[str, Any]) -> str:
     return " ".join(parts)
 
 
+def _sanitize_comment(value: Any) -> str:
+    """把任意值压成单行注释文本：移除 CR/LF 等控制字符，防止"越狱"注释注入 shell 命令（#559）。"""
+    text = str(value if value is not None else "")
+    # 用空白替换换行/回车/其他控制字符，确保输出只占一行。
+    return " ".join("".join(" " if ord(ch) < 32 or ord(ch) == 127 else ch for ch in text).split())
+
+
 def build_curl_script(details: list) -> str:
     """把多条执行详情拼成可直接执行的 curl 脚本（每条一行 + 注释）。"""
     lines = ["#!/usr/bin/env bash", "# 由 QA Toolkit 报告导出，请在授权目标上执行", ""]
@@ -67,8 +77,9 @@ def build_curl_script(details: list) -> str:
         command = build_curl_from_detail(detail)
         if not command:
             continue
-        name = str(detail.get("name") or detail.get("test_name") or f"case {index}")
-        lines.append(f"# {index}. {name} ({detail.get('status', 'unknown')})")
+        name = _sanitize_comment(detail.get("name") or detail.get("test_name") or f"case {index}")
+        status = _sanitize_comment(detail.get("status", "unknown"))
+        lines.append(f"# {index}. {name} ({status})")
         lines.append(command)
         lines.append("")
     return "\n".join(lines)

@@ -248,3 +248,13 @@ class TestResultRendering:
         rendered = _result_html("<img src=x onerror=alert(1)>")
         assert "<img" not in rendered
         assert "&lt;img" in rendered
+
+
+def test_choice_accepts_numeric_options():
+    """#535: choice 候选项为数字时，数字与字符串形式都应判为合法。"""
+    from qa_toolkit.core.field_schema import field_spec_from_dict, validate_record
+
+    specs = [field_spec_from_dict({"name": "level", "kind": "choice", "choices": (1, 2, 3)})]
+    for value in (1, 2, 3, "1", "2", "3"):
+        assert validate_record({"level": value}, specs) == [], f"应接受 {value!r}"
+    assert validate_record({"level": 4}, specs) == ["level: 不在候选项内"]
