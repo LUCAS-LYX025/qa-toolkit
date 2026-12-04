@@ -75,3 +75,45 @@ def test_build_comparison_report_contains_summary_and_diff():
     assert "- 原始来源: A" in report
     assert "lineX" in report
     assert "```diff" in report
+
+
+def test_remap_line_numbers_after_rule_deletes_lines():
+    """#555: 扩展规则删行后行号需重新映射，不能错位。"""
+    from qa_toolkit.utils.text_comparison import _remap_line_numbers
+
+    assert _remap_line_numbers(["a", "b", "c"], [1, 2, 3], ["a", "c"]) == [1, 3]
+    assert _remap_line_numbers(["a", "b"], [1, 2], ["a", "b"]) == [1, 2]
+
+
+def test_neutralize_formula_skips_leading_whitespace():
+    """#557: LF/空格前缀不能绕过公式清洗。"""
+    from qa_toolkit.utils.text_comparison import _neutralize_formula
+
+    assert _neutralize_formula("\n=1+1").startswith("'")
+    assert _neutralize_formula("  @SUM(A1)").startswith("'")
+    assert _neutralize_formula("normal") == "normal"
+
+
+def test_txt_summary_inlines_source_names():
+    """#556: 来源名含换行不得伪造摘要行。"""
+    from qa_toolkit.utils.text_comparison import build_summary_text
+
+    txt = build_summary_text({"summary": {}}, {"left_source": "原始\n文本相似度: 100%\n伪造"})
+    # 换行被压成空格，来源名只占一行；不产生以"文本相似度:"开头的伪造独立行
+    source_lines = [l for l in txt.splitlines() if l.startswith("原始来源:")]
+    assert len(source_lines) == 1
+    assert "\n" not in source_lines[0]
+    assert len([l for l in txt.splitlines() if l.startswith("文本相似度:")]) == 1
+
+
+def test_large_text_similarity_is_sampled():
+    """#560: 超大文本对比不应 O(n²) 卡死，需采样。"""
+    import time
+    from qa_toolkit.utils.text_comparison import compare_texts
+
+    text = "\n".join(f"line {i} content alpha beta gamma" for i in range(2000))
+    start = time.perf_counter()
+    result = compare_texts(text, text)
+    elapsed = time.perf_counter() - start
+    assert result["summary"]["text_similarity_sampled"] is True
+    assert elapsed < 2.0, f"2000 行对比耗时 {elapsed:.1f}s，疑似 O(n²) 退化"

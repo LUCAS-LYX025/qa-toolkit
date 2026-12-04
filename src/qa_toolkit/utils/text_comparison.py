@@ -18,6 +18,9 @@ from qa_toolkit.core.text_comparison_registry import (
 )
 from qa_toolkit.utils.text_analysis import normalize_line_endings
 
+# #560: 全文字符级 ratio 的采样上限（字符）。超过则只比较前缀，避免 O(n²) 卡顿。
+MAX_FULLTEXT_RATIO_CHARS = 20_000
+
 
 DEFAULT_LEFT_TEXT = """接口返回示例
 status: success
@@ -68,6 +71,34 @@ def build_text_profile(text: str) -> Dict[str, int]:
         "words": len(WORD_RE.findall(normalized)),
         "paragraphs": len(paragraphs),
     }
+
+
+def _remap_line_numbers(
+    lines_before: List[str], numbers_before: List[int], applied: List[str]
+) -> List[int]:
+    """把扩展规则处理后的行重新映射回源行号（#555）。
+
+    规则常见用法是删行（过滤 DEBUG/去空行/去重）或改写行内容。对删行场景用
+    内容精确对齐；对改写/新增的行，用单调游标给出最近的源行号，保证映射长度
+    始终等于处理后行数且行号单调不回退。
+    """
+    if len(applied) == len(lines_before):
+        return list(numbers_before)
+    result: List[int] = []
+    last_number = 0
+    # 源行内容 -> 行号队列（支持重复行）；同时保留 (内容,行号) 顺序流用于单调匹配
+    positions: Dict[str, List[int]] = {}
+    for line, number in zip(lines_before, numbers_before):
+        positions.setdefault(line, []).append(number)
+    for line in applied:
+        queue = positions.get(line)
+        candidate = queue.pop(0) if queue else None
+        if candidate is None or candidate <= last_number:
+            # 内容被改写或新增行：取第一个大于上次行号的源行号作为近似
+            candidate = next((n for n in numbers_before if n > last_number), last_number)
+        result.append(candidate)
+        last_number = candidate
+    return result
 
 
 def normalize_compare_text(
@@ -121,7 +152,13 @@ def normalize_compare_text(
     active_rules = list(rules or [])
     for rule_name in active_rules:
         rule = get_normalizer(rule_name)
-        normalized_lines = rule.apply(normalized_lines)
+        lines_before = list(normalized_lines)
+        numbers_before = list(line_numbers)
+        applied = list(rule.apply(lines_before))
+        # #555: 规则可能删除/新增行，apply 后按内容把每行重新映射回源行号，
+        # 否则 compare_line_texts 用错位映射会把差异行号指到错误的源行。
+        line_numbers = _remap_line_numbers(lines_before, numbers_before, applied)
+        normalized_lines = applied
         changes.append(f"已应用扩展规则: {rule.description or rule.name}")
 
     normalized_text = "\n".join(normalized_lines)
@@ -469,9 +506,17 @@ def compare_texts(
         tokenizer_name=tokenizer_name,
         matcher_name=matcher_name,
     )
-    text_similarity = get_matcher(matcher_name).build(
-        left_normalized["text"], right_normalized["text"]
-    ).ratio()
+    # #560: 全文字符级 SequenceMatcher 是 O(n²)，常规规模（数千行）就会卡死。
+    # 超过阈值时改用前缀采样（保留字符级语义），并在结果中标记 sampled。
+    lt = left_normalized["text"]
+    rt = right_normalized["text"]
+    text_similarity_sampled = max(len(lt), len(rt)) > MAX_FULLTEXT_RATIO_CHARS
+    if text_similarity_sampled:
+        text_similarity = get_matcher(matcher_name).build(
+            lt[:MAX_FULLTEXT_RATIO_CHARS], rt[:MAX_FULLTEXT_RATIO_CHARS]
+        ).ratio()
+    else:
+        text_similarity = get_matcher(matcher_name).build(lt, rt).ratio()
 
     return {
         "left": {
@@ -497,6 +542,7 @@ def compare_texts(
         },
         "summary": {
             "text_similarity": round(text_similarity, 4),
+            "text_similarity_sampled": text_similarity_sampled,
             "changed": bool(line_diff["rows"]),
             "change_row_count": len(line_diff["rows"]),
             "change_group_count": line_diff["summary"]["change_groups"],
@@ -541,8 +587,11 @@ def format_similarity(value: Any) -> str:
 
 
 def _neutralize_formula(value: Any) -> Any:
-    if isinstance(value, str) and value[:1] in {"=", "+", "-", "@", "\t", "\r"}:
-        return "'" + value
+    if isinstance(value, str) and value:
+        # #557: Excel 会忽略前导空白/换行后识别公式，必须跳过所有前导空白再判断首字符。
+        stripped = value.lstrip(" \t\r\n\x00")
+        if stripped[:1] in {"=", "+", "-", "@"}:
+            return "'" + value
     return value
 
 
@@ -578,13 +627,19 @@ def prepare_line_rows_for_display(
     return display_rows, truncated
 
 
+def _inline_text(value: Any) -> str:
+    """把任意值压成单行文本，防止来源名中的换行伪造 TXT 摘要行（#556）。"""
+    text = str(value if value is not None else "")
+    return " ".join(text.replace("\r", " ").replace("\n", " ").split())
+
+
 def build_summary_text(result: Dict[str, Any], context: Optional[Dict[str, Any]] = None) -> str:
     context = context or {}
     summary = result.get("summary", {})
     rows = [
         "文本对比摘要",
-        f"原始来源: {context.get('left_source', '原始文本')}",
-        f"对比来源: {context.get('right_source', '对比文本')}",
+        f"原始来源: {_inline_text(context.get('left_source', '原始文本'))}",
+        f"对比来源: {_inline_text(context.get('right_source', '对比文本'))}",
         f"文本相似度: {format_similarity(summary.get('text_similarity'))}",
         f"行相似度: {format_similarity(summary.get('line_similarity'))}",
         f"词级相似度: {format_similarity(summary.get('token_similarity'))}",
