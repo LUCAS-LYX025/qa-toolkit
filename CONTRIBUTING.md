@@ -43,7 +43,7 @@ If pytest fails with `FileExistsError` on a `pytest-of-*` temp directory, pass a
 pytest --basetemp=/tmp/qa-pytest-<your-name>
 ```
 
-Browser end-to-end regressions live in `~/e2e-lab/qatoolkit/` (20 test files) and use a separate Playwright setup.
+Browser end-to-end regressions use a separate Playwright project maintained locally by the maintainers (20 test files); it is not included in this repository. Public contributors use the full `pytest` suite as the acceptance gate. If an E2E scenario needs verification, describe it in an Issue and the maintainers will run it.
 
 ### Where things live
 

@@ -43,7 +43,7 @@ pytest tests/test_data_generator.py -v  # 单个文件
 pytest --basetemp=/tmp/qa-pytest-<your-name>
 ```
 
-浏览器端到端回归在 `~/e2e-lab/qatoolkit/`(20 个用例文件),使用独立的 Playwright 环境。
+浏览器端到端回归使用维护者本地的独立 Playwright 工程（20 个用例文件），未随仓库发布。公开贡献者以 `pytest` 全量测试为验收标准；如需 E2E 验证，请在 Issue 中说明场景，由维护者执行。
 
 ### 代码位置
 
