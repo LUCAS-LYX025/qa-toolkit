@@ -117,3 +117,33 @@ def test_feedback_panel_quick_feedback_updates_counts_without_manual_refresh(tmp
     feedbacks = reloaded_store.list_feedbacks(tool_name="Demo Tool")
     assert len(feedbacks) == 1
     assert feedbacks[0]["reaction"] == "有帮助"
+
+
+def test_honest_local_only_notice_covers_actual_submission_entries() -> None:
+    """#586 诚实声明必须挂在用户真实可达的提交入口，而不只是死代码路径。"""
+    import json
+
+    panel_source = (SRC_DIR / "qa_toolkit" / "ui" / "components" / "feedback_panel.py").read_text(
+        encoding="utf-8"
+    )
+    # popover 紧凑表单（工具页真实提交入口）顶部必须有本地存储声明
+    compact_start = panel_source.index("def _render_compact_feedback_form")
+    compact_end = panel_source.index("\n    def ", compact_start + 10)
+    compact_body = panel_source[compact_start:compact_end]
+    assert "反馈只保存在本机，不会上传。" in compact_body
+    # 横幅摘要也要声明
+    summary_start = panel_source.index("def _render_tool_feedback_summary")
+    summary_end = panel_source.index("\n    def ", summary_start + 10)
+    assert "反馈只保存在本机，不会上传。" in panel_source[summary_start:summary_end]
+    # 成功文案不得谎称"我们已经收到"
+    assert "我们已经收到" not in panel_source
+
+    # 四语言词条齐全
+    for locale in ("zh-CN", "zh-TW", "en-US", "ko-KR"):
+        messages = json.loads(
+            (SRC_DIR / "qa_toolkit" / "config" / "locales" / f"{locale}.json").read_text(
+                encoding="utf-8"
+            )
+        )["messages"]
+        assert "反馈只保存在本机，不会上传。" in messages, locale
+        assert "已保存到本机反馈记录" in messages, locale

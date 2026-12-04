@@ -255,3 +255,28 @@ def build_locale_persistence_script(locale: str) -> str:
 }})();
 </script>
 """
+
+
+def build_document_lang_js(locale: str) -> str:
+    """html lang 同步脚本的裸 JS 版（供合并进统一 iframe 的 <script> 块）。
+
+    读屏器按文档语言选择语音；lang 不同步会让中文界面被英语语音朗读。
+    只改父文档 <html lang> 属性，不触碰 localStorage。
+    """
+    value = _json_for_js(locale)
+    return f"""
+        (function() {{
+            try {{
+                const host = window.parent || window;
+                const doc = host.document;
+                if (doc && doc.documentElement && doc.documentElement.getAttribute('lang') !== {value}) {{
+                    doc.documentElement.setAttribute('lang', {value});
+                }}
+            }} catch (error) {{}}
+        }})();
+    """
+
+
+def build_document_lang_script(locale: str) -> str:
+    """html lang 同步的独立 <script> 版（直接交给 components.html 使用）。"""
+    return f"<script>\n{build_document_lang_js(locale)}\n</script>"

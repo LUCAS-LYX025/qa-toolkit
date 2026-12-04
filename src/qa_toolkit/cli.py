@@ -22,9 +22,16 @@ from typing import List, Optional
 
 
 def _build_parser() -> argparse.ArgumentParser:
+    from qa_toolkit import __version__
+
     parser = argparse.ArgumentParser(
         prog="qa-toolkit",
         description="qa-toolkit 接口自动化命令行（生成测试并执行，输出 JUnit）",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"qa-toolkit {__version__}",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
