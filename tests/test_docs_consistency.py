@@ -158,8 +158,8 @@ def test_demo_doc_points_to_manual_for_new_features(doc):
 def test_news_banner_refers_to_latest_release(readme):
     """News 条长期停在 v1.5.1，读者会以为后面没再发布；锁住最新版本。"""
     text = _read(readme)
-    assert "News · v1.5.3" in text, f"{readme} 的 News 还停在旧版本"
-    assert "releases/tag/v1.5.3" in text, f"{readme} 的 News 缺最新 Release 链接"
+    assert "News · v1.6.0" in text, f"{readme} 的 News 还停在旧版本"
+    assert "releases/tag/v1.6.0" in text, f"{readme} 的 News 缺最新 Release 链接"
     assert "releases/tag/v1.5.1" not in text, f"{readme} 仍残留旧版 News 链接"
 
 

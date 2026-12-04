@@ -24,7 +24,7 @@
 
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
 
-> **📢 News · v1.5.3**: Docs, roadmap and in-app guidance/notes are now aligned across languages, English deep dives are in place, and multi-line data-generation results no longer collapse into a single line. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.5.3).
+> **📢 News · v1.6.0**: Defect performance now reports an outcome-based health score (0-100 + four bands + baseline shift), report bundles can be reverse-rendered from ZIP and anonymized, and layered settings land; the image tool's buttons no longer get pushed out of the viewport. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.6.0).
 
 <img src="docs/images/demo-navigate-en.webp" alt="QA Toolkit demo: browse all 17 tools and switch into one" width="100%" />
 
@@ -171,7 +171,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.5.3` (the CLI image uses `v1.5.3-cli`). Build both targets locally:
+Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.6.0` (the CLI image uses `v1.6.0-cli`). Build both targets locally:
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
