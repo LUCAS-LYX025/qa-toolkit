@@ -23,6 +23,7 @@ from qa_toolkit.core import api_automation_registry as auto_reg
 from qa_toolkit.core import script_sandbox as script_sb
 from qa_toolkit.core import assertion_rules as assertion_rule_sb
 from qa_toolkit.core import generated_script_runtime
+from qa_toolkit.core import run_handle as run_handle_mod
 from qa_toolkit.core import failure_categories
 from qa_toolkit.core import notification
 from qa_toolkit.core import run_history
@@ -2057,6 +2058,75 @@ def {case["test_name"]}(api_session):
         parsed["start_time"] = start_time
         parsed["end_time"] = time.time()
         parsed["duration"] = parsed["end_time"] - parsed["start_time"]
+        return parsed
+
+    # --- #585 可取消 / 流式执行通道 ---------------------------------------
+    def start_run(
+        self,
+        command: List[str],
+        *,
+        on_case: Optional[Any] = None,
+        on_line: Optional[Any] = None,
+    ) -> "run_handle_mod.RunHandle":
+        """启动可取消的子进程执行（长任务场景）。
+
+        返回 ``RunHandle``，调用方可随时 ``handle.cancel()``；与本类的同步
+        ``_run_command`` 并存，后者行为完全不变（兼容既有 8 个消费模块）。
+        """
+        handle = run_handle_mod.RunHandle(
+            command,
+            cwd=self.test_dir,
+            on_case=on_case,
+            on_line=on_line,
+        )
+        handle.start()
+        return handle
+
+    def finish_run(
+        self,
+        handle: "run_handle_mod.RunHandle",
+        mode: str,
+        *,
+        timeout: Optional[float] = None,
+        idle_timeout: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """等待句柄结束并解析结果（复用 ``_parse_execution_output``，协议不漂移）。
+
+        取消 / 超时场景下保留已完成的 CASE_RESULT 部分结果，并在结果中标注状态，
+        而非丢弃全部输出（对应 issue 的「取消后保留已完成用例」验收点）。
+        """
+        started_at = getattr(handle, "started_at", time.time())
+        status = handle.wait(timeout=timeout, idle_timeout=idle_timeout)
+        cases = handle.cases
+        # 把已收到的 CASE_RESULT 行拼成 stdout 交给既有解析器，保证协议一致；
+        # 非结果行用有界 tail，避免全量缓冲。
+        import json as _json
+
+        result_lines = [
+            "CASE_RESULT::" + _json.dumps(case, ensure_ascii=False) for case in cases
+        ]
+        stdout = "\n".join(result_lines)
+        tail = handle.output_tail
+        if status == "completed":
+            parsed = self._parse_execution_output(stdout, tail, handle.returncode or 0, mode)
+        else:
+            # 取消 / 超时：用 return_code=0 让解析器保留已完成用例，再覆盖状态字段
+            parsed = self._parse_execution_output(stdout, tail, 0, mode)
+            reason = {
+                "cancelled": "测试执行已取消",
+                "timeout": f"测试执行超时（超过 {timeout} 秒）",
+                "idle_timeout": f"单用例超时（超过 {idle_timeout} 秒无进展）",
+            }.get(status, f"执行中断: {status}")
+            last = handle.last_case_id
+            if last:
+                reason += f"（最后完成: {last}）"
+            parsed["success"] = False
+            parsed["error_message"] = reason
+            parsed["cancelled"] = status == "cancelled"
+            parsed["status"] = status
+        parsed["start_time"] = started_at
+        parsed["end_time"] = time.time()
+        parsed["duration"] = parsed["end_time"] - started_at
         return parsed
 
     def _parse_execution_output(
