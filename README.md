@@ -24,7 +24,7 @@
 
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
-> **📢 News · v1.6.0**：缺陷绩效新增结果型健康分（0–100 + 四档分层 + 基线偏移），报告产物支持 ZIP 反向渲染与匿名化交付，新增分层配置；同时修复线上图片工具按钮被挤出视口导致「点了没反应」的问题。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.6.0)。
+> **📢 News · v1.6.0**：缺陷绩效新增结果型健康分（0–100 + 四档分层 + 基线偏移），报告产物支持 ZIP 反向渲染与匿名化交付，新增分层配置；同时修复线上图片工具按钮被顶出视口的问题，依赖升到 Streamlit 1.65 / pandas 2.3 / NumPy 2.2。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.6.0)。
 
 <img src="docs/images/demo-navigate.webp" alt="QA Toolkit 操作演示：浏览 17 个工具并切换到其中一个" width="100%" />
 
@@ -45,14 +45,14 @@ streamlit run streamlit_app.py
 
 Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（PowerShell 用 `.venv\Scripts\Activate.ps1`）。
 
-源码启动推荐 Python 3.10+，Streamlit 固定 1.54.0、pandas 2.1.4、numpy 1.26.3、pyarrow 23.0.1（版本锁定是为了避开表格组件的兼容问题，同时覆盖已知安全公告的修复版本）。克隆需要 [Git](https://git-scm.com/downloads)。依赖已分层：`requirements-core.txt` 只装 CLI、`requirements-ui.txt` 是界面与工具页、`requirements.txt` 是全量；也可以 `pip install .` / `pip install ".[ui]"` 装成包，用 `qa-toolkit` 命令代替 `python -m qa_toolkit.cli`。详见 [安装与依赖分层](#安装与依赖分层)。
+源码启动推荐 Python 3.10+，Streamlit 固定 1.65.0、pandas 2.3.3、numpy 2.2.6、pyarrow 25.0.1（版本锁定是为了避开表格组件的兼容问题，同时覆盖已知安全公告的修复版本）。克隆需要 [Git](https://git-scm.com/downloads)。依赖已分层：`requirements-core.txt` 只装 CLI、`requirements-ui.txt` 是界面与工具页、`requirements.txt` 是全量；也可以 `pip install .` / `pip install ".[ui]"` 装成包，用 `qa-toolkit` 命令代替 `python -m qa_toolkit.cli`。详见 [安装与依赖分层](#安装与依赖分层)。
 
 </div>
 
 **[在线体验](https://lucas-testtool-online.streamlit.app/)** | [使用手册](MANUAL.md) | [部署指南](DEPLOY_STREAMLIT_COMMUNITY_CLOUD.md) | [Releases](https://github.com/LUCAS-LYX025/qa-toolkit/releases) | [Issues](https://github.com/LUCAS-LYX025/qa-toolkit/issues)
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.54.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
 [![tests](https://img.shields.io/badge/tests-1108%20passed-blue)](#测试)
 

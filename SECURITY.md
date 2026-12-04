@@ -30,7 +30,7 @@ This is a local-first Streamlit application with no backend service:
 
 ## Dependency audit record
 
-Dependencies are managed in three layers (`requirements-core.txt` / `requirements-ui.txt` / `requirements.txt`), and `pyproject.toml` keeps its default deps plus `ui` / `dev` extras in sync with those lists. All are pinned to exact versions except `Pillow` / `regex`, which use minimum-version constraints (`>=`). The Streamlit stack is pinned to `streamlit==1.54.0`, `pandas==2.1.4`, `numpy==1.26.3` and `pyarrow==23.0.1`, which avoids component/table incompatibilities and covers published security advisories.
+Dependencies are managed in three layers (`requirements-core.txt` / `requirements-ui.txt` / `requirements.txt`), and `pyproject.toml` keeps its default deps plus `ui` / `dev` extras in sync with those lists. All are pinned to exact versions except `Pillow` / `regex`, which use minimum-version constraints (`>=`). The Streamlit stack is pinned to `streamlit==1.65.0`, `pandas==2.3.3`, `numpy==2.2.6` and `pyarrow==25.0.1`, which avoids component/table incompatibilities and covers published security advisories.
 
 On 2026-12-02 we handled 26 Dependabot alerts: 8 packages still in the lists were upgraded to the highest patched version for their advisory (`requests` / `urllib3` / `cryptography` / `pycryptodome` / `streamlit` / `pyarrow` / `pymysql` / `pytest`), and the 2 packages behind other alerts (`mysql-connector-python` / `tqdm`) had already been removed. `SECURITY_VERSION_FLOORS` in `tests/test_engineering_baseline.py` locks the minimum versions so a downgrade can't reintroduce a vulnerability; `.github/dependabot.yml` opens weekly PRs for dependencies and GitHub Actions.
 

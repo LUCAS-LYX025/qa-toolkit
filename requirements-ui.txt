@@ -1,21 +1,21 @@
 # Streamlit 界面 + 17 个工具页。CLI 最小集见 requirements-core.txt。
 -r requirements-core.txt
 
-streamlit==1.54.0
-streamlit-cropper==0.2.2
+streamlit==1.65.0
+streamlit-cropper==0.3.1
 # pyarrow 23.0.1 修复了 Apache Arrow 读取路径的 use-after-free（GHSA，high）。
-# 初版注释曾担心「要求 NumPy 2 的版本会与 numpy==1.26.3 冲突导致表格组件报错」，
-# 实测 pyarrow==23.0.1 + numpy==1.26.3 在 macOS 与 Linux 容器下都能正常导入，
+# 初版注释曾担心「要求 NumPy 2 的版本会与 numpy==2.2.6 冲突导致表格组件报错」，
+# 实测 pyarrow==25.0.1 + numpy==2.2.6 在 macOS 与 Linux 容器下都能正常导入，
 # 全量 pytest（含 18 处 AppTest 与 pandas/PIL/reportlab 用例）通过，该约束已解除。
-pyarrow==23.0.1
-pandas==2.1.4
-numpy==1.26.3
+pyarrow==25.0.1
+pandas==2.3.3
+numpy==2.2.6
 Pillow>=9.0.0
-plotly==5.17.0
-openpyxl==3.1.2
-pytesseract==0.3.10
-reportlab==4.2.5
-croniter==1.4.1
-holidays==0.58
-openai==1.100.2
-pymysql==1.1.1
+plotly==7.2.0
+openpyxl==3.1.5
+pytesseract==0.3.13
+reportlab==4.5.1
+croniter==7.0.0
+holidays==0.107
+openai==3.60.0
+pymysql==1.2.4

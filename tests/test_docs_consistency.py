@@ -167,11 +167,31 @@ def test_news_banner_refers_to_latest_release(readme):
     assert "releases/tag/v1.5.1" not in text, f"{readme} 仍残留旧版 News 链接"
 
 
+@pytest.mark.parametrize(
+    "readme,needles,stale",
+    [
+        ("README.md",
+         ("Streamlit-1.65.0", "Streamlit 固定 1.65.0", "pandas 2.3.3", "numpy 2.2.6", "pyarrow 25.0.1"),
+         ("Streamlit-1.54.0", "Streamlit 固定 1.54.0", "pandas 2.1.4", "numpy 1.26.3", "pyarrow 23.0.1")),
+        ("README.en.md",
+         ("Streamlit-1.65.0", "pinned to 1.65.0", "pandas to 2.3.3", "numpy to 2.2.6", "pyarrow to 25.0.1"),
+         ("Streamlit-1.54.0", "pinned to 1.54.0", "pandas to 2.1.4", "numpy to 1.26.3", "pyarrow to 23.0.1")),
+    ],
+)
+def test_readme_dependency_pins_follow_requirements(readme, needles, stale):
+    """README 的徽章与正文版本说明曾漏跟依赖升级，这里和 SECURITY 的 pin 一起锁住。"""
+    text = _read(readme)
+    for needle in needles:
+        assert needle in text, f"{readme} 缺「{needle}」（依赖已升级，文档未跟上）"
+    for old in stale:
+        assert old not in text, f"{readme} 仍残留旧版本「{old}」"
+
+
 def test_security_policies_cover_new_input_surfaces():
     """英文 SECURITY.md 曾长期停在 749 条用例和旧依赖版本，这里把两边一起锁住。"""
     for name, needles in (
-        ("SECURITY.md", ("Template parameters", "noise fields", "streamlit==1.54.0", "report-from-zip", "--anonymize")),
-        ("docs/security.zh-CN.md", ("模板参数", "噪声字段", "streamlit==1.54.0", "report-from-zip", "--anonymize")),
+        ("SECURITY.md", ("Template parameters", "noise fields", "streamlit==1.65.0", "report-from-zip", "--anonymize")),
+        ("docs/security.zh-CN.md", ("模板参数", "噪声字段", "streamlit==1.65.0", "report-from-zip", "--anonymize")),
     ):
         text = _read(name)
         for needle in needles:

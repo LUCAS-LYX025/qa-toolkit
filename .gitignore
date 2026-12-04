@@ -22,6 +22,9 @@ workspace/mobsf_profile.local.json
 .npm-cache/
 .tunnel/
 
+# pytest --basetemp 指向仓库内时产生的临时产物（曾误提交 169 个文件，见 PR #603）
+.pytest-basetemp/
+
 # Python 打包产物（pip install -e . / pip wheel . 会生成，不进仓库）
 build/
 dist/

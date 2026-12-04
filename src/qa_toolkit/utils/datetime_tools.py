@@ -871,7 +871,15 @@ class DateTimeUtils:
         unsupported = set()
         for year in years:
             try:
-                merged.update(holidays_lib.country_holidays(country, years=[year]))
+                calendar = holidays_lib.country_holidays(country, years=[year])
             except Exception:
                 unsupported.add(year)
+                continue
+            # holidays 0.107 起，超出支持范围的年份不再抛异常而是返回空日历
+            # （0.58 会抛）。空日历等同于「没有该年数据」，仍按缺口标注，
+            # 否则前端的「节假日数据缺口」提示会静默消失。
+            if not calendar:
+                unsupported.add(year)
+                continue
+            merged.update(calendar)
         return merged, unsupported

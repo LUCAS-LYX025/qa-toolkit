@@ -30,7 +30,7 @@
 
 ## 依赖审计记录
 
-依赖按 `requirements-core.txt` / `requirements-ui.txt` / `requirements.txt` 三层管理，`pyproject.toml` 的默认依赖与 `ui` / `dev` extras 与清单保持一致。除 `Pillow` / `regex` 用最低版本约束（`>=`）外都锁定精确版本。Streamlit 技术栈固定为 `streamlit==1.54.0`、`pandas==2.1.4`、`numpy==1.26.3`、`pyarrow==23.0.1`，既避开组件与表格的兼容问题，也覆盖已公开安全公告的修复版本。
+依赖按 `requirements-core.txt` / `requirements-ui.txt` / `requirements.txt` 三层管理，`pyproject.toml` 的默认依赖与 `ui` / `dev` extras 与清单保持一致。除 `Pillow` / `regex` 用最低版本约束（`>=`）外都锁定精确版本。Streamlit 技术栈固定为 `streamlit==1.65.0`、`pandas==2.3.3`、`numpy==2.2.6`、`pyarrow==25.0.1`，既避开组件与表格的兼容问题，也覆盖已公开安全公告的修复版本。
 
 2026-12-02 处理了 26 条 Dependabot 告警：8 个仍在清单里的包升到各自告警的最高 patched 版本（`requests` / `urllib3` / `cryptography` / `pycryptodome` / `streamlit` / `pyarrow` / `pymysql` / `pytest`），另 2 个告警对应的包（`mysql-connector-python` / `tqdm`）此前已从清单移除。`tests/test_engineering_baseline.py` 的 `SECURITY_VERSION_FLOORS` 锁住版本下限，防止降级重新引入漏洞；`.github/dependabot.yml` 每周自动为依赖与 GitHub Actions 升级开 PR。
 
