@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import io
 import json
 from datetime import datetime
@@ -21,13 +22,20 @@ from qa_toolkit.ui.components.status_feedback import (
     render_warning_feedback,
 )
 from qa_toolkit.utils.log_analysis import (
+    LEVEL_ORDER,
+    LOG_FORMAT_LABELS,
     apply_json_filters,
     apply_text_filters,
     build_health_notes,
+    build_level_timeline,
     dataframe_to_lines,
     decode_log_bytes,
+    decompress_log_bytes,
     detect_json_columns,
+    detect_log_format,
+    detect_log_labels,
     detect_log_level,
+    evaluate_alert_rules,
     extract_timestamp,
     search_lines,
     summarize_log_lines,
@@ -46,8 +54,20 @@ SAMPLE_LOG_TEXT = """2026-04-05 09:30:01 INFO  [gateway] GET /api/orders 200 dur
 2026-04-05 09:31:20 INFO  [report] export finished 200 duration=2450ms ip=10.0.4.22
 """
 
-UPLOAD_TYPES = ["txt", "log", "csv", "jsonl", "ndjson"]
+UPLOAD_TYPES = ["txt", "log", "csv", "jsonl", "ndjson", "gz", "zip"]
 LOG_LEVEL_OPTIONS = ["错误", "警告", "信息", "调试", "其他"]
+PRESET_STATE_KEYS = (
+    "log_analyzer_filter_logic",
+    "log_analyzer_advanced_text_filters",
+    "log_analyzer_json_filters",
+    "log_analyzer_quick_levels",
+    "log_analyzer_include_keyword",
+    "log_analyzer_exclude_keyword",
+    "log_analyzer_ip_filter",
+    "log_analyzer_status_codes",
+    "log_analyzer_only_errors",
+    "log_analyzer_hide_debug",
+)
 # 大日志分析上限：超出后仅统计前 N 行并在界面明确提示（避免长时间卡死）
 MAX_ANALYZE_LINES = 100_000
 DEFAULT_STATE = {
@@ -77,6 +97,12 @@ DEFAULT_STATE = {
     "log_analyzer_show_charts": True,
     "log_analyzer_slow_threshold": 1000.0,
     "log_analyzer_top_n": 10,
+    "log_analyzer_saved_presets": {},
+    "log_analyzer_preset_name": "",
+    "log_analyzer_alert_error_threshold": 0.0,
+    "log_analyzer_alert_slow_threshold": 0.0,
+    "log_analyzer_alert_error_ratio": 0.0,
+    "log_analyzer_timeline_bucket": 1,
 }
 
 
@@ -117,6 +143,7 @@ def _reset_all():
     st.session_state.log_analyzer_source_type = "text"
     st.session_state.log_analyzer_csv_columns = []
     st.session_state.log_analyzer_json_fields = {}
+    st.session_state.log_analyzer_saved_presets = {}
     _clear_filters_and_search()
 
 
@@ -296,29 +323,30 @@ def _render_import_tab():
         uploaded_file = st.file_uploader(
             "选择日志文件",
             type=UPLOAD_TYPES,
-            help="支持 txt / log / csv / jsonl / ndjson",
+            help="支持 txt / log / csv / jsonl / ndjson，以及 .gz / .zip 压缩包",
         )
         if uploaded_file is not None:
             st.caption(f"已选择 `{uploaded_file.name}`，大小 {uploaded_file.size:,} bytes")
             if st.button("导入文件", use_container_width=True):
                 raw_bytes = uploaded_file.getvalue()
                 file_name = uploaded_file.name
-                suffix = file_name.rsplit(".", 1)[-1].lower() if "." in file_name else ""
 
                 try:
+                    data, effective_name = decompress_log_bytes(raw_bytes, file_name)
+                    suffix = effective_name.rsplit(".", 1)[-1].lower() if "." in effective_name else ""
                     if suffix == "csv":
                         try:
-                            dataframe = pd.read_csv(io.BytesIO(raw_bytes), encoding="utf-8-sig")
+                            dataframe = pd.read_csv(io.BytesIO(data), encoding="utf-8-sig")
                         except UnicodeDecodeError:
-                            dataframe = pd.read_csv(io.BytesIO(raw_bytes), encoding="gb18030")
-                        _load_dataframe_source(dataframe, file_name, "csv")
+                            dataframe = pd.read_csv(io.BytesIO(data), encoding="gb18030")
+                        _load_dataframe_source(dataframe, effective_name, "csv")
                     elif suffix in {"jsonl", "ndjson"}:
-                        text = decode_log_bytes(raw_bytes)
+                        text = decode_log_bytes(data, effective_name)
                         dataframe = _parse_jsonl_dataframe(text)
-                        _load_dataframe_source(dataframe, file_name, "jsonl")
+                        _load_dataframe_source(dataframe, effective_name, "jsonl")
                     else:
-                        text = decode_log_bytes(raw_bytes)
-                        _load_text_source(text, file_name, "text")
+                        text = decode_log_bytes(data, effective_name)
+                        _load_text_source(text, effective_name, "text")
                     push_status_feedback("log_analyzer_import", "success", "日志数据导入成功。", title="导入完成")
                     st.rerun()
                 except Exception as exc:
@@ -374,6 +402,21 @@ def _render_overview_tab(
             "如需完整统计，请先分段导出或缩小范围。",
             title="分析范围已截断",
         )
+    detected_format = detect_log_format(_get_source_lines())
+    render_info_feedback(
+        f"识别格式: {LOG_FORMAT_LABELS.get(detected_format, detected_format)} | 洞察范围: `{scope_label}`",
+        title="格式识别",
+    )
+
+    alerts = evaluate_alert_rules(
+        summary,
+        error_threshold=float(st.session_state.log_analyzer_alert_error_threshold),
+        slow_threshold=float(st.session_state.log_analyzer_alert_slow_threshold),
+        error_ratio_threshold=float(st.session_state.log_analyzer_alert_error_ratio),
+    )
+    if alerts:
+        render_warning_feedback("；".join(alerts), title="阈值告警")
+
     level_counts = summary["level_counts"]
     metric_cols = st.columns(6)
     metric_cols[0].metric("总行数", f"{summary['total_lines']:,}")
@@ -519,6 +562,40 @@ def _render_active_conditions(
 
 
 def _render_filter_tab(source_lines: List[str]):
+    render_flash_status_feedback("log_analyzer_preset")
+
+    st.markdown("### 条件预设")
+    preset_name = st.text_input("预设名称", key="log_analyzer_preset_name", placeholder="例如：支付超时排查")
+    preset_action_cols = st.columns(3)
+    if preset_action_cols[0].button("保存当前条件", key="log_analyzer_save_preset", width="stretch"):
+        name = str(preset_name or "").strip()
+        if not name:
+            render_warning_feedback("请先输入预设名称。", title="保存失败")
+        else:
+            st.session_state.log_analyzer_saved_presets[name] = {
+                key: copy.deepcopy(st.session_state[key]) for key in PRESET_STATE_KEYS
+            }
+            push_status_feedback("log_analyzer_preset", "success", f"已保存预设「{name}」。", title="保存成功")
+            st.rerun()
+
+    saved_names = list(st.session_state.log_analyzer_saved_presets.keys())
+    if saved_names:
+        chosen_preset = preset_action_cols[1].selectbox(
+            "已存预设", saved_names, key="log_analyzer_apply_preset_select"
+        )
+        if preset_action_cols[2].button("应用预设", key="log_analyzer_apply_preset", width="stretch"):
+            snapshot = st.session_state.log_analyzer_saved_presets[chosen_preset]
+            for key, value in snapshot.items():
+                st.session_state[key] = copy.deepcopy(value)
+            push_status_feedback("log_analyzer_preset", "success", f"已应用预设「{chosen_preset}」。", title="应用成功")
+            st.rerun()
+        if st.button("删除预设", key="log_analyzer_delete_preset", width="stretch"):
+            st.session_state.log_analyzer_saved_presets.pop(chosen_preset, None)
+            push_status_feedback("log_analyzer_preset", "success", f"已删除预设「{chosen_preset}」。", title="删除成功")
+            st.rerun()
+    else:
+        preset_action_cols[1].caption("暂无已保存的预设")
+
     st.markdown("### 快速过滤")
     preset_cols = st.columns(5)
     if preset_cols[0].button("仅错误", use_container_width=True):
@@ -787,7 +864,7 @@ def _render_counter_table(title: str, pairs: List[tuple[Any, Any]], first_col: s
     )
 
 
-def _render_insights_tab(summary: Dict[str, Any], scope_label: str):
+def _render_insights_tab(summary: Dict[str, Any], scope_label: str, scope_lines: List[str]):
     st.caption(f"当前洞察范围: `{scope_label}`")
     top_n = int(st.session_state.log_analyzer_top_n)
 
@@ -816,6 +893,38 @@ def _render_insights_tab(summary: Dict[str, Any], scope_label: str):
             use_container_width=True,
         )
 
+    if st.session_state.log_analyzer_show_charts:
+        level_timeline = build_level_timeline(
+            scope_lines,
+            bucket_minutes=int(st.session_state.log_analyzer_timeline_bucket),
+        )
+        if level_timeline:
+            st.plotly_chart(
+                px.bar(
+                    pd.DataFrame(level_timeline),
+                    x="bucket",
+                    y=list(LEVEL_ORDER),
+                    title="级别分布直方图",
+                    barmode="stack",
+                ),
+                width="stretch",
+            )
+
+    st.markdown("### 标签分面")
+    labels = detect_log_labels(scope_lines)
+    if not labels:
+        render_info_feedback("未识别到可分面的标签（key=value 或 [组件]）。", title="标签分面")
+    else:
+        label_cols = st.columns(min(len(labels), 3))
+        for index, (label_key, values) in enumerate(labels.items()):
+            with label_cols[index % len(label_cols)]:
+                st.caption(f"{label_key}（唯一值 {len(values)}）")
+                st.dataframe(
+                    pd.DataFrame(values).rename(columns={"value": "值", "count": "次数"}),
+                    hide_index=True,
+                    width="stretch",
+                )
+
 
 def render_log_analysis_page():
     _ensure_defaults()
@@ -826,6 +935,12 @@ def render_log_analysis_page():
     st.sidebar.checkbox("显示图表", key="log_analyzer_show_charts")
     st.sidebar.number_input("慢日志阈值(ms)", min_value=0.0, step=100.0, key="log_analyzer_slow_threshold")
     st.sidebar.slider("Top N", min_value=5, max_value=20, key="log_analyzer_top_n")
+    st.sidebar.slider("直方图分桶(分钟)", min_value=1, max_value=15, key="log_analyzer_timeline_bucket")
+    with st.sidebar.expander("阈值告警（可选）", expanded=False):
+        st.caption("填 0 表示关闭该条规则。")
+        st.number_input("错误行数 ≥", min_value=0.0, step=1.0, key="log_analyzer_alert_error_threshold")
+        st.number_input("慢日志条数 ≥", min_value=0.0, step=1.0, key="log_analyzer_alert_slow_threshold")
+        st.number_input("错误占比 ≥ (%)", min_value=0.0, max_value=100.0, step=1.0, key="log_analyzer_alert_error_ratio")
 
     tabs = st.tabs(["导入", "概览", "过滤", "搜索", "洞察"])
 
@@ -862,4 +977,4 @@ def render_log_analysis_page():
         _render_search_tab(source_lines)
 
     with tabs[4]:
-        _render_insights_tab(summary, active_scope_label)
+        _render_insights_tab(summary, active_scope_label, summary_lines)

@@ -1,4 +1,8 @@
+import gzip
+import io
+import json
 import sys
+import zipfile
 from pathlib import Path
 
 import pandas as pd
@@ -9,8 +13,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from qa_toolkit.utils.log_analysis import (
     apply_json_filters,
     apply_text_filters,
+    build_level_timeline,
+    decode_log_bytes,
+    decompress_log_bytes,
     detect_json_columns,
+    detect_log_format,
+    detect_log_labels,
     detect_log_level,
+    evaluate_alert_rules,
     extract_timestamp,
     search_lines,
     summarize_log_lines,
@@ -161,3 +171,87 @@ def test_dataframe_to_lines_handles_nan_and_matches_semantics():
     df = pd.DataFrame({"a": ["x", "y"], "b": [1, None]})
     lines = dataframe_to_lines(df)
     assert lines == ["x | 1.0", "y | "]
+
+
+def test_detect_log_format_recognizes_major_formats():
+    """对标 lnav：自动识别 JSONL / CSV / Syslog / 访问日志 / 键值对 / 纯文本。"""
+    assert detect_log_format(['{"a":1}', '{"a":2}']) == "jsonl"
+    assert detect_log_format(["time,level,msg", "10:00,INFO,ok", "10:01,WARN,bad"]) == "csv"
+    assert detect_log_format(["Apr 05 09:30:01 host app[123]: started"]) == "syslog"
+    assert detect_log_format(['10.0.0.8 - - [05/Apr/2026:09:30:01 +0000] "GET /api HTTP/1.1" 200 12']) == "access_log"
+    assert detect_log_format(["INFO service=gateway traceId=abc001", "WARN service=auth traceId=abc002"]) == "key_value"
+    assert detect_log_format(["just some plain text", "another line"]) == "plain"
+    assert detect_log_format([]) == "plain"
+
+
+def test_decompress_log_bytes_handles_gzip_and_zip():
+    """对标 lnav：gzip/zip 日志无需手工解压即可导入。"""
+    payload = "2026-04-05 09:30:01 INFO service=gateway hello\n".encode("utf-8")
+
+    gz_bytes = gzip.compress(payload)
+    data, name = decompress_log_bytes(gz_bytes, "app.log.gz")
+    assert data == payload
+    assert name == "app.log"
+    assert decode_log_bytes(gz_bytes, "app.log.gz").startswith("2026-04-05")
+
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        archive.writestr("notes.txt", "ignore me")
+        archive.writestr("nested/app.log", payload)
+    data, name = decompress_log_bytes(buffer.getvalue(), "bundle.zip")
+    assert data == payload
+    assert name == "app.log"
+
+
+def test_decompress_log_bytes_rejects_broken_archive():
+    import pytest
+
+    with pytest.raises(ValueError, match="解压失败"):
+        decompress_log_bytes(b"\x1f\x8bbroken", "bad.log.gz")
+
+
+def test_build_level_timeline_buckets_by_level():
+    """对标 lnav histogram / Loki 日志指标：按分钟分桶且区分级别。"""
+    lines = [
+        "2026-04-05 09:30:01 INFO started",
+        "2026-04-05 09:30:20 ERROR failed",
+        "2026-04-05 09:31:05 WARN retry",
+        "2026-04-05 09:30:59 DEBUG noise",
+    ]
+    timeline = build_level_timeline(lines)
+
+    assert [item["bucket"] for item in timeline] == ["2026-04-05 09:30", "2026-04-05 09:31"]
+    assert timeline[0]["total"] == 3
+    assert timeline[0]["错误"] == 1
+    assert timeline[0]["调试"] == 1
+    assert timeline[1]["警告"] == 1
+
+
+def test_detect_log_labels_extracts_key_value_and_component():
+    """对标 Loki label-based 索引：提取低基数字段作为分面标签。"""
+    lines = [
+        "INFO [gateway] service=order traceId=abc001 duration=120ms",
+        "WARN [gateway] service=order traceId=abc002 duration=900ms",
+        "ERROR [auth] service=login traceId=abc003",
+    ]
+    labels = detect_log_labels(lines)
+
+    assert labels["组件"][0] == {"value": "gateway", "count": 2}
+    assert dict((item["value"], item["count"]) for item in labels["service"]) == {"order": 2, "login": 1}
+    assert "duration" not in labels  # 高基数字段被排除
+
+
+def test_evaluate_alert_rules_respects_thresholds():
+    """对标 Graylog alerts：错误数 / 慢日志 / 错误占比阈值触发。"""
+    summary = {
+        "total_lines": 10,
+        "level_counts": {"错误": 3, "警告": 1, "信息": 6, "调试": 0, "其他": 0},
+        "slow_line_count": 2,
+    }
+
+    assert evaluate_alert_rules(summary) == []
+    assert evaluate_alert_rules(summary, error_threshold=3)[0].startswith("错误行数 3")
+    assert evaluate_alert_rules(summary, slow_threshold=2)[0].startswith("慢日志 2")
+    alerts = evaluate_alert_rules(summary, error_ratio_threshold=30)
+    assert any("错误占比 30.0%" in alert for alert in alerts)
+    assert evaluate_alert_rules({"total_lines": 0}, error_threshold=1) == []

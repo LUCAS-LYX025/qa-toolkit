@@ -287,7 +287,7 @@ Switch tools from the sidebar. Every tool page has its own docs and run history.
 | 🤖 API automation | Generate and run scripts from specs or pasted curl, three-scope variables + pre/post scripts for dependent requests, structured assertion/extraction selectors, reusable collections, JUnit XML export, failure categories + regression/flaky + history trends, JSON Schema contract assertions, jq-style queries, Git-friendly YAML collections, CSV data-driven runs, per-case controls, response snapshots, polling assertions + execution traces, tag filtering and environment matrix, HAR replay with noise fields, CLI/webhook notifications | Scripts + HTML / JUnit / CSV report |
 | 🚀 API performance | Lightweight load testing, sequential APIs, CSV params, transaction aggregation, P50/P90/P95/P99 percentiles | HTML, JSON, CSV |
 | 🛡️ API security | API baseline, APK/IPA/APPX static scan, web scan, Nuclei templates | Markdown, JSON, CSV, PDF |
-| 📜 Log analysis | Level stats, status code / IP / endpoint distribution, anomaly insights | Stats tables, CSV |
+| 📜 Log analysis | Format detection, gzip/zip import, level histogram, label facets, saved condition presets, alert thresholds, status code / IP / endpoint and anomaly insights | Stats tables, CSV |
 | 🧩 JSON tools | Format, validate, diff, JSONPath extraction | JSON, text |
 | 📊 BI data analysis | Charting aid for data-analysis testing | Charts |
 | 🆚 Text compare | Line- and word-level diffs of two versions of a doc or config | Unified Diff, side-by-side view |

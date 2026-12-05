@@ -161,3 +161,60 @@ def test_large_log_analysis_cap_constant():
     from qa_toolkit.ui.pages import log_analysis_page
 
     assert log_analysis_page.MAX_ANALYZE_LINES == 100_000
+
+
+LOG_PAGE_SCRIPT = f"""
+import sys
+sys.path.insert(0, {str(Path(__file__).resolve().parents[1] / 'src')!r})
+from qa_toolkit.ui.pages.log_analysis_page import render_log_analysis_page
+render_log_analysis_page()
+"""
+
+
+def _loaded_log_app():
+    from streamlit.testing.v1 import AppTest
+
+    from qa_toolkit.ui.pages.log_analysis_page import SAMPLE_LOG_TEXT
+
+    app = AppTest.from_string(LOG_PAGE_SCRIPT, default_timeout=30)
+    app.session_state["log_analyzer_raw_text"] = SAMPLE_LOG_TEXT
+    app.session_state["log_analyzer_source_name"] = "示例日志"
+    app.run()
+    assert not app.exception, [item.value for item in app.exception]
+    return app
+
+
+def test_log_page_format_detection_and_label_facets_render():
+    """平台对标：格式识别与 Loki 式标签分面在实际页面可见。"""
+    app = _loaded_log_app()
+    markdown = "\n".join(item.value for item in app.markdown)
+    assert "格式识别" in markdown
+    assert "识别格式: 键值对日志" in markdown
+    assert "标签分面" in markdown
+
+
+def test_log_page_saved_preset_round_trip():
+    """平台对标：Graylog 式条件预设可保存并在清空后复用。"""
+    app = _loaded_log_app()
+    app.session_state["log_analyzer_include_keyword"] = "RuntimeException"
+    app.run()
+    app.text_input(key="log_analyzer_preset_name").set_value("支付排查").run()
+    app.button(key="log_analyzer_save_preset").click().run()
+    assert "支付排查" in app.session_state["log_analyzer_saved_presets"]
+
+    app.session_state["log_analyzer_include_keyword"] = ""
+    app.run()
+    app.selectbox(key="log_analyzer_apply_preset_select").set_value("支付排查").run()
+    app.button(key="log_analyzer_apply_preset").click().run()
+    assert app.session_state["log_analyzer_include_keyword"] == "RuntimeException"
+
+
+def test_log_page_alert_threshold_shows_overview_warning():
+    """平台对标：Graylog 式阈值告警在概览页即时提示。"""
+    app = _loaded_log_app()
+    app.session_state["log_analyzer_alert_error_threshold"] = 1.0
+    app.run()
+    assert not app.exception, [item.value for item in app.exception]
+    markdown = "\n".join(item.value for item in app.markdown)
+    assert "阈值告警" in markdown
+    assert "已达到告警阈值 1" in markdown

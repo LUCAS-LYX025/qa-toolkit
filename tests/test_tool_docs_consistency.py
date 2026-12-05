@@ -171,6 +171,40 @@ class TestRegexDocs:
             assert "三大" not in text, f"{locale} 正则工具仍写「三大模块」，实际有四个"
 
 
+class TestLogAnalyzerDocs:
+    """平台对标增强后，源文与四语必须同步说明新能力，并去掉已失效的旧描述。"""
+
+    SOURCE_NEEDLES = (
+        "格式识别", "标签分面", "级别分布直方图", "条件预设", "阈值告警", ".gz", ".zip",
+    )
+    LOCALE_NEEDLES = {
+        "zh-CN": ("格式识别", "标签分面", "级别分布直方图", "条件预设", "阈值告警", ".gz", ".zip"),
+        "en-US": ("format detection", "label facets", "level histogram", "saved presets", "alert thresholds", ".gz", ".zip"),
+        "zh-TW": ("格式識別", "標籤分面", "級別分佈直方圖", "條件預設", "閾值告警", ".gz", ".zip"),
+        "ko-KR": ("형식 감지", "라벨 패싯", "레벨 히스토그램", "조건 프리셋", "알림 임계값", ".gz", ".zip"),
+    }
+
+    def test_source_mentions_new_capabilities(self):
+        text = _text(_source_docs()["log_analyzer"])
+        for needle in self.SOURCE_NEEDLES:
+            assert needle in text, f"源文日志分析说明缺「{needle}」"
+
+    def test_every_locale_mentions_new_capabilities(self):
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["log_analyzer"])
+            for needle in self.LOCALE_NEEDLES[locale]:
+                assert needle.lower() in text.lower(), f"{locale} 日志分析说明缺「{needle}」"
+
+    def test_no_stale_auto_apply_claim(self):
+        stale = ("自动应用过滤", "自動應用過濾", "optional auto-apply", "streaming/limited")
+        docs = [("source", _source_docs()["log_analyzer"])]
+        docs += [(loc, _locale_docs(loc)["log_analyzer"]) for loc in LOCALES]
+        for label, doc in docs:
+            text = _text(doc)
+            for needle in stale:
+                assert needle not in text, f"{label} 仍写有已失效的描述「{needle}」"
+
+
 class TestDependencyHints:
     def test_croniter_is_not_described_as_missing_dependency(self):
         """croniter 已在 requirements-ui.txt，说明里不该再叫用户单独装。"""
