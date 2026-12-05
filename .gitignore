@@ -21,6 +21,7 @@ workspace/mobsf_profile.local.json
 .qa-audit/
 .npm-cache/
 .tunnel/
+.pytest-basetemp/
 
 # Python 打包产物（pip install -e . / pip wheel . 会生成，不进仓库）
 build/
