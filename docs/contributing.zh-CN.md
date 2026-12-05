@@ -33,7 +33,7 @@ streamlit run streamlit_app.py
 ### 检查命令
 
 ```bash
-pytest                                  # 全量(约 1108 条)
+pytest                                  # 全量(约 1137 条)
 pytest tests/test_data_generator.py -v  # 单个文件
 ```
 
@@ -43,7 +43,7 @@ pytest tests/test_data_generator.py -v  # 单个文件
 pytest --basetemp=/tmp/qa-pytest-<your-name>
 ```
 
-浏览器端到端回归使用维护者本地的独立 Playwright 工程（20 个用例文件），未随仓库发布。公开贡献者以 `pytest` 全量测试为验收标准；如需 E2E 验证，请在 Issue 中说明场景，由维护者执行。
+浏览器端到端回归使用维护者本地的独立 Playwright 工程（25 个用例文件），未随仓库发布。公开贡献者以 `pytest` 全量测试为验收标准；如需 E2E 验证，请在 Issue 中说明场景，由维护者执行。
 
 ### 代码位置
 
@@ -59,6 +59,15 @@ pytest --basetemp=/tmp/qa-pytest-<your-name>
 ## 文档与翻译
 
 保持中英 README 同步,每页顶部保留语言互链。新增文档时,有对应译文的一并维护(如 `SECURITY.md` 对应 `docs/security.zh-CN.md`)。
+
+**每轮功能/对标改动都要过一遍的清单**（只改工具表格不够）：
+
+1. 中英 README：News、17 个工具表、能力对比表、「对照知名开源项目」+「怎么选」、路线图，以及测试条数徽章与正文口径。
+2. 工具内说明：`src/qa_toolkit/support/documentation.py` 与四语 `src/qa_toolkit/config/locales/*.json`，使用说明和注意事项都要更新。
+3. `MANUAL.md` 与中英 `docs/SCREENSHOTS*.md`：动图没覆盖的新控件，补一句「在哪点」，别让读者找。
+4. `DESIGN.md`：写清取舍，包括**明确不做**什么。
+5. `SECURITY.md` / `docs/security.zh-CN.md`：新增输入面写清边界与尚未实现的护栏。
+6. 扩展 `tests/test_docs_consistency.py`、`tests/test_tool_docs_consistency.py`、`tests/test_demo_docs.py`，开 PR 前跑 `pytest tests/test_docs_consistency.py tests/test_tool_docs_consistency.py tests/test_demo_docs.py`。
 
 ## 演示素材规范
 

@@ -25,6 +25,8 @@
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
 > **📢 News · v1.7.0**：接口自动化的子进程执行支持取消与流式输出，生成脚本运行时外置为真实模块、跨页状态收进 typed store 门面；依赖升到 Streamlit 1.65 / pandas 2.3 / NumPy 2.2 / Plotly 7，E2E 全量适配新版前端后 99 条全绿。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.0)。
+>
+> **🔎 预览 · v1.7.1**：日志分析对标 lnav / Graylog / Loki——格式识别、gzip/zip 导入、级别直方图、标签分面、条件预设与阈值告警已合入；BI 数据分析对标 Superset / Metabase / Redash——全局过滤、语义层计算指标、图表预设与多卡片仪表盘、字段 X-Ray、指标告警在特性分支上。操作说明见 [MANUAL.md](MANUAL.md)，演示见 [界面与功能演示](docs/SCREENSHOTS.zh-CN.md)。
 
 <img src="docs/images/demo-navigate.webp" alt="QA Toolkit 操作演示：浏览 17 个工具并切换到其中一个" width="100%" />
 
@@ -54,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1108%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1137%20passed-blue)](#测试)
 
 </div>
 
@@ -401,6 +403,10 @@ register_workflow(WorkflowSpec(
 | 回放噪声字段：动态值只校验字段存在 | — | ◐ | — | ✓ |
 | 模板参数注入（JSON 附加约束，不改代码） | — | ◐ | ◐ | ✓ |
 | 生成质量体检 + 失败尝试记录 | — | ◐ | — | ✓ |
+| 日志格式自动识别 / gzip-zip 直接导入 | ◐ | ◐ | — | ✓ |
+| 日志级别直方图 / 标签分面 / 条件预设与阈值告警 | — | ◐ | — | ✓ |
+| 仪表盘全局过滤联动 / 语义层计算指标（AST 白名单） | — | ◐ | — | ✓ |
+| 图表预设与多卡片仪表盘 / 字段 X-Ray / 指标告警 | ◐ | ◐ | — | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -412,20 +418,21 @@ register_workflow(WorkflowSpec(
 
 如果你正在用或听说过下面这些项目，这张表说明 QA Toolkit 和它们的关系——定位不同，各有所长。
 
-最近新增的 5 个对照项目：
+最近新增的 6 个对照项目：
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
 | --- | --- | --- | --- | --- |
-| [gotests](https://github.com/cweill/gotests) | Go 表驱动测试生成器 | 低（go install） | 批量生成 Go 测试脚手架 | 模板参数注入、模板集外置与 golden 回归思路被吸收进用例生成器（不生成 Go 代码） |
-| [qodo-cover](https://github.com/qodo-ai/qodo-cover) | 覆盖率驱动的 AI 单测生成（已停维） | 中（要接 LLM 与覆盖率工具） | 单元测试覆盖率补齐 | 生成—校验—留痕闭环与失败原因回灌思路被吸收（不用其 AGPL 代码、不在 CI 跑真实模型） |
-| [DevPulse](https://github.com/scalefirstai/DevPulse) | 结果型研发健康度指标平台（KPI + 健康分） | 高（要接 GitHub / Jira / PagerDuty） | 团队级交付健康度持续监测 | 结果型 KPI + 0–100 健康分 + 四档分层 + 跨期偏移护栏被吸收进缺陷绩效分析（不接 DORA 采集器、不做常驻服务） |
-| [coverity_metrics](https://github.com/lejouni/coverity_metrics) | Coverity 静态分析指标导出（离线 HTML / ZIP） | 中（要有 Coverity 数据库） | 大规模静态扫描的离线报表与趋势 | 可携带 ZIP 反向渲染、匿名化稳定映射、大表格上限被吸收进报告链（不接 Coverity、不引 Plotly） |
-| [MantisBT](https://github.com/mantisbt/mantisbt) | 经典缺陷跟踪系统（PHP + DB） | 高（部署 + 数据库） | 团队缺陷全流程管理 | 默认配置与用户覆盖分层、升级前备份纪律被吸收进分层配置（不做缺陷平台、不引数据库） |
+| [lnav](https://github.com/tstack/lnav) | 终端日志查看器（格式识别 + SQL 查询 + 时间直方图） | 低（brew / apt） | 单机上翻日志、按时间定位异常 | 格式自动识别、自动解压与时间直方图被吸收进日志分析（不做 SQL 控制台、不做实时 tail） |
+| [Graylog](https://github.com/Graylog2/graylog2-server) | 集中式日志管理平台（Streams / 搜索 DSL / 告警） | 高（服务端 + 存储） | 团队级日志采集与告警 | 保存查询条件与阈值告警被吸收进日志分析（不做采集 pipeline、不做常驻服务） |
+| [Loki](https://github.com/grafana/loki) | 标签索引式日志聚合（LogQL + 指标查询） | 高（分布式部署） | 云原生日志聚合与查询 | 标签分面思路被吸收进日志分析——`key=value` / `[组件]` 提取低基数字段（不做 LogQL、不做对象存储） |
+| [Superset](https://github.com/apache/superset) | 企业级 BI 平台（Explore / SQL Lab / 语义层 / 仪表盘） | 高（Python + 元数据DB） | 团队自助分析与可视化 | 仪表盘全局过滤、语义层计算指标、保存图表与多卡片仪表盘被吸收进 BI 工具（不做 SQL Lab、不做多租户） |
+| [Metabase](https://github.com/metabase/metabase) | 自助式 BI（X-Ray 自动探索 / 问题 / 模型） | 中-高（JAR / Docker） | 业务同学自助查数 | 字段 X-Ray 一键画像与图表推荐被吸收进 BI 工具（不做模型/问题库、不做订阅报表） |
+| [Redash](https://github.com/getredash/redash) | 查询驱动的 BI（参数化查询 / 可视化 / 告警） | 中（Docker + 数据源） | 以 SQL 为中心的报告与告警 | 查询告警思路被吸收进 BI 工具——指标上下限阈值，填 0 关闭（不做数据源管理、不做定时邮件） |
 
 <details>
-<summary>展开查看完整对照表（20 个项目）与选择指南</summary>
+<summary>展开查看完整对照表（26 个项目）与选择指南</summary>
 
-**完整对照表**（按类别分组，共 20 个项目）
+**完整对照表**（按类别分组，共 26 个项目）
 
 > 接口调试与流量
 
@@ -476,6 +483,22 @@ register_workflow(WorkflowSpec(
 | [distilabel](https://github.com/argilla-io/distilabel) | 合成数据 + AI 反馈管线 | 中（要接 LLM 供应商） | 构造偏好数据集、LLM 评测集 | LLM 评测导出格式（Alpaca / ShareGPT / JSONL）与案例墙写法被吸收；LLM 管线本身不做 |
 | [easy-dataset](https://github.com/ConardLi/easy-dataset) | LLM 数据集标注工具 | 低-中（桌面/NPM/Docker） | 大模型数据集整理与标注 | 徽章墙 / News / 视频 Demo 的推广位、按场景分组的功能表被吸收进 README（桌面客户端打包不做） |
 
+> 日志分析
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [lnav](https://github.com/tstack/lnav) | 终端日志查看器（格式识别 + SQL 查询 + 时间直方图） | 低（brew / apt） | 单机上翻日志、按时间定位异常 | 格式自动识别、自动解压与时间直方图被吸收进日志分析（不做 SQL 控制台、不做实时 tail） |
+| [Graylog](https://github.com/Graylog2/graylog2-server) | 集中式日志管理平台（Streams / 搜索 DSL / 告警） | 高（服务端 + 存储） | 团队级日志采集与告警 | 保存查询条件与阈值告警被吸收进日志分析（不做采集 pipeline、不做常驻服务） |
+| [Loki](https://github.com/grafana/loki) | 标签索引式日志聚合（LogQL + 指标查询） | 高（分布式部署） | 云原生日志聚合与查询 | 标签分面思路被吸收进日志分析——`key=value` / `[组件]` 提取低基数字段（不做 LogQL、不做对象存储） |
+
+> BI 与可视化
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [Superset](https://github.com/apache/superset) | 企业级 BI 平台（Explore / SQL Lab / 语义层 / 仪表盘） | 高（Python + 元数据DB） | 团队自助分析与可视化 | 仪表盘全局过滤、语义层计算指标、保存图表与多卡片仪表盘被吸收进 BI 工具（不做 SQL Lab、不做多租户） |
+| [Metabase](https://github.com/metabase/metabase) | 自助式 BI（X-Ray 自动探索 / 问题 / 模型） | 中-高（JAR / Docker） | 业务同学自助查数 | 字段 X-Ray 一键画像与图表推荐被吸收进 BI 工具（不做模型/问题库、不做订阅报表） |
+| [Redash](https://github.com/getredash/redash) | 查询驱动的 BI（参数化查询 / 可视化 / 告警） | 中（Docker + 数据源） | 以 SQL 为中心的报告与告警 | 查询告警思路被吸收进 BI 工具——指标上下限阈值，填 0 关闭（不做数据源管理、不做定时邮件） |
+
 > 本工具
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
@@ -500,6 +523,10 @@ register_workflow(WorkflowSpec(
 - 要团队级研发健康度持续监测（Cycle Time / MTTR 等）→ DevPulse 更对口；这里只借结果型健康分与四档分层，不做数据采集器
 - 要 Coverity 静态扫描的离线报表与跨季度趋势 → coverity_metrics 更对口；这里借的是 ZIP 反向渲染与匿名化交付
 - 要团队缺陷全流程管理（工作流 / 权限 / 自定义字段）→ MantisBT 是成熟选择；这里只借配置分层与安全升级纪律
+- 单机翻日志、想按时间或级别快速定位 → lnav 更顺手；这里借的是格式识别与直方图，方便在测试流程里直接出统计表
+- 要团队级日志采集、流式查询与集中告警 → Graylog / Loki 才是完整方案；这里只做本地文件的条件预设、标签分面与阈值提示
+- 要团队自助 BI、SQL Lab 与模型管理 → Superset / Metabase 更对口；这里只做单数据集的过滤联动、计算指标与字段画像
+- 以 SQL 查询为中心、要参数化报表与定时推送 → Redash 更合适；这里只在已导入数据上做指标阈值提示
 - 需要「需求 → 用例 → 执行 → 报告 → 签字」一条龙、数据不出本机 → 这种场景才轮到 QA Toolkit
 
 这些项目里好的设计我们尽量吸收（取舍记录在 `DESIGN.md`），但边界也清楚：QA Toolkit 不做多租户、不做托管 Mock、不做重型脚本引擎——单机工具的确定性和低门槛优先。
@@ -620,7 +647,15 @@ flowchart TB
 
 ## 路线图
 
-按版本倒序排列，最近 3 个版本默认展开，更早版本折叠在下方。每个版本标注发布日期。
+按版本倒序排列，最近 4 个版本默认展开，更早版本折叠在下方。每个版本标注发布日期。
+
+### v1.7.1 · 2026-12-05（进行中）
+
+| 状态 | 事项 |
+| --- | --- |
+| ✅ 已完成 | 对标 lnav / Graylog / Loki：日志格式识别、gzip/zip 导入、级别分布直方图、标签分面、条件预设与阈值告警（#613） |
+| 🔄 待合入 | 对标 Superset / Metabase / Redash：BI 全局过滤联动、AST 白名单计算指标、图表预设与多卡片仪表盘、字段 X-Ray、指标告警 |
+| ✅ 已完成 | 全局文档同步：中英 README 对标表 / 怎么选 / 能力表 / 路线图、DESIGN、MANUAL、中英演示与贡献/安全文档 |
 
 ### v1.7.0 · 2026-12-04
 
@@ -739,11 +774,11 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1108 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1137 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
-| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（20 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
+| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（25 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
 | 完整操作手册 | [MANUAL.md](MANUAL.md) |
 
 </details>

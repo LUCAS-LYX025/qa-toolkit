@@ -25,6 +25,8 @@
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
 
 > **📢 News · v1.7.0**: API-automation runs can now be cancelled and streamed, the generated-script runtime is a real module, and cross-page state lives behind a typed store facade; the stack moved to Streamlit 1.65 / pandas 2.3 / NumPy 2.2 / Plotly 7, and all 99 E2E cases pass against the new frontend. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.0).
+>
+> **🔎 Preview · v1.7.1**: Log analysis now borrows from lnav / Graylog / Loki — format detection, gzip/zip import, level histograms, label facets, saved condition presets and alert thresholds are merged. BI analysis borrows from Superset / Metabase / Redash — dashboard-wide filters, semantic calculated metrics, saved charts and multi-card dashboards, field X-Ray and metric alerts are on a feature branch. See [MANUAL.md](MANUAL.md) and [UI & feature demos](docs/SCREENSHOTS.md).
 
 <img src="docs/images/demo-navigate-en.webp" alt="QA Toolkit demo: browse all 17 tools and switch into one" width="100%" />
 
@@ -54,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1108%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1137%20passed-blue)](#tests)
 
 </div>
 
@@ -401,6 +403,10 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Replay noise fields (dynamic values checked for presence only) | — | ◐ | — | ✓ |
 | Template parameter injection (JSON constraints, no code edits) | — | ◐ | ◐ | ✓ |
 | Generation quality check with failed-attempt audit trail | — | ◐ | — | ✓ |
+| Log format auto-detection / gzip-zip import | ◐ | ◐ | — | ✓ |
+| Log-level histograms / label facets / saved filters and alert thresholds | — | ◐ | — | ✓ |
+| Dashboard-wide filters / semantic calculated metrics (AST allowlist) | — | ◐ | — | ✓ |
+| Saved charts and multi-card dashboards / field X-Ray / metric alerts | ◐ | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -412,20 +418,21 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 
 If you use or have heard of these projects, this table shows how QA Toolkit relates to them — different positioning, each with its own strengths.
 
-The 5 most recently added comparison projects:
+The 6 most recently added comparison projects:
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
 | --- | --- | --- | --- | --- |
-| [gotests](https://github.com/cweill/gotests) | Go table-driven test generator | Low (`go install`) | Generating Go test scaffolding in bulk | Template parameter injection, external templates and golden tests informed the case generator (no Go code emitted) |
-| [qodo-cover](https://github.com/qodo-ai/qodo-cover) | Coverage-driven AI unit-test generation (unmaintained) | Mid (LLM + coverage tooling) | Closing unit-test coverage gaps | The generate → validate → log loop and failure feedback informed this project (no AGPL code, no live model calls in CI) |
-| [DevPulse](https://github.com/scalefirstai/DevPulse) | Outcome-based engineering health metrics (KPIs + health score) | High (GitHub / Jira / PagerDuty hooks) | Continuous team delivery health monitoring | Outcome KPIs + 0–100 health score + four bands + cross-period shift guardrails informed defect performance (no DORA collectors, no always-on server) |
-| [coverity_metrics](https://github.com/lejouni/coverity_metrics) | Coverity static-analysis metrics export (offline HTML / ZIP) | Mid (needs a Coverity DB) | Offline reports and trends for large static scans | Portable ZIP reverse-render, anonymized stable mapping and large-table cap informed the report chain (no Coverity integration, no Plotly) |
-| [MantisBT](https://github.com/mantisbt/mantisbt) | Classic bug tracker (PHP + DB) | High (deploy + database) | Team-wide defect lifecycle management | Defaults/user override split and upgrade-backup discipline informed layered settings (no bug tracker, no database) |
+| [lnav](https://github.com/tstack/lnav) | Terminal log viewer (format detection + SQL queries + time histogram) | Low (brew / apt) | Browsing logs on one machine and locating spikes by time | Format auto-detection, transparent decompression and time histograms informed log analysis (no SQL console, no live tailing) |
+| [Graylog](https://github.com/Graylog2/graylog2-server) | Centralized log management (Streams / search DSL / alerts) | High (server + storage) | Team-wide log collection and alerting | Saved queries and alert thresholds informed log analysis (no ingestion pipeline, no always-on service) |
+| [Loki](https://github.com/grafana/loki) | Label-indexed log aggregation (LogQL + metric queries) | High (distributed deployment) | Cloud-native log aggregation and querying | Label facets informed log analysis — `key=value` / `[component]` extracts low-cardinality fields (no LogQL, no object storage) |
+| [Superset](https://github.com/apache/superset) | Enterprise BI platform (Explore / SQL Lab / semantic layer / dashboards) | High (Python + metadata DB) | Team self-service analytics and visualization | Dashboard-wide filters, calculated metrics, saved charts and multi-card dashboards informed the BI tool (no SQL Lab, no multi-tenancy) |
+| [Metabase](https://github.com/metabase/metabase) | Self-service BI (X-Ray auto-exploration / questions / models) | Mid-High (JAR / Docker) | Business users exploring data themselves | Field X-Ray profiling and chart recommendations informed the BI tool (no question/model library, no subscriptions) |
+| [Redash](https://github.com/getredash/redash) | Query-driven BI (parameterized queries / visualizations / alerts) | Mid (Docker + data sources) | SQL-centric reporting and alerting | Query alerting informed the BI tool — upper/lower metric thresholds, 0 disables them (no data-source management, no scheduled email) |
 
 <details>
-<summary>Show the full comparison table (20 projects) and how to choose</summary>
+<summary>Show the full comparison table (26 projects) and how to choose</summary>
 
-**Full comparison table** (grouped by category, 20 projects)
+**Full comparison table** (grouped by category, 26 projects)
 
 > API debugging & traffic
 
@@ -476,6 +483,22 @@ The 5 most recently added comparison projects:
 | [distilabel](https://github.com/argilla-io/distilabel) | Synthetic data + AI feedback pipelines | Mid (LLM providers needed) | Preference datasets, LLM eval sets | LLM eval export formats (Alpaca / ShareGPT / JSONL) and the use-case wall were adopted; the LLM pipeline itself is out of scope |
 | [easy-dataset](https://github.com/ConardLi/easy-dataset) | LLM dataset annotation tool | Low-Mid (desktop/NPM/Docker) | Dataset curation and labeling | Badge wall / News / demo video slots and scenario-grouped feature tables were adopted in the README (desktop packaging is out of scope) |
 
+> Log analysis
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [lnav](https://github.com/tstack/lnav) | Terminal log viewer (format detection + SQL queries + time histogram) | Low (brew / apt) | Browsing logs on one machine and locating spikes by time | Format auto-detection, transparent decompression and time histograms informed log analysis (no SQL console, no live tailing) |
+| [Graylog](https://github.com/Graylog2/graylog2-server) | Centralized log management (Streams / search DSL / alerts) | High (server + storage) | Team-wide log collection and alerting | Saved queries and alert thresholds informed log analysis (no ingestion pipeline, no always-on service) |
+| [Loki](https://github.com/grafana/loki) | Label-indexed log aggregation (LogQL + metric queries) | High (distributed deployment) | Cloud-native log aggregation and querying | Label facets informed log analysis — `key=value` / `[component]` extracts low-cardinality fields (no LogQL, no object storage) |
+
+> BI and visualization
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [Superset](https://github.com/apache/superset) | Enterprise BI platform (Explore / SQL Lab / semantic layer / dashboards) | High (Python + metadata DB) | Team self-service analytics and visualization | Dashboard-wide filters, calculated metrics, saved charts and multi-card dashboards informed the BI tool (no SQL Lab, no multi-tenancy) |
+| [Metabase](https://github.com/metabase/metabase) | Self-service BI (X-Ray auto-exploration / questions / models) | Mid-High (JAR / Docker) | Business users exploring data themselves | Field X-Ray profiling and chart recommendations informed the BI tool (no question/model library, no subscriptions) |
+| [Redash](https://github.com/getredash/redash) | Query-driven BI (parameterized queries / visualizations / alerts) | Mid (Docker + data sources) | SQL-centric reporting and alerting | Query alerting informed the BI tool — upper/lower metric thresholds, 0 disables them (no data-source management, no scheduled email) |
+
 > This tool
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
@@ -500,6 +523,10 @@ The 5 most recently added comparison projects:
 - Need continuous team delivery health monitoring (Cycle Time / MTTR) → DevPulse is the better fit; this project borrows only the outcome health score and four bands, not the data collectors
 - Need offline reports and quarter-over-quarter trends for Coverity static scans → coverity_metrics is purpose-built; here you get ZIP reverse-render and anonymized delivery
 - Need team-wide defect lifecycle management (workflows / permissions / custom fields) → MantisBT is mature; this project borrows only config layering and upgrade-backup discipline
+- Browsing logs on one machine and locating spikes by time or level → lnav is handier; here the same ideas feed statistics tables inside the test workflow
+- Need team-wide collection, streaming queries and centralized alerting → Graylog / Loki are the complete answer; here you get local-file filters, label facets and threshold hints
+- Need team self-service BI with SQL Lab and models → Superset / Metabase are the better fit; here it is one dataset with linked filters, calculated metrics and field profiling
+- Need SQL-centric parameterized reports with scheduled delivery → Redash is purpose-built; here alerts only annotate metrics on already-imported data
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
 
 We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.
@@ -620,7 +647,15 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 
 ## Roadmap
 
-Listed newest version first; the 3 most recent versions are expanded by default, older ones are collapsed below. Each version shows its release date.
+Listed newest version first; the 4 most recent versions are expanded by default, older ones are collapsed below. Each version shows its release date.
+
+### v1.7.1 · 2026-12-05 (in progress)
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | lnav / Graylog / Loki inspired: log format detection, gzip/zip import, level histograms, label facets, saved filters and alert thresholds (#613) |
+| 🔄 Pending merge | Superset / Metabase / Redash inspired: dashboard-wide filters, AST-allowlisted calculated metrics, saved charts and multi-card dashboards, field X-Ray, metric alerts |
+| ✅ Shipped | Global docs sync: Chinese/English benchmark table, how-to-choose, capability table and roadmap, DESIGN, MANUAL, demos plus contributing/security docs |
 
 ### v1.7.0 · 2026-12-04
 
@@ -739,11 +774,11 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1108 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1137 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
-| Browser E2E regression | Maintained in a separate local E2E project (20 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
+| Browser E2E regression | Maintained in a separate local E2E project (25 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
 | Full manual | [MANUAL.md](MANUAL.md) |
 
 </details>

@@ -248,6 +248,8 @@ This page walks through all 17 tools of QA Toolkit using **real screenshots and 
 
 ![Log analysis: sample loaded and overview / insights switched](images/demo-log-analysis.webp)
 
+> The animation stops at "sample loaded and overview / insights switched". The format badge is on the overview page after import, saved filters live in **Filter**, and the level histogram, label facets and alert thresholds live in **Insights**. Archive import and thresholds are not re-recorded; see [MANUAL.md](../MANUAL.md).
+
 <details>
 <summary>Static screenshot: log analysis</summary>
 
@@ -293,7 +295,7 @@ This page walks through all 17 tools of QA Toolkit using **real screenshots and 
 
 ![BI analysis: data uploaded and charts loaded](images/demo-bi-analysis.webp)
 
-> The animation stops at "data uploaded and charts loaded". Global filters, calculated metrics, presets and dashboards live in "Charts & export → Chart workbench" after loading data.
+> The animation stops at "data uploaded and charts loaded". Global filters, calculated metrics, presets and dashboards live in "Charts & export → Chart workbench" after loading data; calculated metrics accept field names and arithmetic only, and hostile expressions are rejected.
 
 <details>
 <summary>Static screenshot: BI data analysis</summary>

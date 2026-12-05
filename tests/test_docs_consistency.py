@@ -28,6 +28,12 @@ BENCHMARK_PROJECTS = {
     "DevPulse": "scalefirstai/DevPulse",
     "coverity_metrics": "lejouni/coverity_metrics",
     "MantisBT": "mantisbt/mantisbt",
+    "lnav": "tstack/lnav",
+    "Graylog": "Graylog2/graylog2-server",
+    "Loki": "grafana/loki",
+    "Superset": "apache/superset",
+    "Metabase": "metabase/metabase",
+    "Redash": "getredash/redash",
 }
 
 
@@ -54,6 +60,7 @@ def test_roadmap_records_this_round(readme):
             "对标 DevPulse", "对标 coverity_metrics", "对标 MantisBT",
             "UI 工程判断 6 项改进", "响应式三级断点", "反馈文案诚实化", "版本面板",
             "内核整理三项", "typed store", "执行句柄",
+            "v1.7.1", "对标 lnav / Graylog / Loki", "对标 Superset / Metabase / Redash", "全局文档同步",
         )
     else:
         needles = (
@@ -63,6 +70,7 @@ def test_roadmap_records_this_round(readme):
             "DevPulse inspired", "coverity_metrics inspired", "MantisBT inspired",
             "Six UI engineering fixes", "responsive breakpoints", "skip link", "honest feedback copy", "version panel",
             "Three core refactors", "typed store", "streaming subprocess",
+            "v1.7.1", "lnav / Graylog / Loki inspired", "Superset / Metabase / Redash inspired", "Global docs sync",
         )
     for needle in needles:
         assert needle in roadmap, f"{readme} 路线图缺「{needle}」"
@@ -84,6 +92,10 @@ def test_capability_table_and_tool_row_cover_new_features(readme):
         "report-from-zip" if readme == "README.en.md" else "report-from-zip",
         "anonym" if readme == "README.en.md" else "匿名化",
         "layered settings" if readme == "README.en.md" else "分层配置",
+        "label facets" if readme == "README.en.md" else "标签分面",
+        "gzip-zip import" if readme == "README.en.md" else "gzip/zip 导入",
+        "field X-Ray" if readme == "README.en.md" else "字段 X-Ray",
+        "AST",
     ):
         assert needle.lower() in text.lower(), f"{readme} 缺能力描述「{needle}」"
 
@@ -144,6 +156,14 @@ def test_design_records_the_benchmark_decision():
     section_42 = text.split("## 42.", 1)[1]
     for needle in ("DevPulse", "coverity_metrics", "MantisBT", "健康分", "匿名化", "分层配置"):
         assert needle in section_42, f"DESIGN 第 42 节缺「{needle}」的取舍"
+    assert "## 44." in text, "DESIGN 缺第 44 节日志对标决策"
+    section_44 = text.split("## 44.", 1)[1]
+    for needle in ("lnav", "Graylog", "Loki", "解压体积上限", "标签分面", "阈值告警"):
+        assert needle in section_44, f"DESIGN 第 44 节缺「{needle}」的取舍"
+    assert "## 45." in text, "DESIGN 缺第 45 节 BI 对标决策"
+    section_45 = text.split("## 45.", 1)[1]
+    for needle in ("Superset", "Metabase", "Redash", "AST 白名单", "字段 X-Ray", "rerun"):
+        assert needle in section_45, f"DESIGN 第 45 节缺「{needle}」的取舍"
 
 
 @pytest.mark.parametrize("doc", ["docs/SCREENSHOTS.zh-CN.md", "docs/SCREENSHOTS.md"])
@@ -151,9 +171,15 @@ def test_demo_doc_points_to_manual_for_new_features(doc):
     text = _read(doc)
     assert "MANUAL.md" in text and "JSONL" in text, f"{doc} 没指向 MANUAL 的新功能说明"
     if doc.endswith(".zh-CN.md"):
-        needles = ("模板参数", "生成质量体检", "回放噪声字段", "质量健康分", "report-from-zip", "settings")
+        needles = (
+            "模板参数", "生成质量体检", "回放噪声字段", "质量健康分", "report-from-zip", "settings",
+            "条件预设在「过滤」页", "危险表达式会被拒绝",
+        )
     else:
-        needles = ("template parameters", "generation quality check", "replay noise fields", "health score", "report-from-zip", "settings")
+        needles = (
+            "template parameters", "generation quality check", "replay noise fields", "health score", "report-from-zip", "settings",
+            "saved filters live in **Filter**", "hostile expressions are rejected",
+        )
     for needle in needles:
         assert needle.lower() in text.lower(), f"{doc} 没标注新增能力「{needle}」"
 
@@ -190,8 +216,8 @@ def test_readme_dependency_pins_follow_requirements(readme, needles, stale):
 def test_security_policies_cover_new_input_surfaces():
     """英文 SECURITY.md 曾长期停在 749 条用例和旧依赖版本，这里把两边一起锁住。"""
     for name, needles in (
-        ("SECURITY.md", ("Template parameters", "noise fields", "streamlit==1.65.0", "report-from-zip", "--anonymize")),
-        ("docs/security.zh-CN.md", ("模板参数", "噪声字段", "streamlit==1.65.0", "report-from-zip", "--anonymize")),
+        ("SECURITY.md", ("Template parameters", "noise fields", "streamlit==1.65.0", "report-from-zip", "--anonymize", "AST allowlist", "no decompressed-size cap")),
+        ("docs/security.zh-CN.md", ("模板参数", "噪声字段", "streamlit==1.65.0", "report-from-zip", "--anonymize", "AST 白名单", "没有解压后体积上限")),
     ):
         text = _read(name)
         for needle in needles:
@@ -248,3 +274,47 @@ def test_deep_docs_have_both_languages_and_entry_points():
         for zh, en in pairs:
             for name in (zh, en):
                 assert name in text, f"{readme} 缺深度文档入口「{name}」"
+
+
+def test_contributing_records_browser_regression_scale():
+    """E2E 文件数从 20 涨到 25 后，两份贡献文档都漏改过，这里锁住口径。"""
+    for name, current, stale in (
+        ("CONTRIBUTING.md", "25 test files", "20 test files"),
+        ("docs/contributing.zh-CN.md", "25 个用例文件", "20 个用例文件"),
+        ("README.md", "25 个用例文件", "20 个用例文件"),
+        ("README.en.md", "25 test files", "20 test files"),
+    ):
+        text = _read(name)
+        assert current in text, f"{name} 的 E2E 文件数没同步到 25"
+        assert stale not in text, f"{name} 仍残留旧文件数「{stale}」"
+
+
+def test_global_docs_cover_platform_parity_and_honest_status():
+    """近两轮对标后最容易漏的是 README 的跨章节内容，而不只是工具条目。"""
+    zh_readme = _read("README.md")
+    en_readme = _read("README.en.md")
+    for name, text, needles in (
+        (
+            "README.md",
+            zh_readme,
+            ("预览 · v1.7.1", "最近新增的 6 个对照项目", "完整对照表（26 个项目）", "展开查看完整对照表（26 个项目）", "🔄 待合入"),
+        ),
+        (
+            "README.en.md",
+            en_readme,
+            ("Preview · v1.7.1", "6 most recently added", "full comparison table (26 projects)", "26 projects", "Pending merge"),
+        ),
+    ):
+        for needle in needles:
+            assert needle in text, f"{name} 缺「{needle}」"
+
+    manual = _read("MANUAL.md")
+    for needle in (".gz / .zip", "标签分面", "字段 X-Ray", "AST 白名单", "全局过滤"):
+        assert needle in manual, f"MANUAL 缺平台对标能力「{needle}」"
+
+    # 流程也要锁：下次只改工具表、忘了跨章节同步时，贡献文档里的清单还在，人能照着做。
+    for name, needle in (
+        ("CONTRIBUTING.md", "Checklist for every feature / benchmark round"),
+        ("docs/contributing.zh-CN.md", "每轮功能/对标改动都要过一遍的清单"),
+    ):
+        assert needle in _read(name), f"{name} 缺全局文档更新清单"

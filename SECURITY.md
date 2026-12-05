@@ -12,7 +12,7 @@ Include the affected version or commit, operating system, how you run the app (l
 
 ## How reports are handled
 
-After confirming impact, maintainers fix the issue on a private branch and run the relevant regressions — currently 1108 `pytest` cases plus browser end-to-end checks for key flows. Impact and upgrade guidance are published with the release once the fix ships. This policy does not promise a response deadline or long-term support for old versions.
+After confirming impact, maintainers fix the issue on a private branch and run the relevant regressions — currently 1137 `pytest` cases plus browser end-to-end checks for key flows. Impact and upgrade guidance are published with the release once the fix ships. This policy does not promise a response deadline or long-term support for old versions.
 
 ## Deployment guidance
 
@@ -27,6 +27,7 @@ This is a local-first Streamlit application with no backend service:
 - Report zip reverse-render (`report-from-zip`) reads `results.json` and traces in memory with size/count guardrails and never extracts to disk. `--anonymize` writes its mapping outside the zip with mode 600, and anonymized bundles omit raw trace attachments so real case names can't bypass redaction.
 - The user settings layer (`workspace/settings.json`) only overrides known keys and warns on unknown ones; writes go through a temp file plus atomic replace, back up the previous file first, and tighten permissions to owner-only.
 - iframe auto-sizing must bind to the content box, not the iframe's own height: in issue #598 the sidebar author card used `documentElement.scrollHeight` plus `ResizeObserver`, creating a positive-feedback loop that grew the iframe to tens of thousands of pixels and pushed action buttons out of the viewport (they looked unresponsive). Height now comes only from the content area with a hard cap and idempotent guard; the image tool's interactive cropper is also off by default in favor of numeric adjust. This is an availability risk — no data exfiltration or code execution is involved.
+- BI calculated metrics use a recursive AST allowlist: only field names, numbers and `+ - * / ()` are accepted. Function calls, attribute access, subscripts, booleans and conditional expressions are rejected; division by zero yields `NaN`. No `eval` and no extra runtime. The log import's gzip/zip decoding uses the standard library only, never fetches remote content and never extracts archives to disk; note that there is **no decompressed-size cap** yet, so only import archives you trust and check their size first.
 
 ## Dependency audit record
 
