@@ -188,8 +188,8 @@ def test_demo_doc_points_to_manual_for_new_features(doc):
 def test_news_banner_refers_to_latest_release(readme):
     """News 条长期停在 v1.5.1，读者会以为后面没再发布；锁住最新版本。"""
     text = _read(readme)
-    assert "News · v1.7.0" in text, f"{readme} 的 News 还停在旧版本"
-    assert "releases/tag/v1.7.0" in text, f"{readme} 的 News 缺最新 Release 链接"
+    assert "News · v1.7.1" in text, f"{readme} 的 News 还停在旧版本"
+    assert "releases/tag/v1.7.1" in text, f"{readme} 的 News 缺最新 Release 链接"
     assert "releases/tag/v1.5.1" not in text, f"{readme} 仍残留旧版 News 链接"
 
 
@@ -293,20 +293,24 @@ def test_global_docs_cover_platform_parity_and_honest_status():
     """近两轮对标后最容易漏的是 README 的跨章节内容，而不只是工具条目。"""
     zh_readme = _read("README.md")
     en_readme = _read("README.en.md")
-    for name, text, needles in (
+    for name, text, needles, stale in (
         (
             "README.md",
             zh_readme,
-            ("预览 · v1.7.1", "最近新增的 6 个对照项目", "完整对照表（26 个项目）", "展开查看完整对照表（26 个项目）", "🔄 待合入"),
+            ("News · v1.7.1", "releases/tag/v1.7.1", "最近新增的 6 个对照项目", "完整对照表（26 个项目）", "展开查看完整对照表（26 个项目）", "✅ 已完成 | 对标 Superset / Metabase / Redash"),
+            ("预览 · v1.7.1", "🔄 待合入"),
         ),
         (
             "README.en.md",
             en_readme,
-            ("Preview · v1.7.1", "6 most recently added", "full comparison table (26 projects)", "26 projects", "Pending merge"),
+            ("News · v1.7.1", "releases/tag/v1.7.1", "6 most recently added", "full comparison table (26 projects)", "26 projects", "✅ Shipped | Superset / Metabase / Redash inspired"),
+            ("Preview · v1.7.1", "Pending merge"),
         ),
     ):
         for needle in needles:
             assert needle in text, f"{name} 缺「{needle}」"
+        for needle in stale:
+            assert needle not in text, f"{name} 仍残留发布前口径「{needle}」"
 
     manual = _read("MANUAL.md")
     for needle in (".gz / .zip", "标签分面", "字段 X-Ray", "AST 白名单", "全局过滤"):

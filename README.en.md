@@ -24,9 +24,9 @@
 
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
 
-> **📢 News · v1.7.0**: API-automation runs can now be cancelled and streamed, the generated-script runtime is a real module, and cross-page state lives behind a typed store facade; the stack moved to Streamlit 1.65 / pandas 2.3 / NumPy 2.2 / Plotly 7, and all 99 E2E cases pass against the new frontend. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.0).
+> **📢 News · v1.7.1**: Log analysis borrows from lnav / Graylog / Loki — format detection, gzip/zip import, level histograms, label facets, saved condition presets and alert thresholds. BI analysis borrows from Superset / Metabase / Redash — dashboard-wide filters, AST-allowlisted calculated metrics, saved charts and multi-card dashboards, field X-Ray and metric alerts. Both sets are merged, with 1,137 pytest cases and 105 E2E cases across 25 files passing. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.1).
 >
-> **🔎 Preview · v1.7.1**: Log analysis now borrows from lnav / Graylog / Loki — format detection, gzip/zip import, level histograms, label facets, saved condition presets and alert thresholds are merged. BI analysis borrows from Superset / Metabase / Redash — dashboard-wide filters, semantic calculated metrics, saved charts and multi-card dashboards, field X-Ray and metric alerts are on a feature branch. See [MANUAL.md](MANUAL.md) and [UI & feature demos](docs/SCREENSHOTS.md).
+> Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
 <img src="docs/images/demo-navigate-en.webp" alt="QA Toolkit demo: browse all 17 tools and switch into one" width="100%" />
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.0` (the CLI image uses `v1.7.0-cli`). Build both targets locally:
+Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.1` (the CLI image uses `v1.7.1-cli`). Build both targets locally:
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -649,12 +649,12 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 
 Listed newest version first; the 4 most recent versions are expanded by default, older ones are collapsed below. Each version shows its release date.
 
-### v1.7.1 · 2026-12-05 (in progress)
+### v1.7.1 · 2026-12-05
 
 | Status | Item |
 | --- | --- |
 | ✅ Shipped | lnav / Graylog / Loki inspired: log format detection, gzip/zip import, level histograms, label facets, saved filters and alert thresholds (#613) |
-| 🔄 Pending merge | Superset / Metabase / Redash inspired: dashboard-wide filters, AST-allowlisted calculated metrics, saved charts and multi-card dashboards, field X-Ray, metric alerts |
+| ✅ Shipped | Superset / Metabase / Redash inspired: dashboard-wide filters, AST-allowlisted calculated metrics, saved charts and multi-card dashboards, field X-Ray, metric alerts |
 | ✅ Shipped | Global docs sync: Chinese/English benchmark table, how-to-choose, capability table and roadmap, DESIGN, MANUAL, demos plus contributing/security docs |
 
 ### v1.7.0 · 2026-12-04

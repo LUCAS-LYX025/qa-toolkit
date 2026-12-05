@@ -24,9 +24,9 @@
 
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
-> **📢 News · v1.7.0**：接口自动化的子进程执行支持取消与流式输出，生成脚本运行时外置为真实模块、跨页状态收进 typed store 门面；依赖升到 Streamlit 1.65 / pandas 2.3 / NumPy 2.2 / Plotly 7，E2E 全量适配新版前端后 99 条全绿。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.0)。
+> **📢 News · v1.7.1**：日志分析对标 lnav / Graylog / Loki——格式识别、gzip/zip 导入、级别直方图、标签分面、条件预设与阈值告警；BI 数据分析对标 Superset / Metabase / Redash——全局过滤联动、AST 白名单计算指标、图表预设与多卡片仪表盘、字段 X-Ray、指标告警。两组改进均已合入，1137 条 pytest 与 25 个文件的 105 条 E2E 全绿。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.1)。
 >
-> **🔎 预览 · v1.7.1**：日志分析对标 lnav / Graylog / Loki——格式识别、gzip/zip 导入、级别直方图、标签分面、条件预设与阈值告警已合入；BI 数据分析对标 Superset / Metabase / Redash——全局过滤、语义层计算指标、图表预设与多卡片仪表盘、字段 X-Ray、指标告警在特性分支上。操作说明见 [MANUAL.md](MANUAL.md)，演示见 [界面与功能演示](docs/SCREENSHOTS.zh-CN.md)。
+> 操作说明见 [MANUAL.md](MANUAL.md)，界面与功能演示见 [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md)。
 
 <img src="docs/images/demo-navigate.webp" alt="QA Toolkit 操作演示：浏览 17 个工具并切换到其中一个" width="100%" />
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.0`（CLI 版对应 `v1.7.0-cli`）。本地构建两个目标：
+浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.1`（CLI 版对应 `v1.7.1-cli`）。本地构建两个目标：
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -649,12 +649,12 @@ flowchart TB
 
 按版本倒序排列，最近 4 个版本默认展开，更早版本折叠在下方。每个版本标注发布日期。
 
-### v1.7.1 · 2026-12-05（进行中）
+### v1.7.1 · 2026-12-05
 
 | 状态 | 事项 |
 | --- | --- |
 | ✅ 已完成 | 对标 lnav / Graylog / Loki：日志格式识别、gzip/zip 导入、级别分布直方图、标签分面、条件预设与阈值告警（#613） |
-| 🔄 待合入 | 对标 Superset / Metabase / Redash：BI 全局过滤联动、AST 白名单计算指标、图表预设与多卡片仪表盘、字段 X-Ray、指标告警 |
+| ✅ 已完成 | 对标 Superset / Metabase / Redash：BI 全局过滤联动、AST 白名单计算指标、图表预设与多卡片仪表盘、字段 X-Ray、指标告警 |
 | ✅ 已完成 | 全局文档同步：中英 README 对标表 / 怎么选 / 能力表 / 路线图、DESIGN、MANUAL、中英演示与贡献/安全文档 |
 
 ### v1.7.0 · 2026-12-04
