@@ -279,17 +279,21 @@ This page walks through all 17 tools of QA Toolkit using **real screenshots and 
 
 ### 4.3 BI data analysis
 
-**What it does**: Chart support for data-analysis testing — turn a result set into a chart quickly to see trends and distributions.
+**What it does**: Verify data without writing SQL. Upload a result set, diagnose quality issues, inspect trends and distributions, then tune the charts with global filters and calculated metrics until they are report-ready.
 
 **How to use it**:
 
-1. Upload CSV / Excel; field types are detected automatically.
-2. Switch among the six analysis tabs: overview, distribution, trend, comparison, and so on.
-3. Pick a suitable chart and export it.
+1. Upload CSV / Excel / JSON (pick a worksheet for Excel) and click "Start loading data".
+2. Check "Scenario insights" and "Quality diagnosis" first; clear out nulls and duplicates.
+3. Open "Charts & export → Chart workbench": set global filters, add a calculated metric (for example `revenue / orders`), then pick the chart type and X/Y axes.
+4. Save the current setup as a named preset; several presets can be rendered as one dashboard. Enter a non-zero bound to enable a metric alert.
+5. Use field X-Ray to see a column's type, missing rate, top 5 values and recommended chart, then export the report.
 
-**What to look at**: Whether field detection is right — if a date is read as a string or a number as text, every downstream chart is wrong. Check this first.
+**What to look at**: Whether field detection is right — if a date is read as a string or a number as text, every downstream chart is wrong. Then check that the row count after global filters matches your expectation. Metric alerts compare the aggregated average, not individual rows.
 
 ![BI analysis: data uploaded and charts loaded](images/demo-bi-analysis.webp)
+
+> The animation stops at "data uploaded and charts loaded". Global filters, calculated metrics, presets and dashboards live in "Charts & export → Chart workbench" after loading data.
 
 <details>
 <summary>Static screenshot: BI data analysis</summary>

@@ -289,7 +289,7 @@ Switch tools from the sidebar. Every tool page has its own docs; four pages — 
 | 🛡️ API security | API baseline, APK/IPA/APPX static scan, web scan, Nuclei templates | Markdown, JSON, CSV, PDF |
 | 📜 Log analysis | Format detection, gzip/zip import, level histogram, label facets, saved condition presets, alert thresholds, status code / IP / endpoint and anomaly insights | Stats tables, CSV |
 | 🧩 JSON tools | Format, validate, diff, JSONPath extraction | JSON, text |
-| 📊 BI data analysis | Charting aid for data-analysis testing | Charts |
+| 📊 BI data analysis | Data verification and visualization: dashboard-wide filters, calculated metrics, saved charts and multi-card dashboards, field X-Ray, metric alerts, quality checks and report export | Charts, Excel / CSV / HTML reports |
 | 🆚 Text compare | Line- and word-level diffs of two versions of a doc or config | Unified Diff, side-by-side view |
 | 🔢 Word counter | Character / word / paragraph counts, word frequency, duplicate-line diagnosis | Multiple export formats |
 | 🔣 Regex tester | Tune expressions, inspect groups, generate examples in several languages | Matches, code snippets |

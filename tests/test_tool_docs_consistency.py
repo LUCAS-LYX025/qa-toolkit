@@ -220,3 +220,41 @@ class TestDependencyHints:
             text = _text(doc)
             for needle in stale:
                 assert needle not in text, f"{label} 仍把 croniter 写成需要单独安装"
+
+
+class TestBiAnalyzerDocs:
+    """平台对标增强后，源文与四语必须同步说明新能力，并去掉已失效的标签数描述。"""
+
+    SOURCE_NEEDLES = ("全局过滤", "计算指标", "图表预设", "字段 X-Ray", "指标告警", "AST")
+    LOCALE_NEEDLES = {
+        "zh-CN": ("全局过滤", "计算指标", "图表预设", "字段 X-Ray", "指标告警", "AST"),
+        "en-US": ("global filters", "calculated metrics", "chart presets", "field X-Ray", "metric alerts", "AST"),
+        "zh-TW": ("全域過濾", "計算指標", "圖表預設", "欄位 X-Ray", "指標告警", "AST"),
+        "ko-KR": ("전역 필터", "계산 지표", "차트 프리셋", "필드 X-Ray", "지표 알림", "AST"),
+    }
+
+    def test_source_mentions_new_capabilities(self):
+        text = _text(_source_docs()["bi_analyzer"])
+        for needle in self.SOURCE_NEEDLES:
+            assert needle in text, f"源文 BI 说明缺「{needle}」"
+
+    def test_every_locale_mentions_new_capabilities(self):
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["bi_analyzer"])
+            for needle in self.LOCALE_NEEDLES[locale]:
+                assert needle.lower() in text.lower(), f"{locale} BI 说明缺「{needle}」"
+
+
+class TestBiDocsNoStaleTabCount:
+    """BI 实际有 7 个主标签，文档不再写「六个分析标签」。"""
+
+    def test_no_stale_six_tabs_claim(self):
+        stale = ("六个分析标签", "six analysis tabs")
+        for path in (
+            ROOT / "MANUAL.md",
+            ROOT / "docs" / "SCREENSHOTS.md",
+            ROOT / "docs" / "SCREENSHOTS.zh-CN.md",
+        ):
+            text = path.read_text(encoding="utf-8")
+            for needle in stale:
+                assert needle not in text, f"{path.name} 仍写有已失效的「{needle}」"
