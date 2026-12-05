@@ -241,6 +241,20 @@ def test_detect_log_labels_extracts_key_value_and_component():
     assert "duration" not in labels  # 高基数字段被排除
 
 
+def test_key_value_regex_has_no_polynomial_backtracking():
+    """CodeQL polynomial-redos：长串无等号输入不能拖慢格式识别与标签提取。"""
+    import time
+
+    from qa_toolkit.utils.log_analysis import KEY_VALUE_REGEX
+
+    hostile = "A" * 20_000
+    started = time.perf_counter()
+    assert KEY_VALUE_REGEX.findall(hostile) == []
+    assert detect_log_format([hostile]) == "plain"
+    assert detect_log_labels([hostile]) == {}
+    assert time.perf_counter() - started < 2.0
+
+
 def test_evaluate_alert_rules_respects_thresholds():
     """对标 Graylog alerts：错误数 / 慢日志 / 错误占比阈值触发。"""
     summary = {
