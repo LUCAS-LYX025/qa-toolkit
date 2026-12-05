@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import gzip
+import io
 import ipaddress
 import json
 import re
-from collections import Counter
+import zipfile
+from collections import Counter, defaultdict
 from datetime import datetime
-from typing import Any, Dict, Iterable, List
+from typing import Any, Dict, Iterable, List, Tuple
 
 import pandas as pd
 
@@ -63,6 +66,39 @@ DURATION_PATTERNS = [
 DURATION_UNIT_TO_MS = {"ms": 1.0, "毫秒": 1.0, "s": 1000.0, "秒": 1000.0}
 EXCEPTION_REGEX = re.compile(r"\b([A-Z][A-Za-z0-9_]*(?:Exception|Error))\b")
 
+# 日志格式自动识别（对标 lnav 的 format detection）
+LOG_FORMATS = ("jsonl", "csv", "syslog", "access_log", "key_value", "plain")
+LOG_FORMAT_LABELS = {
+    "jsonl": "JSON Lines",
+    "csv": "CSV 表格",
+    "syslog": "Syslog",
+    "access_log": "Web 访问日志",
+    "key_value": "键值对日志",
+    "plain": "纯文本",
+}
+JSON_OBJECT_LINE_REGEX = re.compile(r"^\s*\{.*\}\s*$")
+SYSLOG_REGEX = re.compile(
+    r"^[A-Z][a-z]{2}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\s+\S+\s+[\w\-./]+(?:\[\d+\])?:",
+    re.IGNORECASE,
+)
+ACCESS_LOG_REGEX = re.compile(
+    r"\b(?:GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS)\s+\S+\s+HTTP/\d(?:\.\d)?\"\s+\d{3}\b",
+    re.IGNORECASE,
+)
+# 键名用有界量词：无界 `[\w.\-]*` 后跟 `\s*=` 会在长串无等号的输入上
+# 产生 O(n²) 回溯（CodeQL polynomial-redos）；日志字段名超过 64 字符极罕见。
+KEY_VALUE_REGEX = re.compile(
+    r"(?<![\w.\-])([A-Za-z_][\w.\-]{0,63})\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s,;|\]]+)"
+)
+COMPONENT_REGEX = re.compile(r"\[([A-Za-z0-9_.\-]+)\]")
+# 时长/时间类字段不适合做 Loki 式标签分面（高基数、低信息量）
+NOISE_LABEL_KEYS = {
+    "duration", "cost", "elapsed", "latency", "time", "timestamp", "date", "ms", "s",
+    "耗时", "用时", "year", "month", "day",
+}
+LOG_UPLOAD_SUFFIXES = {"txt", "log", "csv", "jsonl", "ndjson", "gz", "zip"}
+LEVEL_ORDER = ("错误", "警告", "信息", "调试", "其他")
+
 # 灾难性回溯风险模式（嵌套量词 / 分支回溯），命中即拒绝执行（ReDoS 防护）
 REDOS_RISK_PATTERNS = [
     re.compile(r"\((?:[^()\\]|\\.)*[+*](?:[^()\\]|\\.)*\)\s*(?:[+*]|\{\d*,?\d*\})"),
@@ -70,14 +106,53 @@ REDOS_RISK_PATTERNS = [
 ]
 
 
-def decode_log_bytes(raw_bytes: bytes) -> str:
-    """按 UTF-8/GBK 等编码回退解码日志字节。"""
+def decompress_log_bytes(raw_bytes: bytes, filename: str | None = None) -> Tuple[bytes, str]:
+    """按魔数/扩展名解压 gzip/zip，返回 (解压后字节, 有效文件名)。
+
+    # lnav 会自动解压输入日志；这里保持纯标准库实现，避免新增依赖。
+    """
+    name = str(filename or "")
+    lowered = name.lower()
+    data = raw_bytes
+
+    if raw_bytes[:2] == b"\x1f\x8b" or lowered.endswith(".gz"):
+        try:
+            data = gzip.decompress(raw_bytes)
+        except (OSError, EOFError) as exc:
+            raise ValueError(f"gzip 日志解压失败: {exc}") from exc
+        if lowered.endswith(".gz"):
+            name = name[:-3]
+    elif raw_bytes[:2] == b"PK" or lowered.endswith(".zip"):
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw_bytes)) as archive:
+                members = [item for item in archive.namelist() if not item.endswith("/")]
+                if not members:
+                    raise ValueError("zip 压缩包内没有可读取的文件")
+                # 优先挑日志类扩展名，其次挑体积最大的成员，避免误选说明文件。
+                member = sorted(
+                    members,
+                    key=lambda item: (
+                        0 if item.rsplit(".", 1)[-1].lower() in {"log", "jsonl", "ndjson", "csv"} else 1,
+                        -archive.getinfo(item).file_size,
+                    ),
+                )[0]
+                data = archive.read(member)
+                name = member.rsplit("/", 1)[-1]
+        except (zipfile.BadZipFile, OSError) as exc:
+            raise ValueError(f"zip 日志解压失败: {exc}") from exc
+
+    return data, name
+
+
+def decode_log_bytes(raw_bytes: bytes, filename: str | None = None) -> str:
+    """先按需解压 gzip/zip，再按 UTF-8/GBK 等编码回退解码日志字节。"""
+    data, _ = decompress_log_bytes(raw_bytes, filename)
     for encoding in ("utf-8-sig", "utf-8", "utf-16", "gb18030"):
         try:
-            return raw_bytes.decode(encoding)
+            return data.decode(encoding)
         except UnicodeDecodeError:
             continue
-    return raw_bytes.decode("latin-1")
+    return data.decode("latin-1")
 
 
 def stringify_dataframe_row(row: pd.Series) -> str:
@@ -336,6 +411,107 @@ def summarize_log_lines(lines: Iterable[str], *, slow_threshold_ms: float = 1000
         }
 
     return summary
+
+
+def detect_log_format(lines: Iterable[str]) -> str:
+    """自动识别日志格式，返回 LOG_FORMATS 中的 code（对标 lnav 的 format detection）。"""
+    sample = [str(line).strip() for line in (lines or []) if str(line).strip()][:80]
+    if not sample:
+        return "plain"
+
+    size = len(sample)
+    if sum(1 for line in sample if JSON_OBJECT_LINE_REGEX.match(line)) / size >= 0.8:
+        return "jsonl"
+    if sum(1 for line in sample if ACCESS_LOG_REGEX.search(line)) / size >= 0.5:
+        return "access_log"
+    if sum(1 for line in sample if SYSLOG_REGEX.search(line)) / size >= 0.5:
+        return "syslog"
+
+    for separator in (",", "\t"):
+        first_count = len(sample[0].split(separator))
+        if first_count < 2:
+            continue
+        matched = sum(1 for line in sample if len(line.split(separator)) == first_count)
+        if matched / size >= 0.8:
+            return "csv"
+
+    if sum(1 for line in sample if len(KEY_VALUE_REGEX.findall(line)) >= 2) / size >= 0.5:
+        return "key_value"
+    return "plain"
+
+
+def build_level_timeline(lines: Iterable[str], *, bucket_minutes: int = 1) -> List[Dict[str, Any]]:
+    """按时间桶统计各级别日志数量（lnav histogram + Loki 日志指标查询）。"""
+    step = max(1, int(bucket_minutes))
+    buckets: Dict[str, Counter] = defaultdict(Counter)
+    for line in lines or []:
+        parsed = parse_timestamp(str(line))
+        if parsed is None or parsed.year == 1900:
+            continue
+        minute = (parsed.minute // step) * step
+        key = parsed.replace(minute=minute, second=0, microsecond=0).strftime("%Y-%m-%d %H:%M")
+        buckets[key][detect_log_level(str(line))] += 1
+
+    return [
+        {
+            "bucket": bucket,
+            **{level: counts.get(level, 0) for level in LEVEL_ORDER},
+            "total": sum(counts.values()),
+        }
+        for bucket, counts in sorted(buckets.items())
+    ]
+
+
+def detect_log_labels(
+    lines: Iterable[str], *, top_n: int = 8, max_labels: int = 8
+) -> Dict[str, List[Dict[str, Any]]]:
+    """提取 key=value 与 [组件] 作为标签并计数（Loki label-based 分面）。"""
+    collected: Dict[str, Counter] = defaultdict(Counter)
+    for line in list(lines or [])[:5000]:
+        text = str(line)
+        for key, value in KEY_VALUE_REGEX.findall(text):
+            if key.lower() in NOISE_LABEL_KEYS:
+                continue
+            collected[key][value.strip("\"'")] += 1
+        for component in COMPONENT_REGEX.findall(text):
+            collected["组件"][component] += 1
+
+    ranked = sorted(
+        collected.items(),
+        key=lambda item: (len(item[1]), sum(item[1].values())),
+        reverse=True,
+    )[:max_labels]
+    return {
+        key: [{"value": value, "count": count} for value, count in counter.most_common(top_n)]
+        for key, counter in ranked
+    }
+
+
+def evaluate_alert_rules(
+    summary: Dict[str, Any],
+    *,
+    error_threshold: float | None = None,
+    slow_threshold: float | None = None,
+    error_ratio_threshold: float | None = None,
+) -> List[str]:
+    """按阈值评估告警规则（Graylog alerts 的轻量本地实现）。"""
+    total = int(summary.get("total_lines", 0) or 0)
+    if total <= 0:
+        return []
+
+    error_count = int((summary.get("level_counts") or {}).get("错误", 0) or 0)
+    slow_count = int(summary.get("slow_line_count", 0) or 0)
+    alerts: List[str] = []
+
+    if error_threshold and error_threshold > 0 and error_count >= error_threshold:
+        alerts.append(f"错误行数 {error_count} 已达到告警阈值 {int(error_threshold)}")
+    if slow_threshold and slow_threshold > 0 and slow_count >= slow_threshold:
+        alerts.append(f"慢日志 {slow_count} 条已达到告警阈值 {int(slow_threshold)}")
+    if error_ratio_threshold and error_ratio_threshold > 0:
+        ratio = error_count / total * 100
+        if ratio >= error_ratio_threshold:
+            alerts.append(f"错误占比 {ratio:.1f}% 已达到告警阈值 {error_ratio_threshold:g}%")
+    return alerts
 
 
 def build_health_notes(summary: Dict[str, Any]) -> List[str]:
@@ -665,6 +841,11 @@ class LogAnalyzerUtils:
     search_lines = staticmethod(search_lines)
     detect_log_level = staticmethod(detect_log_level)
     extract_timestamp = staticmethod(extract_timestamp)
+    detect_log_format = staticmethod(detect_log_format)
+    decompress_log_bytes = staticmethod(decompress_log_bytes)
+    build_level_timeline = staticmethod(build_level_timeline)
+    detect_log_labels = staticmethod(detect_log_labels)
+    evaluate_alert_rules = staticmethod(evaluate_alert_rules)
 
     @staticmethod
     def find_keyword_position(line: str, keyword: str) -> str:

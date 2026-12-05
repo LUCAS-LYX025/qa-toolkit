@@ -21,6 +21,7 @@ workspace/mobsf_profile.local.json
 .qa-audit/
 .npm-cache/
 .tunnel/
+.pytest-basetemp/
 
 # pytest --basetemp 指向仓库内时产生的临时产物（曾误提交 169 个文件，见 PR #603）
 .pytest-basetemp/

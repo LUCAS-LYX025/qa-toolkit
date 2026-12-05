@@ -235,16 +235,16 @@ This page walks through all 17 tools of QA Toolkit using **real screenshots and 
 
 ### 4.1 Log analysis
 
-**What it does**: Turns tens of thousands of log lines into something readable — level distribution, status-code distribution, IP origins, top-N slow endpoints, deduplicated exception stacks.
+**What it does**: Turns tens of thousands of log lines into something readable — automatic format detection, level distribution and per-minute histogram, label facets, status-code distribution, IP origins, top-N slow endpoints, deduplicated exception stacks and configurable alert thresholds.
 
 **How to use it**:
 
-1. Import a log (common formats are detected automatically), or paste a snippet directly.
+1. Import a log (common formats are detected automatically; .gz / .zip archives are unpacked for you), or paste a snippet directly.
 2. Use combined filters to narrow to what matters, e.g. "level = ERROR and path contains /order".
-3. For finer filtering, open **Advanced filters** or the CSV / JSON filter.
-4. Export the result to CSV for a second pass of analysis.
+3. For finer filtering, open **Advanced filters** or the CSV / JSON filter; save the condition as a named preset for reuse.
+4. Check the level histogram and label facets in **Insights**, then export the result to CSV for a second pass of analysis.
 
-**What to look at**: Start with level statistics to judge severity, then status codes and endpoint distribution to locate the module, then exception insights for deduplicated stacks — the same exception appearing 3,000 times and 3 times are completely different priorities.
+**What to look at**: Start with the format badge and level statistics to judge severity, then the level histogram to spot error spikes, label facets to find the dominant service/component, then status codes and endpoint distribution to locate the module — the same exception appearing 3,000 times and 3 times are completely different priorities.
 
 ![Log analysis: sample loaded and overview / insights switched](images/demo-log-analysis.webp)
 
