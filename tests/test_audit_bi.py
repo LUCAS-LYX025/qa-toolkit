@@ -298,3 +298,70 @@ def test_issue_151_signature_includes_content_digest():
     assert first.size == second.size
     assert dataset_signature(first, "") != dataset_signature(second, "")
     assert dataset_signature(first, "Sheet1") != dataset_signature(first, "Sheet2")
+
+
+# 对标 Superset / Metabase / Redash 的平台能力（页面级回归）
+def loaded_bi_dashboard_app():
+    import pandas as pd
+    import streamlit as st
+    from qa_toolkit.ui.pages.bi_analysis_page import render_bi_analysis_page
+
+    st.session_state.bi_loaded_df = pd.DataFrame({
+        "模块": ["登录", "支付", "登录"],
+        "销售额": [100, 200, 50],
+        "订单数": [2, 4, 1],
+    })
+    st.session_state.bi_loaded_signature = "platform-parity-sig"
+    st.session_state.bi_loaded_file_name = "platform.csv"
+    render_bi_analysis_page()
+
+
+def _loaded_bi_app():
+    from streamlit.testing.v1 import AppTest
+
+    return AppTest.from_function(loaded_bi_dashboard_app, default_timeout=60).run()
+
+
+def test_bi_dashboard_exposes_platform_parity_controls():
+    app = _loaded_bi_app()
+    assert not app.exception
+    texts = [item.value for item in app.markdown]
+    for keyword in ("全局过滤", "计算指标（语义层）", "图表预设与仪表盘", "字段 X-Ray"):
+        assert any(keyword in text for text in texts), keyword
+
+
+def test_bi_dashboard_filter_and_calculated_metric_flow():
+    app = _loaded_bi_app()
+    app.selectbox(key="bi_dash_filter_column").set_value("模块").run()
+    app.text_input(key="bi_dash_filter_value").set_value("登录").run()
+    app.button(key="bi_dash_filter_add").click().run()
+    assert app.session_state["bi_dash_filters"] == [
+        {"column": "模块", "operator": "包含", "value": "登录"}
+    ]
+    assert any("2 / 3 行" in item.value for item in app.caption)
+
+    app.text_input(key="bi_metric_name").set_value("客单价").run()
+    app.text_input(key="bi_metric_expression").set_value("销售额 / 订单数").run()
+    app.button(key="bi_metric_add").click().run()
+    assert app.session_state["bi_calculated_metrics"] == {"客单价": "销售额 / 订单数"}
+    y_options = [option for select in app.selectbox for option in getattr(select, "options", [])]
+    assert "指标:客单价" in y_options
+
+
+def test_bi_dashboard_rejects_hostile_metric_expression():
+    app = _loaded_bi_app()
+    app.text_input(key="bi_metric_name").set_value("危险指标").run()
+    app.text_input(key="bi_metric_expression").set_value("__import__('os').system('echo pwned')").run()
+    app.button(key="bi_metric_add").click().run()
+    assert "bi_calculated_metrics" not in app.session_state or not app.session_state["bi_calculated_metrics"]
+    assert any("计算指标未添加" in item.value for item in app.error)
+
+
+def test_bi_dashboard_preset_and_field_xray():
+    app = _loaded_bi_app()
+    app.text_input(key="bi_preset_name").set_value("模块销售").run()
+    app.button(key="bi_preset_save").click().run()
+    assert "模块销售" in app.session_state["bi_chart_presets"]
+
+    app.button(key="bi_xray_run").click().run()
+    assert any("推荐图表" in item.value for item in app.markdown)

@@ -1,3 +1,4 @@
+import ast
 import csv
 import html
 import io
@@ -24,6 +25,177 @@ MAX_PIVOT_COLUMN_CARDINALITY = 50
 MAX_CORRELATION_COLUMNS = 20
 MAX_CORRELATION_TEXT_COLUMNS = 12
 EXCEL_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+MAX_DASHBOARD_FILTERS = 8
+MAX_CALCULATED_METRICS = 8
+MAX_CHART_PRESETS = 8
+
+
+def apply_dashboard_filters(df: pd.DataFrame, filters: Any) -> Tuple[pd.DataFrame, List[Dict[str, Any]]]:
+    """多条件 AND 过滤，供仪表盘所有图表共用（Superset dashboard filters / Redash 参数化查询）。"""
+    working = df
+    stats: List[Dict[str, Any]] = []
+    for item in (filters or [])[:MAX_DASHBOARD_FILTERS]:
+        column = item.get("column") if isinstance(item, dict) else None
+        operator = item.get("operator") if isinstance(item, dict) else None
+        value = item.get("value") if isinstance(item, dict) else None
+        if not column or column not in working.columns or value is None or not str(value).strip():
+            continue
+        before = len(working)
+        working = BIAnalyzer().apply_quick_filter(working, column, operator, str(value))
+        stats.append({
+            "column": column,
+            "operator": operator,
+            "value": str(value),
+            "before": before,
+            "after": len(working),
+        })
+    return working, stats
+
+
+_ALLOWED_METRIC_BINOPS = (ast.Add, ast.Sub, ast.Mult, ast.Div)
+_ALLOWED_METRIC_UNARYOPS = (ast.UAdd, ast.USub)
+
+
+def parse_metric_expression(expression: str, allowed_columns: Any):
+    """受限 AST：只允许字段名、数字和 + - * / ()。不做 eval，拒绝属性/调用/下标等节点。"""
+    if not expression or not str(expression).strip():
+        raise ValueError("表达式不能为空")
+    try:
+        tree = ast.parse(str(expression).strip(), mode="eval")
+    except SyntaxError as exc:
+        raise ValueError(f"表达式语法错误: {exc.msg}") from exc
+
+    allowed = set(allowed_columns)
+    names = set()
+
+    def walk(node):
+        if isinstance(node, ast.Expression):
+            walk(node.body)
+            return
+        if isinstance(node, ast.BinOp) and isinstance(node.op, _ALLOWED_METRIC_BINOPS):
+            walk(node.left)
+            walk(node.right)
+            return
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, _ALLOWED_METRIC_UNARYOPS):
+            walk(node.operand)
+            return
+        if isinstance(node, ast.Name):
+            if node.id not in allowed:
+                raise ValueError(f"表达式引用了不可用字段: {node.id}")
+            names.add(node.id)
+            return
+        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+            return
+        raise ValueError("表达式只允许字段名、数字和 + - * / () 运算")
+
+    walk(tree)
+    return tree, names
+
+
+def evaluate_metric_expression(df: pd.DataFrame, expression: str, allowed_columns: Any = None) -> pd.Series:
+    """按受限 AST 计算派生指标；除零结果记为 NaN，不让一条脏数据毁掉整张图。"""
+    tree, names = parse_metric_expression(
+        expression, allowed_columns if allowed_columns is not None else df.columns
+    )
+    env = {}
+    for name in names:
+        series = df[name]
+        if is_numeric_dtype(series):
+            env[name] = series
+            continue
+        numeric = pd.to_numeric(series, errors="coerce")
+        if len(series) and numeric.notna().sum() == 0:
+            raise ValueError(f"字段 {name} 不是数值，不能参与指标计算")
+        env[name] = numeric
+
+    def calc(node):
+        if isinstance(node, ast.Expression):
+            return calc(node.body)
+        if isinstance(node, ast.Constant):
+            return float(node.value)
+        if isinstance(node, ast.Name):
+            return env[node.id]
+        if isinstance(node, ast.UnaryOp):
+            value = calc(node.operand)
+            return -value if isinstance(node.op, ast.USub) else value
+        if isinstance(node, ast.BinOp):
+            left, right = calc(node.left), calc(node.right)
+            if isinstance(node.op, ast.Add):
+                return left + right
+            if isinstance(node.op, ast.Sub):
+                return left - right
+            if isinstance(node.op, ast.Mult):
+                return left * right
+            left_series = pd.Series(left, index=df.index) if np.isscalar(left) else left
+            right_series = pd.Series(right, index=df.index) if np.isscalar(right) else right
+            return left_series.div(right_series).replace([np.inf, -np.inf], np.nan)
+        raise ValueError("表达式包含不支持的运算")
+
+    return calc(tree)
+
+
+def build_field_xray(df: pd.DataFrame, column: str) -> Dict[str, Any]:
+    """字段一键画像（Metabase X-ray）：类型、缺失、基数、Top 值与推荐图表。"""
+    if column not in df.columns:
+        raise ValueError(f"字段不存在: {column}")
+    series = df[column]
+    non_null = series.dropna()
+    unique = int(series.nunique(dropna=True))
+    top_values = [
+        {"value": str(value), "count": int(count)}
+        for value, count in non_null.astype(str).value_counts().head(5).items()
+    ]
+    if is_datetime64_any_dtype(series):
+        recommend = "折线图"
+    elif is_numeric_dtype(series):
+        recommend = "箱线图" if unique > 20 else "柱状图"
+    elif unique <= 20:
+        recommend = "柱状图"
+    else:
+        recommend = "先过滤再分析"
+    return {
+        "字段": column,
+        "类型": str(series.dtype),
+        "非空数": int(len(non_null)),
+        "缺失率(%)": round(float(series.isna().mean() * 100), 1),
+        "唯一值数": unique,
+        "Top值": top_values,
+        "推荐图表": recommend,
+    }
+
+
+def evaluate_metric_alerts(values: Any, lower: float = 0.0, upper: float = 0.0) -> List[str]:
+    """Redash alerts 式的指标阈值判断；阈值 <= 0 视为关闭。"""
+    series = pd.to_numeric(pd.Series(values), errors="coerce").dropna()
+    if series.empty:
+        return []
+    average = float(series.mean())
+    alerts: List[str] = []
+    if lower and lower > 0 and average < lower:
+        alerts.append(f"均值 {average:.2f} 低于下限 {lower:g}")
+    if upper and upper > 0 and average > upper:
+        alerts.append(f"均值 {average:.2f} 超过上限 {upper:g}")
+    return alerts
+
+
+def save_chart_preset(state: Any, name: str, config: Dict[str, Any]) -> Dict[str, Any]:
+    """保存图表配置（Superset saved chart / Redash snippet 的会话级版本）。"""
+    clean_name = str(name or "").strip()
+    if not clean_name:
+        raise ValueError("预设名称不能为空")
+    presets = dict(state.get("bi_chart_presets") or {})
+    if clean_name not in presets and len(presets) >= MAX_CHART_PRESETS:
+        raise ValueError(f"最多保存 {MAX_CHART_PRESETS} 个图表预设")
+    presets[clean_name] = dict(config)
+    state["bi_chart_presets"] = presets
+    return presets
+
+
+def delete_chart_preset(state: Any, name: str) -> Dict[str, Any]:
+    presets = dict(state.get("bi_chart_presets") or {})
+    presets.pop(name, None)
+    state["bi_chart_presets"] = presets
+    return presets
 
 
 def _html_text(value: Any) -> str:
@@ -193,6 +365,10 @@ class BIAnalyzer:
             "bi_filtered_preview",
             "bi_expanded_json_df",
             "bi_expanded_json_stats",
+            "bi_dash_filters",
+            "bi_calculated_metrics",
+            "bi_chart_presets",
+            "bi_dashboard_show",
         ]
 
     def show_upload_section(self):
@@ -215,6 +391,14 @@ class BIAnalyzer:
         """切换数据集时清理 BI 页面缓存结果。"""
         for state_key in self.bi_state_keys:
             st.session_state[state_key] = None
+
+    apply_dashboard_filters = staticmethod(apply_dashboard_filters)
+    parse_metric_expression = staticmethod(parse_metric_expression)
+    evaluate_metric_expression = staticmethod(evaluate_metric_expression)
+    build_field_xray = staticmethod(build_field_xray)
+    evaluate_metric_alerts = staticmethod(evaluate_metric_alerts)
+    save_chart_preset = staticmethod(save_chart_preset)
+    delete_chart_preset = staticmethod(delete_chart_preset)
 
     def download_templates(self):
         """提供面向不同角色的标准模板。"""
@@ -1704,8 +1888,163 @@ class BIAnalyzer:
         except Exception as exc:
             st.error(f"时间趋势分析失败: {exc}")
 
+    def _render_dashboard_filters(self, df: pd.DataFrame) -> pd.DataFrame:
+        """仪表盘全局过滤（Superset dashboard filters / Redash 参数化查询）。"""
+        st.markdown("#### 🌐 全局过滤")
+        st.caption("条件按 AND 组合，对本页所有图表和 X-Ray 生效；切换数据集会自动清空。")
+        filters = list(st.session_state.get("bi_dash_filters") or [])
+        columns = ["无"] + list(df.columns)
+
+        filter_cols = st.columns(3)
+        with filter_cols[0]:
+            column = st.selectbox("过滤字段", columns, key="bi_dash_filter_column")
+        with filter_cols[1]:
+            operators = self.get_filter_operators(df[column]) if column in df.columns else ["包含"]
+            operator = st.selectbox("过滤方式", operators, key="bi_dash_filter_operator")
+        with filter_cols[2]:
+            value = st.text_input("过滤值", key="bi_dash_filter_value")
+
+        if st.button("添加过滤条件", key="bi_dash_filter_add", width="stretch"):
+            if column != "无" and value.strip():
+                filters.append({"column": column, "operator": operator, "value": value.strip()})
+                st.session_state["bi_dash_filters"] = filters[:MAX_DASHBOARD_FILTERS]
+            else:
+                st.warning("请选择过滤字段并填写过滤值。")
+
+        for index, item in enumerate(filters):
+            label = f"{item['column']} {item['operator']} {item['value']}"
+            if st.button(f"移除 {label}", key=f"bi_dash_filter_remove_{index}", width="stretch"):
+                filters.pop(index)
+                st.session_state["bi_dash_filters"] = filters
+                st.rerun()
+
+        working, stats = apply_dashboard_filters(df, filters)
+        suffix = ""
+        if stats:
+            suffix = "（" + " → ".join(f"{item['before']}→{item['after']}" for item in stats) + "）"
+        st.caption(f"当前图表数据: {len(working):,} / {len(df):,} 行{suffix}")
+        return working
+
+    def _render_calculated_metrics(self, df: pd.DataFrame) -> pd.DataFrame:
+        """语义层计算指标：AST 白名单表达式，无 eval。"""
+        st.markdown("#### 🧮 计算指标（语义层）")
+        st.caption("只用字段名、数字和 + - * / ()，例如「销售额 / 订单数」。除零按空值处理。")
+        metrics = dict(st.session_state.get("bi_calculated_metrics") or {})
+        metric_cols = st.columns([1, 2, 1])
+        with metric_cols[0]:
+            name = st.text_input("指标名称", key="bi_metric_name", placeholder="例如 客单价")
+        with metric_cols[1]:
+            expression = st.text_input("计算表达式", key="bi_metric_expression", placeholder="例如 销售额 / 订单数")
+        with metric_cols[2]:
+            if st.button("添加指标", key="bi_metric_add", width="stretch"):
+                clean_name = str(name or "").strip()
+                try:
+                    if not clean_name:
+                        raise ValueError("请先填写指标名称")
+                    if len(metrics) >= MAX_CALCULATED_METRICS:
+                        raise ValueError(f"最多定义 {MAX_CALCULATED_METRICS} 个计算指标")
+                    evaluate_metric_expression(df, expression, df.columns)
+                    metrics[clean_name] = str(expression).strip()
+                    st.session_state["bi_calculated_metrics"] = metrics
+                    st.success(f"已添加指标「{clean_name}」，可在 Y 轴选择。")
+                except ValueError as exc:
+                    st.error(f"计算指标未添加: {exc}")
+
+        for item_name in list(metrics):
+            if st.button(f"删除指标 {item_name}", key=f"bi_metric_remove_{item_name}", width="stretch"):
+                metrics.pop(item_name, None)
+                st.session_state["bi_calculated_metrics"] = metrics
+                st.rerun()
+
+        working = df.copy()
+        for item_name, expr in metrics.items():
+            try:
+                working[f"指标:{item_name}"] = evaluate_metric_expression(df, expr, df.columns)
+            except Exception as exc:
+                st.warning(f"指标「{item_name}」计算失败: {exc}")
+        return working
+
+    def _render_field_xray(self, df: pd.DataFrame) -> None:
+        """Metabase X-ray 式字段一键画像。"""
+        st.markdown("#### 🔍 字段 X-Ray")
+        field = st.selectbox("选择字段", [str(column) for column in df.columns], key="bi_xray_field")
+        if st.button("生成字段画像", key="bi_xray_run", width="stretch"):
+            try:
+                xray = build_field_xray(df, field)
+                st.markdown(
+                    f"**{xray['字段']}**：类型 {xray['类型']} · 非空 {xray['非空数']:,} · "
+                    f"缺失率 {xray['缺失率(%)']}% · 唯一值 {xray['唯一值数']:,} · "
+                    f"推荐图表 `{xray['推荐图表']}`"
+                )
+                top_df = pd.DataFrame(xray["Top值"]).rename(columns={"value": "取值", "count": "次数"})
+                st.dataframe(top_df, width="stretch", hide_index=True)
+            except ValueError as exc:
+                st.error(str(exc))
+
+    def _render_chart_presets(self, df: pd.DataFrame, config: Dict[str, Any]) -> None:
+        """保存/复用图表配置，并可一键铺成多卡片仪表盘。"""
+        st.markdown("#### 💾 图表预设与仪表盘")
+        st.caption("预设只保存在当前会话，切换数据集会清空；导出报告仍以原始数据为准。")
+        presets = dict(st.session_state.get("bi_chart_presets") or {})
+        preset_cols = st.columns([2, 1, 1])
+        with preset_cols[0]:
+            preset_name = st.text_input("预设名称", key="bi_preset_name", placeholder="例如 各模块错误分布")
+        with preset_cols[1]:
+            if st.button("保存当前图表", key="bi_preset_save", width="stretch"):
+                try:
+                    save_chart_preset(st.session_state, preset_name, config)
+                    st.success(f"已保存图表预设「{preset_name.strip()}」")
+                except ValueError as exc:
+                    st.error(str(exc))
+        with preset_cols[2]:
+            if st.button("生成仪表盘", key="bi_dashboard_build", width="stretch"):
+                if not presets:
+                    st.warning("请先保存至少一个图表预设。")
+                else:
+                    st.session_state["bi_dashboard_show"] = True
+                    st.rerun()
+
+        if presets:
+            selected = st.selectbox("已有预设", list(presets), key="bi_preset_select")
+            action_cols = st.columns(2)
+            with action_cols[0]:
+                if st.button("应用预设", key="bi_preset_apply", width="stretch"):
+                    for key, value in presets[selected].items():
+                        st.session_state[key] = value
+                    st.session_state["bi_dashboard_show"] = False
+                    st.rerun()
+            with action_cols[1]:
+                if st.button("删除预设", key="bi_preset_delete", width="stretch"):
+                    delete_chart_preset(st.session_state, selected)
+                    st.rerun()
+
+        if st.session_state.get("bi_dashboard_show"):
+            st.markdown("##### 仪表盘总览")
+            for item_name, saved in presets.items():
+                try:
+                    chart_df, plot_x, plot_y = self.prepare_chart_data(
+                        df,
+                        x_axis=saved["x_axis"],
+                        y_axis=saved["y_axis"],
+                        color_axis=saved.get("color_axis"),
+                        agg_func=saved["agg_func"],
+                        top_n=int(saved["top_n"]),
+                        chart_type=saved["chart_type"],
+                    )
+                    fig = bi_registry.build_chart(
+                        saved["chart_type"],
+                        chart_df,
+                        x=plot_x,
+                        y=plot_y,
+                        color=saved.get("color_axis"),
+                    )
+                    fig.update_layout(title=f"{item_name} · {plot_y} 按 {plot_x}")
+                    st.plotly_chart(fig, width="stretch")
+                except Exception as exc:
+                    st.warning(f"预设「{item_name}」渲染失败: {exc}")
+
     def create_dashboard(self, df: pd.DataFrame, context: Dict[str, Any]):
-        """交互式图表工作台。"""
+        """交互式图表工作台：全局过滤 + 语义指标 + 图表预设 + 告警。"""
         st.subheader("🎯 图表工作台")
         numeric_columns = context["numeric_columns"]
         dimension_columns = context["dimension_columns"]
@@ -1714,16 +2053,17 @@ class BIAnalyzer:
             st.warning("当前数据不适合生成图表。")
             return
 
-        chart_type = st.selectbox(
-            "图表类型",
-            bi_registry.chart_names(),
-            key="bi_chart_type",
-        )
+        working_df = self._render_dashboard_filters(df)
+        working_df = self._render_calculated_metrics(working_df)
+        metric_columns = [column for column in working_df.columns if str(column).startswith("指标:")]
+        y_options = ["记录数"] + numeric_columns + metric_columns
+
+        chart_type = st.selectbox("图表类型", bi_registry.chart_names(), key="bi_chart_type")
         col1, col2, col3, col4 = st.columns(4)
         with col1:
             x_axis = st.selectbox("X轴", dimension_columns + numeric_columns, key="bi_chart_x")
         with col2:
-            y_axis = st.selectbox("Y轴", ["记录数"] + numeric_columns, key="bi_chart_y")
+            y_axis = st.selectbox("Y轴", y_options, key="bi_chart_y")
         with col3:
             color_axis = st.selectbox("颜色分组", ["无"] + dimension_columns, key="bi_chart_color")
         with col4:
@@ -1731,9 +2071,15 @@ class BIAnalyzer:
 
         top_n = st.slider("展示 Top N", 3, 50, 15, key="bi_chart_top_n")
 
+        threshold_cols = st.columns(2)
+        with threshold_cols[0]:
+            alert_lower = st.number_input("告警下限（0=关闭）", value=0.0, key="bi_alert_lower")
+        with threshold_cols[1]:
+            alert_upper = st.number_input("告警上限（0=关闭）", value=0.0, key="bi_alert_upper")
+
         try:
             chart_df, plot_x, plot_y = self.prepare_chart_data(
-                df,
+                working_df,
                 x_axis=x_axis,
                 y_axis=y_axis,
                 color_axis=None if color_axis == "无" else color_axis,
@@ -1754,10 +2100,24 @@ class BIAnalyzer:
             fig.update_layout(title=f"{display_y} 按 {plot_x} 分析")
             if plot_y == "__record_count__":
                 fig.update_yaxes(title_text="记录数")
-            st.plotly_chart(fig, use_container_width=True)
-            st.dataframe(chart_df.head(100), use_container_width=True, hide_index=True)
+            st.plotly_chart(fig, width="stretch")
+            st.dataframe(chart_df.head(100), width="stretch", hide_index=True)
+
+            for alert in evaluate_metric_alerts(chart_df[plot_y], alert_lower, alert_upper):
+                st.warning(alert)
+
+            self._render_chart_presets(working_df, {
+                "chart_type": chart_type,
+                "x_axis": x_axis,
+                "y_axis": y_axis,
+                "color_axis": None if color_axis == "无" else color_axis,
+                "agg_func": agg_func,
+                "top_n": top_n,
+            })
         except Exception as exc:
             st.error(f"生成图表失败: {exc}")
+
+        self._render_field_xray(working_df)
 
     def prepare_chart_data(
         self,

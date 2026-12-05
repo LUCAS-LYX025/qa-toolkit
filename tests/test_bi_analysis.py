@@ -163,3 +163,87 @@ def test_sanitize_excel_frame_neutralizes_formulas():
 
     cleaned = sanitize_excel_frame(pd.DataFrame({"a": ["=1+1", "@SUM(A1)", "normal"]}))
     assert cleaned["a"].tolist() == ["'=1+1", "'@SUM(A1)", "normal"]
+
+
+# 对标 Superset / Metabase / Redash 的平台能力
+def test_dashboard_filters_combine_conditions_and_report_stats():
+    """Superset 仪表盘全局过滤：多条件 AND，且记录每一步命中数。"""
+    from qa_toolkit.tools.bi_analysis import apply_dashboard_filters
+
+    df = pd.DataFrame({"模块": ["登录", "支付", "登录"], "状态": ["通过", "失败", "失败"]})
+    filters = [
+        {"column": "模块", "operator": "包含", "value": "登录"},
+        {"column": "状态", "operator": "包含", "value": "失败"},
+        {"column": "不存在", "operator": "包含", "value": "x"},
+    ]
+    filtered, stats = apply_dashboard_filters(df, filters)
+
+    assert filtered["状态"].tolist() == ["失败"]
+    assert [(item["before"], item["after"]) for item in stats] == [(3, 2), (2, 1)]
+
+
+def test_metric_expression_is_ast_whitelisted_and_divide_safe():
+    """语义层计算指标只走 AST 白名单，不求值任意代码，除零记 NaN。"""
+    import pytest
+
+    from qa_toolkit.tools.bi_analysis import evaluate_metric_expression, parse_metric_expression
+
+    df = pd.DataFrame({"销售额": [100, 200], "订单数": [2, 0], "名称": ["a", "b"]})
+    metric = evaluate_metric_expression(df, "销售额 / 订单数")
+    assert metric.iloc[0] == 50
+    assert pd.isna(metric.iloc[1])
+    assert (evaluate_metric_expression(df, "销售额 * 2 - 订单数") == [198, 400]).all()
+
+    for hostile in (
+        "__import__('os').system('echo pwned')",
+        "销售额.__class__",
+        "销售额 if 订单数 else 0",
+        "[x for x in 销售额]",
+    ):
+        with pytest.raises(ValueError):
+            parse_metric_expression(hostile, df.columns)
+    with pytest.raises(ValueError):
+        evaluate_metric_expression(df, "名称 + 1")
+
+
+def test_field_xray_summary_recommends_chart_type():
+    """Metabase X-ray：按字段类型与基数给出画像和图表建议。"""
+    from qa_toolkit.tools.bi_analysis import build_field_xray
+
+    df = pd.DataFrame({"产品": ["A", "A", "B", None], "销售额": [1, 2, 3, 4]})
+    category = build_field_xray(df, "产品")
+    numeric = build_field_xray(df, "销售额")
+
+    assert category["唯一值数"] == 2
+    assert category["缺失率(%)"] == 25.0
+    assert category["Top值"][0] == {"value": "A", "count": 2}
+    assert category["推荐图表"] == "柱状图"
+    assert numeric["推荐图表"] == "柱状图"
+
+
+def test_metric_alerts_respect_thresholds():
+    """Redash alerts：阈值 0 关闭，超限给出可读提示。"""
+    from qa_toolkit.tools.bi_analysis import evaluate_metric_alerts
+
+    assert evaluate_metric_alerts([10, 20]) == []
+    assert evaluate_metric_alerts([10, 20], lower=20)[0].startswith("均值 15.00 低于下限")
+    assert evaluate_metric_alerts([10, 20], upper=10)[0].startswith("均值 15.00 超过上限")
+
+
+def test_chart_preset_round_trip_and_cap():
+    """保存的图表配置可覆盖、删除，且有上限防止会话膨胀。"""
+    from qa_toolkit.tools.bi_analysis import MAX_CHART_PRESETS, delete_chart_preset, save_chart_preset
+
+    state = {}
+    save_chart_preset(state, "支付分析", {"chart_type": "柱状图", "x_axis": "模块"})
+    save_chart_preset(state, "支付分析", {"chart_type": "折线图", "x_axis": "日期"})
+    assert state["bi_chart_presets"]["支付分析"]["chart_type"] == "折线图"
+
+    for index in range(MAX_CHART_PRESETS - 1):
+        save_chart_preset(state, f"预设{index}", {"x_axis": "模块"})
+    import pytest
+
+    with pytest.raises(ValueError):
+        save_chart_preset(state, "再多一个", {"x_axis": "模块"})
+    delete_chart_preset(state, "支付分析")
+    assert "支付分析" not in state["bi_chart_presets"]

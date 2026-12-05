@@ -33,7 +33,7 @@ The app runs at `http://localhost:8501`. Some tools need extra system packages (
 ### Checks
 
 ```bash
-pytest                                  # full suite (~1108 cases)
+pytest                                  # full suite (~1137 cases)
 pytest tests/test_data_generator.py -v  # a single file
 ```
 
@@ -43,7 +43,7 @@ If pytest fails with `FileExistsError` on a `pytest-of-*` temp directory, pass a
 pytest --basetemp=/tmp/qa-pytest-<your-name>
 ```
 
-Browser end-to-end regressions use a separate Playwright project maintained locally by the maintainers (20 test files); it is not included in this repository. Public contributors use the full `pytest` suite as the acceptance gate. If an E2E scenario needs verification, describe it in an Issue and the maintainers will run it.
+Browser end-to-end regressions use a separate Playwright project maintained locally by the maintainers (25 test files); it is not included in this repository. Public contributors use the full `pytest` suite as the acceptance gate. If an E2E scenario needs verification, describe it in an Issue and the maintainers will run it.
 
 ### Where things live
 
@@ -59,6 +59,15 @@ Browser end-to-end regressions use a separate Playwright project maintained loca
 ## Docs and translations
 
 Keep the Chinese and English READMEs in sync, and keep the language links at the top of each page. When adding a doc, add a matching translation where one exists (for example `docs/security.zh-CN.md` alongside `SECURITY.md`).
+
+**Checklist for every feature / benchmark round** (a tool-table edit alone is not enough):
+
+1. README in both languages: News, 17-tool table, capability table, "compared with open-source projects" + "how to choose", roadmap entry, and the test-count badge/text.
+2. In-app docs: `src/qa_toolkit/support/documentation.py` plus all four `src/qa_toolkit/config/locales/*.json` — both usage notes and caveats.
+3. `MANUAL.md`, both `docs/SCREENSHOTS*.md`: add a short note if the animation does not show the new controls, and say where to click.
+4. `DESIGN.md`: record the decision and the trade-off, including what you deliberately did **not** build.
+5. `SECURITY.md` / `docs/security.zh-CN.md`: document new input surfaces and their limits.
+6. Extend `tests/test_docs_consistency.py`, `tests/test_tool_docs_consistency.py` and `tests/test_demo_docs.py`; run `pytest tests/test_docs_consistency.py tests/test_tool_docs_consistency.py tests/test_demo_docs.py` before opening a PR.
 
 For UI strings, edit `src/qa_toolkit/config/locales/{zh-CN,zh-TW,en-US,ko-KR}.json`. The key is always the **Simplified Chinese source string** — add the new key to `zh-CN.json` first, then translate it into the other three files. Missing translations are not an error: `t()` falls back to the Chinese source, so the UI keeps working while translations catch up. PRs that only add or fix translations are very welcome; please keep the key text byte-for-byte identical to the string used in code.
 
