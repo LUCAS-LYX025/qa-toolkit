@@ -85,8 +85,10 @@ ACCESS_LOG_REGEX = re.compile(
     r"\b(?:GET|POST|PUT|DELETE|PATCH|HEAD|OPTIONS)\s+\S+\s+HTTP/\d(?:\.\d)?\"\s+\d{3}\b",
     re.IGNORECASE,
 )
+# 键名用有界量词：无界 `[\w.\-]*` 后跟 `\s*=` 会在长串无等号的输入上
+# 产生 O(n²) 回溯（CodeQL polynomial-redos）；日志字段名超过 64 字符极罕见。
 KEY_VALUE_REGEX = re.compile(
-    r"(?<![\w.\-])([A-Za-z_][\w.\-]*)\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s,;|\]]+)"
+    r"(?<![\w.\-])([A-Za-z_][\w.\-]{0,63})\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s,;|\]]+)"
 )
 COMPONENT_REGEX = re.compile(r"\[([A-Za-z0-9_.\-]+)\]")
 # 时长/时间类字段不适合做 Loki 式标签分面（高基数、低信息量）
