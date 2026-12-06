@@ -54,6 +54,35 @@ def test_benchmark_projects_present_in_comparison_table(readme):
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
+def test_full_benchmark_table_count_matches_heading(readme):
+    """短表加了项目却忘了塞进完整表——这类漏改曾让「31 个项目」只剩 29 行。
+
+    锁两件事：① 标题声明的数量与完整表实际行数一致；
+    ② 每个在 BENCHMARK_PROJECTS 里的项目都在完整表和「怎么选」里出现。
+    """
+    text = _read(readme)
+    marker = "展开查看完整对照表" if readme == "README.md" else "Show the full comparison table"
+    assert marker in text, f"{readme} 找不到完整对照表的折叠入口"
+    block = text.split(marker, 1)[1].split("</details>", 1)[0]
+    declared = re.search(r"(\d+)\s*(?:个项目|projects)", block)
+    assert declared, f"{readme} 完整对照表标题没写项目数"
+    rows = [
+        line for line in block.splitlines()
+        if re.match(r"\|\s*\[[^\]]+\]\(https?://", line) or line.startswith("| **QA Toolkit**")
+    ]
+    assert len(rows) == int(declared.group(1)), (
+        f"{readme} 声明 {declared.group(1)} 个项目，完整表实际 {len(rows)} 行"
+    )
+    howto = text.split("**怎么选**" if readme == "README.md" else "**How to choose:**", 1)[1].split("</details>", 1)[0]
+    for name, slug in BENCHMARK_PROJECTS.items():
+        assert slug in block, f"{readme} 完整对照表缺 {name}（{slug}）"
+    # 「怎么选」是按场景组织的，老项目只在叙述里出现名字；最近五轮对标的项目必须有明确指引。
+    for name in ("lnav", "Graylog", "Loki", "Superset", "Metabase", "Redash",
+                 "delta", "difftastic", "WinMerge", "Text-Statistics", "text-count"):
+        assert name in howto, f"{readme}「怎么选」缺 {name} 的指引"
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
 def test_roadmap_records_this_round(readme):
     text = _read(readme)
     roadmap = text.split("## 路线图" if readme == "README.md" else "## Roadmap", 1)[1].split("\n## ", 1)[0]
@@ -83,6 +112,20 @@ def test_roadmap_records_this_round(readme):
         )
     for needle in needles:
         assert needle in roadmap, f"{readme} 路线图缺「{needle}」"
+
+    # delta / difftastic / WinMerge 已在 #615 合入 master，不能再挂「待合入」。
+    merged = (
+        ("✅ 已完成 | 对标 delta", "🔄 待合入 | 对标 delta"),
+        ("✅ 已完成 | 对标 difftastic", "🔄 待合入 | 对标 difftastic"),
+        ("✅ 已完成 | 对标 WinMerge", "🔄 待合入 | 对标 WinMerge"),
+    ) if readme == "README.md" else (
+        ("✅ Shipped | delta inspired", "🔄 Pending merge | delta inspired"),
+        ("✅ Shipped | difftastic inspired", "🔄 Pending merge | difftastic inspired"),
+        ("✅ Shipped | WinMerge inspired", "🔄 Pending merge | WinMerge inspired"),
+    )
+    for done, stale in merged:
+        assert done in roadmap, f"{readme} 路线图未把已合入的对标标为完成：「{done}」"
+        assert stale not in roadmap, f"{readme} 路线图仍残留过时状态：「{stale}」"
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
@@ -310,10 +353,10 @@ def test_global_docs_cover_platform_parity_and_honest_status():
                 "News · v1.7.1", "releases/tag/v1.7.1", "预览 · v1.7.2",
                 "最近新增的 11 个对照项目", "完整对照表（31 个项目）", "展开查看完整对照表（31 个项目）",
                 "✅ 已完成 | 对标 Superset / Metabase / Redash",
-                "🔄 待合入 | 对标 delta", "ZIP 文件对比",
+                "✅ 已完成 | 对标 delta", "ZIP 文件对比",
                 "对标 Text-Statistics", "对标 text-count", "英文可读性评分",
             ),
-            ("预览 · v1.7.1", "最近新增的 9 个对照项目", "（29 个项目）"),
+            ("预览 · v1.7.1", "最近新增的 9 个对照项目", "（29 个项目）", "🔄 待合入 | 对标 delta"),
         ),
         (
             "README.en.md",
@@ -322,10 +365,10 @@ def test_global_docs_cover_platform_parity_and_honest_status():
                 "News · v1.7.1", "releases/tag/v1.7.1", "Preview · v1.7.2",
                 "11 most recently added", "full comparison table (31 projects)", "31 projects",
                 "✅ Shipped | Superset / Metabase / Redash inspired",
-                "🔄 Pending merge | delta inspired", "ZIP file comparison",
+                "✅ Shipped | delta inspired", "ZIP file comparison",
                 "Text-Statistics inspired", "text-count inspired", "English readability scores",
             ),
-            ("Preview · v1.7.1", "9 most recently added", "29 projects"),
+            ("Preview · v1.7.1", "9 most recently added", "29 projects", "🔄 Pending merge | delta inspired"),
         ),
     ):
         for needle in needles:
@@ -345,7 +388,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
     for needle in (
         "## 46. 对标 delta / difftastic / WinMerge",
         "## 47. 对标 Text-Statistics / text-count",
-        "ZIP 文件对比", "tree-sitter", "ReDoS", "1173 passed",
+        "ZIP 文件对比", "tree-sitter", "ReDoS", "1175 passed",
         "Gunning Fog", "Dale-Chall", "同音异义词", "平台按字节权重的精算",
     ):
         assert needle in design, f"DESIGN 缺本轮取舍「{needle}」"

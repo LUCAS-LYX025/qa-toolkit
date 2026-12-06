@@ -56,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1173%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1175%20passed-blue)](#测试)
 
 </div>
 
@@ -496,6 +496,13 @@ register_workflow(WorkflowSpec(
 | [difftastic](https://github.com/Wilfred/difftastic) | 基于语法树的结构化 diff（30+ 语言） | 中（Rust 单二进制） | 看重构/换行后的真实语义变化 | 「结构比、解析失败回退」思路被吸收进 JSON 结构差异（不引 tree-sitter、不做 AST 合并/补丁） |
 | [WinMerge](https://github.com/WinMerge/winmerge) | Windows 文件与文件夹对比/合并工具 | 低（安装包） | 目录级逐文件核对与合并 | ZIP 文件清单对比与受控忽略项被吸收进文本对比（不做目录树浏览与合并编辑） |
 
+> 文本统计与可读性
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP 文本统计与可读性评分库（音节计数 + 多种年级公式） | 低（Composer） | 英文内容可读性体检 | Flesch / FK 年级 / Gunning Fog 三项评分与音节估算被吸收进字数统计（不做 Dale-Chall / Spache 词表、不做单复数转换） |
+| [text-count](https://github.com/sen-ltd/text-count) | 零依赖文本统计网页（假名分类 / 词频 / 渠道字数检查） | 低（静态页面） | 日文与多语文案发布前核对 | 平假名/片假名分列、三档阅读时长与六个渠道上限检查被吸收进字数统计（不做主题切换、不做平台字数权重精算） |
+
 > 日志分析
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
@@ -543,6 +550,8 @@ register_workflow(WorkflowSpec(
 - 在终端里看 Git diff、要主题与 n/N 跳转 → delta 更顺手；这里借的是并排行号、词级高亮和差异组导航
 - 要看重构后的语法结构变化 → difftastic 覆盖 30+ 语言；这里只对 JSON 做轻量结构对比，解析失败就回退行级 diff
 - 要比整个目录的文件清单并做合并 → WinMerge 更完整；这里只做 ZIP 内文本文件清单对比，带体积与路径安全上限
+- 要给英文文档做可读性体检、要 Flesch / FK 年级 / Gunning Fog → Text-Statistics 更完整；这里只取三项评分与规则音节估算，不下载 Dale-Chall / Spache 词表
+- 要数日文假名、按平台逐字核对文案 → text-count 更对口；这里做平假名/片假名分列与六个渠道字数上限，但按 Unicode 字符数粗算，不按平台的字节权重精算
 - 需要「需求 → 用例 → 执行 → 报告 → 签字」一条龙、数据不出本机 → 这种场景才轮到 QA Toolkit
 
 这些项目里好的设计我们尽量吸收（取舍记录在 `DESIGN.md`），但边界也清楚：QA Toolkit 不做多租户、不做托管 Mock、不做重型脚本引擎——单机工具的确定性和低门槛优先。
@@ -669,13 +678,13 @@ flowchart TB
 
 | 状态 | 事项 |
 | --- | --- |
-| 🔄 待合入 | 对标 delta：差异组上一组/下一组导航、并排行号与上下文、行内词级高亮、语法高亮选择 |
-| 🔄 待合入 | 对标 difftastic：JSON 按路径结构差异、对象键顺序忽略、解析失败/超预算回退行级 diff |
-| 🔄 待合入 | 对标 WinMerge：ZIP 文件对比与文件清单、glob 过滤、路径与解压体积安全上限 |
-| ✅ 已完成 | 全局文档同步：中英 README 对标表/怎么选/能力表/路线图、DESIGN、MANUAL、演示与贡献/安全文档 |
+| ✅ 已完成 | 对标 delta：差异组上一组/下一组导航、并排行号与上下文、行内词级高亮、语法高亮选择（#615） |
+| ✅ 已完成 | 对标 difftastic：JSON 按路径结构差异、对象键顺序忽略、解析失败/超预算回退行级 diff（#615） |
+| ✅ 已完成 | 对标 WinMerge：ZIP 文件对比与文件清单、glob 过滤、路径与解压体积安全上限（#615） |
 | 🔄 待合入 | 对标 Text-Statistics：Flesch / FK 年级 / Gunning Fog 英文可读性评分与音节规则估算 |
 | 🔄 待合入 | 对标 text-count：平假名/片假名分列、朗读/常规/快速三档时长、六个社交渠道字数检查 |
-| ✅ 已完成 | 字数统计专项回归：14 条新单测 + 1 个 E2E 文件，全量 pytest 1173 通过 |
+| ✅ 已完成 | 字数统计专项回归：14 条新单测 + 1 个 E2E 文件，全量 pytest 1175 通过 |
+| ✅ 已完成 | 全局文档同步：中英 README 对标表/怎么选/能力表/路线图、DESIGN、MANUAL、演示与贡献/安全文档 |
 
 ### v1.7.1 · 2026-12-05
 
@@ -802,7 +811,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1173 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1175 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |

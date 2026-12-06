@@ -440,7 +440,7 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 3. **ZIP 文件对比把安全边界前置**。`read_zip_texts()` 在读取前就检查条目数（100）、单文件体积（200 KB）和总解压体积（2 MB），跳过绝对路径、`..`、盘符、符号链接、加密条目；glob 过滤模式限制 200 字符，避免用户模式本身变成新的攻击面。只比较文本文件清单与逐文件行数变化，使用默认行级规则，不套用侧栏忽略选项——把「文件对比」和「文本对比」的口径分开写进工具内说明，避免读者误以为忽略大小写也会作用到 ZIP。
 4. **忽略规则保持固定白名单**。WinMerge 支持正则忽略行，但用户提供的正则在长文本上可能触发 ReDoS；本版不开放该能力，继续用「忽略大小写 / 空白 / 空行 / 标点 / 全部空白」固定规则。语法高亮是纯展示选项（自动/JSON/Python/JavaScript/SQL），不参与差异判定。
 
-**验证**：全量 1173 passed（本轮新增 16 条：`tests/test_text_comparison_parity.py` 覆盖结构等价/类型变化/数组顺序/解析回退/行数截断、并排上下文与分组过滤、HTML 转义、ZIP 安全上限与 glob 过滤、AppTest 六标签装配）。专项 E2E 新增 1 个文件，覆盖差异组导航、行内高亮、JSON 结构差异与 ZIP 文件对比；文档同步四语工具内说明、MANUAL、README 中英、DESIGN、SCREENSHOTS 中英与贡献/安全文档。跨章节回归锁继续沿用第 45 节那套，并新增本节的 needle。
+**验证**：全量 1175 passed（本轮新增 16 条：`tests/test_text_comparison_parity.py` 覆盖结构等价/类型变化/数组顺序/解析回退/行数截断、并排上下文与分组过滤、HTML 转义、ZIP 安全上限与 glob 过滤、AppTest 六标签装配）。专项 E2E 新增 1 个文件，覆盖差异组导航、行内高亮、JSON 结构差异与 ZIP 文件对比；文档同步四语工具内说明、MANUAL、README 中英、DESIGN、SCREENSHOTS 中英与贡献/安全文档。跨章节回归锁继续沿用第 45 节那套，并新增本节的 needle。
 
 ## 47. 对标 Text-Statistics / text-count：取可读性与发布前检查，不取词表与平台精算
 
@@ -455,4 +455,4 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 3. **假名分类走既有注册表**。在 `text_analysis_registry` 注册 `hiragana`（U+3041–U+309F）和 `katakana`（U+30A0–U+30FF），沿用「分类数之和等于总字符数」的口径；中文/日文汉字共用 `cjk_chars`，不假装 Unicode 能区分汉字来源。E2E 抓到过一处真实缺陷：假名在 Unicode 分词器里被误当拉丁词，日文文本因此拿到了英文年级评分；现在 `_is_non_latin_script()` 统一排除汉字、假名、韩文与 emoji，假名改按阅读单元逐个计入。
 4. **三档时长与渠道检查都是本地口径**。朗读 150、常规取用户设置（默认 220）、快速 400，同一份 `reading_units` 算三遍；渠道上限按 text-count 的 280 / 160 / 150 / 2200 / 3000 / 63206 实现，只给「当前 / 上限 / 剩余 / 是否超限」。X 与 SMS 对 CJK 实际按更重权重计费，界面明确写「未超限不等于平台一定接受」，避免工具替平台承诺。
 
-**验证**：全量 1173 passed（本轮新增 14 条：`tests/test_text_readability.py` 覆盖音节规则、三项评分与 clamp、中文回退、三档时长、六个渠道上限、日文假名分列、导出段落与异常文本不抛错）。专项 E2E 新增 1 个文件，覆盖可读性评分、假名分列与渠道检查；文档同步四语工具内说明、MANUAL、README 中英、DESIGN、SCREENSHOTS 中英与贡献/安全文档。跨章节回归锁沿用第 46 节那套，并加入本节 needle。
+**验证**：全量 1175 passed（本轮新增 14 条：`tests/test_text_readability.py` 覆盖音节规则、三项评分与 clamp、中文回退、三档时长、六个渠道上限、日文假名分列、导出段落与异常文本不抛错）。专项 E2E 新增 1 个文件，覆盖可读性评分、假名分列与渠道检查；文档同步四语工具内说明、MANUAL、README 中英、DESIGN、SCREENSHOTS 中英与贡献/安全文档。跨章节回归锁沿用第 46 节那套，并加入本节 needle。

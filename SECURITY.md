@@ -12,7 +12,7 @@ Include the affected version or commit, operating system, how you run the app (l
 
 ## How reports are handled
 
-After confirming impact, maintainers fix the issue on a private branch and run the relevant regressions — currently 1173 `pytest` cases plus browser end-to-end checks for key flows. Impact and upgrade guidance are published with the release once the fix ships. This policy does not promise a response deadline or long-term support for old versions.
+After confirming impact, maintainers fix the issue on a private branch and run the relevant regressions — currently 1175 `pytest` cases plus browser end-to-end checks for key flows. Impact and upgrade guidance are published with the release once the fix ships. This policy does not promise a response deadline or long-term support for old versions.
 
 ## Deployment guidance
 

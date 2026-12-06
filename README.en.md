@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1173%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1175%20passed-blue)](#tests)
 
 </div>
 
@@ -496,6 +496,13 @@ The 11 most recently added comparison projects:
 | [difftastic](https://github.com/Wilfred/difftastic) | Structural diff based on syntax trees (30+ languages) | Mid (Rust binary) | Seeing real semantic changes after refactors | "Compare structure, fall back on parse failure" informed the JSON structural diff (no tree-sitter, no AST merge or patches) |
 | [WinMerge](https://github.com/WinMerge/winmerge) | Windows file and folder comparison / merge tool | Low (installer) | Folder-level file-by-file review and merging | ZIP manifest comparison and bounded ignore options informed text comparison (no folder tree browsing or merge editing) |
 
+> Text statistics and readability
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP text statistics and readability library (syllable counting plus grade formulas) | Low (Composer) | Checking readability of English content | Flesch / FK grade / Gunning Fog scores with rule-based syllable estimates informed the word counter (no Dale-Chall / Spache word lists, no pluralisation) |
+| [text-count](https://github.com/sen-ltd/text-count) | Zero-dependency text statistics page (kana breakdown / word frequency / platform limits) | Low (static page) | Checking multilingual copy before publishing | Hiragana and katakana breakdown, three reading-speed tiers and six platform character limits informed the word counter (no theme switcher, no platform-specific weighting) |
+
 > Log analysis
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
@@ -543,6 +550,8 @@ The 11 most recently added comparison projects:
 - Reading git diffs in a terminal with themes and n/N jumps → delta is handier; here the ideas become change-group navigation, side-by-side line numbers and inline word highlights
 - Need to see semantic changes after a refactor → difftastic covers 30+ languages; here only JSON gets a lightweight structural diff, with fallback to line diff on parse failure
 - Need to compare a whole folder and merge files → WinMerge is the complete tool; here you get a ZIP text-file manifest with strict size and path limits
+- Need a readability check for English copy, with Flesch / FK grade / Gunning Fog → Text-Statistics is more complete; here you get the three scores and rule-based syllable estimates, without Dale-Chall / Spache word lists
+- Need Japanese kana counts or platform-by-platform copy limits → text-count is the better fit; here you get hiragana/katakana breakdown and six channel limits, estimated by Unicode characters rather than each platform's byte weighting
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
 
 We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.
@@ -669,13 +678,13 @@ Listed newest version first; the 4 most recent versions are expanded by default,
 
 | Status | Item |
 | --- | --- |
-| 🔄 Pending merge | delta inspired: previous/next change-group navigation, side-by-side line numbers and context, inline word highlights, syntax-highlight choice |
-| 🔄 Pending merge | difftastic inspired: JSON path-based structural diff, object key order ignored, fallback to line diff on parse failure or budget overrun |
-| 🔄 Pending merge | WinMerge inspired: ZIP file comparison and manifest, glob filter, path and decompression safety limits |
-| ✅ Shipped | Global docs sync: Chinese/English benchmark table, how-to-choose, capability table and roadmap, DESIGN, MANUAL, demos plus contributing/security docs |
+| ✅ Shipped | delta inspired: previous/next change-group navigation, side-by-side line numbers and context, inline word highlights, syntax-highlight choice (#615) |
+| ✅ Shipped | difftastic inspired: JSON path-based structural diff, object key order ignored, fallback to line diff on parse failure or budget overrun (#615) |
+| ✅ Shipped | WinMerge inspired: ZIP file comparison and manifest, glob filter, path and decompression safety limits (#615) |
 | 🔄 Pending merge | Text-Statistics inspired: Flesch / FK grade / Gunning Fog English readability scores with rule-based syllable estimates |
 | 🔄 Pending merge | text-count inspired: hiragana/katakana breakdown, three reading-speed tiers, six social platform character checks |
-| ✅ Shipped | Word counter regression: 14 new unit tests plus one E2E file, full pytest suite 1173 passing |
+| ✅ Shipped | Word counter regression: 14 new unit tests plus one E2E file, full pytest suite 1175 passing |
+| ✅ Shipped | Global docs sync: Chinese/English benchmark table, how-to-choose, capability table and roadmap, DESIGN, MANUAL, demos plus contributing/security docs |
 
 ### v1.7.1 · 2026-12-05
 
@@ -802,7 +811,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1173 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1175 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
