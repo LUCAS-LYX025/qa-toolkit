@@ -407,6 +407,7 @@ register_workflow(WorkflowSpec(
 | 日志级别直方图 / 标签分面 / 条件预设与阈值告警 | — | ◐ | — | ✓ |
 | 仪表盘全局过滤联动 / 语义层计算指标（AST 白名单） | — | ◐ | — | ✓ |
 | 图表预设与多卡片仪表盘 / 字段 X-Ray / 指标告警 | ◐ | ◐ | — | ✓ |
+| 英文可读性评分 / 假名分列 / 社交渠道字数检查 | ◐ | ◐ | ✓ | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -512,6 +513,13 @@ register_workflow(WorkflowSpec(
 | [Metabase](https://github.com/metabase/metabase) | 自助式 BI（X-Ray 自动探索 / 问题 / 模型） | 中-高（JAR / Docker） | 业务同学自助查数 | 字段 X-Ray 一键画像与图表推荐被吸收进 BI 工具（不做模型/问题库、不做订阅报表） |
 | [Redash](https://github.com/getredash/redash) | 查询驱动的 BI（参数化查询 / 可视化 / 告警） | 中（Docker + 数据源） | 以 SQL 为中心的报告与告警 | 查询告警思路被吸收进 BI 工具——指标上下限阈值，填 0 关闭（不做数据源管理、不做定时邮件） |
 
+> 文本统计与可读性
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP 文本统计与可读性评分库（音节计数 + 多种年级公式） | 低（Composer） | 英文内容可读性体检 | Flesch / FK 年级 / Gunning Fog 三项评分与音节估算被吸收进字数统计（不做 Dale-Chall / Spache 词表、不做单复数转换） |
+| [text-count](https://github.com/sen-ltd/text-count) | 零依赖文本统计网页（假名分类 / 词频 / 渠道字数检查） | 低（静态页面） | 日文与多语文案发布前核对 | 平假名/片假名分列、三档阅读时长与六个渠道上限检查被吸收进字数统计（不做主题切换、不做平台字数权重精算） |
+
 > 本工具
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
@@ -543,6 +551,8 @@ register_workflow(WorkflowSpec(
 - 在终端里看 Git diff、要主题与 n/N 跳转 → delta 更顺手；这里借的是并排行号、词级高亮和差异组导航
 - 要看重构后的语法结构变化 → difftastic 覆盖 30+ 语言；这里只对 JSON 做轻量结构对比，解析失败就回退行级 diff
 - 要比整个目录的文件清单并做合并 → WinMerge 更完整；这里只做 ZIP 内文本文件清单对比，带体积与路径安全上限
+- 要给英文内容算可读性年级 → Text-Statistics 的年级公式更全；这里只做 Flesch / FK / Gunning Fog 三项与规则音节估算，中文/日文会明确回退
+- 要按平台精算文案字数或做主题切换 → text-count 这类网页更贴合；这里只做假名分列、三档阅读时长与六个渠道的本地粗算，不替平台承诺
 - 需要「需求 → 用例 → 执行 → 报告 → 签字」一条龙、数据不出本机 → 这种场景才轮到 QA Toolkit
 
 这些项目里好的设计我们尽量吸收（取舍记录在 `DESIGN.md`），但边界也清楚：QA Toolkit 不做多租户、不做托管 Mock、不做重型脚本引擎——单机工具的确定性和低门槛优先。
