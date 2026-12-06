@@ -26,7 +26,7 @@
 
 > **📢 News · v1.7.1**: Log analysis borrows from lnav / Graylog / Loki — format detection, gzip/zip import, level histograms, label facets, saved condition presets and alert thresholds. BI analysis borrows from Superset / Metabase / Redash — dashboard-wide filters, AST-allowlisted calculated metrics, saved charts and multi-card dashboards, field X-Ray and metric alerts. Both sets are merged, with 1,137 pytest cases and 105 E2E cases across 25 files passing. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.1).
 >
-> **🔎 Preview · v1.7.2**: Text comparison borrows from delta / difftastic / WinMerge — change-group navigation with inline word highlights, JSON structural diffs and ZIP file comparison with strict safety limits. Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
+> **🔎 Preview · v1.7.2**: Text comparison borrows from delta / difftastic / WinMerge — change-group navigation with inline word highlights, JSON structural diffs and ZIP file comparison with strict safety limits. Word counter borrows from Text-Statistics / text-count — English readability scores, Japanese kana breakdown, three reading-speed tiers and social channel character checks. Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
 <img src="docs/images/demo-navigate-en.webp" alt="QA Toolkit demo: browse all 17 tools and switch into one" width="100%" />
 
@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1157%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1173%20passed-blue)](#tests)
 
 </div>
 
@@ -293,7 +293,7 @@ Switch tools from the sidebar. Every tool page has its own docs; four pages — 
 | 🧩 JSON tools | Format, validate, diff, JSONPath extraction | JSON, text |
 | 📊 BI data analysis | Data verification and visualization: dashboard-wide filters, calculated metrics, saved charts and multi-card dashboards, field X-Ray, metric alerts, quality checks and report export | Charts, Excel / CSV / HTML reports |
 | 🆚 Text compare | Line/word diffs with change-group navigation and inline highlights, JSON structural diff, ZIP file comparison | Unified Diff, structural diff table, file manifest |
-| 🔢 Word counter | Character / word / paragraph counts, word frequency, duplicate-line diagnosis | Multiple export formats |
+| 🔢 Word counter | Character / word / paragraph counts, word frequency, duplicate-line diagnosis, English readability scores, Japanese kana breakdown, three reading-speed tiers, social channel character checks | Multiple export formats |
 | 🔣 Regex tester | Tune expressions, inspect groups, generate examples in several languages | Matches, code snippets |
 | 🕒 Time processor | Timestamp conversion, interval calculation, date arithmetic | Time strings |
 | 🔐 Crypto tools | Base64, MD5, SHA, RSA, URL, HTML, Unicode, Hex | Result text |
@@ -418,7 +418,7 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 
 If you use or have heard of these projects, this table shows how QA Toolkit relates to them — different positioning, each with its own strengths.
 
-The 9 most recently added comparison projects:
+The 11 most recently added comparison projects:
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
 | --- | --- | --- | --- | --- |
@@ -431,11 +431,13 @@ The 9 most recently added comparison projects:
 | [delta](https://github.com/dandavison/delta) | Syntax-highlighting viewer for git diff (side-by-side, line numbers, word highlights, n/N navigation) | Low (apt / brew) | Reading code diffs in a terminal | Change-group navigation, side-by-side line numbers and inline word highlights informed text comparison (no TUI keys, no Git pager) |
 | [difftastic](https://github.com/Wilfred/difftastic) | Structural diff based on syntax trees (30+ languages) | Mid (Rust binary) | Seeing real semantic changes after refactors | "Compare structure, fall back on parse failure" informed the JSON structural diff (no tree-sitter, no AST merge or patches) |
 | [WinMerge](https://github.com/WinMerge/winmerge) | Windows file and folder comparison / merge tool | Low (installer) | Folder-level file-by-file review and merging | ZIP manifest comparison and bounded ignore options informed text comparison (no folder tree browsing or merge editing) |
+| [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP text statistics and readability library (syllable counting plus grade formulas) | Low (Composer) | Checking readability of English content | Flesch / FK grade / Gunning Fog scores with rule-based syllable estimates informed the word counter (no Dale-Chall / Spache word lists, no pluralisation) |
+| [text-count](https://github.com/sen-ltd/text-count) | Zero-dependency text statistics page (kana breakdown / word frequency / platform limits) | Low (static page) | Checking multilingual copy before publishing | Hiragana and katakana breakdown, three reading-speed tiers and six platform character limits informed the word counter (no theme switcher, no platform-specific weighting) |
 
 <details>
-<summary>Show the full comparison table (29 projects) and how to choose</summary>
+<summary>Show the full comparison table (31 projects) and how to choose</summary>
 
-**Full comparison table** (grouped by category, 29 projects)
+**Full comparison table** (grouped by category, 31 projects)
 
 > API debugging & traffic
 
@@ -671,6 +673,9 @@ Listed newest version first; the 4 most recent versions are expanded by default,
 | 🔄 Pending merge | difftastic inspired: JSON path-based structural diff, object key order ignored, fallback to line diff on parse failure or budget overrun |
 | 🔄 Pending merge | WinMerge inspired: ZIP file comparison and manifest, glob filter, path and decompression safety limits |
 | ✅ Shipped | Global docs sync: Chinese/English benchmark table, how-to-choose, capability table and roadmap, DESIGN, MANUAL, demos plus contributing/security docs |
+| 🔄 Pending merge | Text-Statistics inspired: Flesch / FK grade / Gunning Fog English readability scores with rule-based syllable estimates |
+| 🔄 Pending merge | text-count inspired: hiragana/katakana breakdown, three reading-speed tiers, six social platform character checks |
+| ✅ Shipped | Word counter regression: 14 new unit tests plus one E2E file, full pytest suite 1173 passing |
 
 ### v1.7.1 · 2026-12-05
 
@@ -797,11 +802,11 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1157 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1173 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
-| Browser E2E regression | Maintained in a separate local E2E project (26 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
+| Browser E2E regression | Maintained in a separate local E2E project (27 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
 | Full manual | [MANUAL.md](MANUAL.md) |
 
 </details>

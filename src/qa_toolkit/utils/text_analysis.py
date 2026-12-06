@@ -23,6 +23,11 @@ from qa_toolkit.core.text_analysis_registry import (
     settings,
     stopwords,
 )
+from qa_toolkit.utils.text_readability import (
+    readability_scores,
+    reading_time_tiers,
+    social_limit_checks,
+)
 
 
 DEFAULT_SAMPLE_TEXT = """这是一个示例文本，用于展示升级后的字数统计工具。
@@ -240,14 +245,19 @@ def _extract_latin_words(text: str) -> List[str]:
 
 def _extract_reading_units(text: str) -> List[str]:
     """阅读单元 = 每个表意文字 + 每个拉丁词，供阅读时长估算。"""
-    from qa_toolkit.core.text_analysis_registry import _is_cjk_ideograph, _is_emoji
+    from qa_toolkit.core.text_analysis_registry import (
+        _is_cjk_ideograph,
+        _is_emoji,
+        _is_hiragana,
+        _is_katakana,
+    )
     normalized = normalize_unicode(text or "")
     units: List[str] = []
     for word in get_tokenizer("latin")(normalized):
         units.append(word)
-    # 表意文字逐个计入（含扩展区），emoji 不计入阅读时长。
+    # 表意文字与日文假名逐个计入；假名已从拉丁词中排除，emoji 不计入阅读时长。
     for char in normalized:
-        if _is_cjk_ideograph(char) and not _is_emoji(char):
+        if (_is_cjk_ideograph(char) or _is_hiragana(char) or _is_katakana(char)) and not _is_emoji(char):
             units.append(char)
     return units
 
@@ -462,6 +472,9 @@ def analyze_text(
     lexical_diversity = len(set(keyword_tokens)) / len(keyword_tokens) if keyword_tokens else 0.0
     reading_speed = settings().get("reading_speed_per_minute", 220)
     reading_time_minutes = len(reading_units) / reading_speed if reading_units else 0.0
+    readability = readability_scores(latin_words, sentences)
+    time_tiers = reading_time_tiers(len(reading_units), int(reading_speed))
+    social_checks = social_limit_checks(total_chars)
 
     analysis = {
         "normalized_text": normalized_text,
@@ -513,6 +526,9 @@ def analyze_text(
             "unique_keywords": len(set(keyword_tokens)),
             "repeated_keywords": repeated_keywords,
         },
+        "readability": readability,
+        "reading_time_tiers": time_tiers,
+        "social_limits": social_checks,
         "repeated_lines": repeated_lines,
         "long_lines": long_lines,
     }
@@ -544,6 +560,9 @@ def build_export_payload(
             for key, value in analysis["quality"].items()
         },
         "diagnostics": analysis["diagnostics"],
+        "readability": analysis["readability"],
+        "reading_time_tiers": analysis["reading_time_tiers"],
+        "social_limits": analysis["social_limits"],
         "top_keywords": top_keywords,
         "top_characters": top_characters,
         "repeated_lines": analysis["repeated_lines"],
@@ -592,6 +611,29 @@ def build_text_report(
     ) or "- 无"
     source_label = sanitize_report_text(payload.get("source", "手动输入"))
 
+    readability = payload.get("readability", {})
+    if readability.get("available"):
+        readability_lines = (
+            f"- 英文词数: {readability['word_count']}\n"
+            f"- 总音节数: {readability['total_syllables']}\n"
+            f"- Flesch 易读度: {readability['flesch_reading_ease']}（{readability['level']}）\n"
+            f"- Flesch-Kincaid 年级: {readability['flesch_kincaid_grade']}\n"
+            f"- Gunning Fog: {readability['gunning_fog']}\n"
+        )
+    else:
+        readability_lines = f"- 不可用: {sanitize_report_text(readability.get('reason', '文本不适合英文公式'))}\n"
+
+    tiers = payload.get("reading_time_tiers", {})
+    tier_lines = (
+        f"- 朗读（{tiers.get('speaking_wpm', 150)}/分钟）: {tiers.get('speaking_minutes', 0)} 分钟\n"
+        f"- 常规（{tiers.get('normal_wpm', 220)}/分钟）: {tiers.get('normal_minutes', 0)} 分钟\n"
+        f"- 快速（{tiers.get('fast_wpm', 400)}/分钟）: {tiers.get('fast_minutes', 0)} 分钟\n"
+    )
+    limit_lines = "\n".join(
+        f"- {item['name']}: {item['current']}/{item['max']}（{'可发布' if item['ok'] else '超出'}）"
+        for item in payload.get("social_limits", [])
+    ) or "- 无"
+
     return (
         "文本统计报告\n"
         f"生成时间: {report_time}\n"
@@ -613,7 +655,13 @@ def build_text_report(
         f"- 平均段落长: {payload['quality']['avg_paragraph_length']}\n"
         f"- 预计阅读时间: {payload['quality']['reading_time_minutes']} 分钟\n"
         f"- 词汇多样性: {payload['quality']['lexical_diversity']}\n\n"
-        "预处理摘要:\n"
+        "可读性与发布时间（可读性评分仅适用于英文）:\n"
+        + readability_lines
+        + "\n阅读时间分档:\n"
+        + tier_lines
+        + "\n渠道字数检查:\n"
+        + limit_lines
+        + "\n\n预处理摘要:\n"
         + "\n".join(f"- {line}" for line in preprocess_lines)
         + "\n\n关键词 Top10:\n"
         + keyword_text

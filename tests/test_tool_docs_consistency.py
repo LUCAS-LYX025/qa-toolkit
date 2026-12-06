@@ -298,3 +298,29 @@ class TestTextComparisonDocsNoStaleTabs:
             text = path.read_text(encoding="utf-8")
             for needle in stale:
                 assert needle not in text, f"{path.name} 仍写有已失效的「{needle}」"
+
+
+class TestWordCounterDocs:
+    """Text-Statistics / text-count 对标后，源文与四语必须写清新能力和边界。"""
+
+    SOURCE_NEEDLES = (
+        "可读性与渠道", "Flesch", "音节", "平假名", "片假名",
+        "café", "社交渠道", "Unicode 字符数粗算",
+    )
+    LOCALE_NEEDLES = {
+        "zh-CN": ("可读性与渠道", "Flesch", "音节", "平假名", "片假名", "café", "社交渠道", "Unicode 字符数粗算"),
+        "en-US": ("Readability & channels", "Flesch", "syllables", "hiragana", "katakana", "café", "social platforms", "Unicode characters"),
+        "zh-TW": ("可讀性與管道", "Flesch", "音節", "平假名", "片假名", "café", "社交管道", "Unicode 字元數"),
+        "ko-KR": ("가독성 및 채널", "Flesch", "음절", "히라가나", "가타카나", "café", "소셜 채널", "유니코드 문자 수"),
+    }
+
+    def test_source_mentions_new_capabilities_and_limits(self):
+        text = _text(_source_docs()["word_counter"])
+        for needle in self.SOURCE_NEEDLES:
+            assert needle in text, f"源文字数统计说明缺「{needle}」"
+
+    def test_every_locale_mentions_new_capabilities_and_limits(self):
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["word_counter"])
+            for needle in self.LOCALE_NEEDLES[locale]:
+                assert needle.lower() in text.lower(), f"{locale} 字数统计说明缺「{needle}」"

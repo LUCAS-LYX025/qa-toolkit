@@ -118,6 +118,29 @@ def _build_markdown_report(payload: Dict[str, Any]) -> str:
         f"- {_markdown_text(line)}" for line in payload.get("preprocess", {}).get("changes", [])
     ) or "- 未启用预处理"
 
+    readability = payload.get("readability", {})
+    if readability.get("available"):
+        readability_block = "\n".join([
+            f"- Flesch 易读度: {readability['flesch_reading_ease']}（{readability['level']}）",
+            f"- Flesch-Kincaid 年级: {readability['flesch_kincaid_grade']}",
+            f"- Gunning Fog: {readability['gunning_fog']}",
+            f"- 英文词 / 音节 / 三音节以上词: {readability['word_count']} / "
+            f"{readability['total_syllables']} / {readability['complex_words']}",
+        ])
+    else:
+        readability_block = f"- {_markdown_text(readability.get('reason', '文本不适合英文公式'))}"
+
+    tiers = payload.get("reading_time_tiers", {})
+    tier_block = "\n".join([
+        f"- 朗读（{tiers.get('speaking_wpm', 150)}/分钟）: {tiers.get('speaking_minutes', 0)} 分钟",
+        f"- 常规（{tiers.get('normal_wpm', 220)}/分钟）: {tiers.get('normal_minutes', 0)} 分钟",
+        f"- 快速（{tiers.get('fast_wpm', 400)}/分钟）: {tiers.get('fast_minutes', 0)} 分钟",
+    ])
+    limit_block = "\n".join(
+        f"- {_markdown_text(item['name'])}: {item['current']}/{item['max']}（{'可发布' if item['ok'] else '超出'}）"
+        for item in payload.get("social_limits", [])
+    ) or "- 无"
+
     return f"""# 文本统计报告
 
 - 生成时间: {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
@@ -142,6 +165,18 @@ def _build_markdown_report(payload: Dict[str, Any]) -> str:
 - 平均段落长: {payload["quality"]["avg_paragraph_length"]}
 - 阅读时间: {payload["quality"]["reading_time_minutes"]} 分钟
 - 词汇多样性: {payload["quality"]["lexical_diversity"]}
+
+## 可读性与发布时间
+
+{readability_block}
+
+### 阅读时间分档
+
+{tier_block}
+
+### 社交渠道字数检查
+
+{limit_block}
 
 ## 预处理
 
@@ -219,11 +254,13 @@ def _render_overview_tab(analysis: Dict[str, Any]):
     char_cols[4].metric("空格", f"{char_types['spaces']:,}")
     char_cols[5].metric("Emoji", f"{char_types.get('emoji', 0):,}")
 
-    char_cols2 = st.columns(4)
+    char_cols2 = st.columns(6)
     char_cols2[0].metric("换行/制表", f"{char_types['tabs'] + char_types['newlines']:,}")
     char_cols2[1].metric("不可见字符", f"{char_types.get('invisible_chars', 0):,}")
     char_cols2[2].metric("其他字符", f"{char_types.get('other_chars', 0):,}")
     char_cols2[3].metric("空白字符总数", f"{char_types['whitespace_chars']:,}")
+    char_cols2[4].metric("平假名", f"{char_types.get('hiragana', 0):,}")
+    char_cols2[5].metric("片假名", f"{char_types.get('katakana', 0):,}")
 
     st.markdown("### 文本质量")
     quality_cols = st.columns(5)
@@ -241,6 +278,57 @@ def _render_overview_tab(analysis: Dict[str, Any]):
             st.success(f"**{item['title']}**: {item['message']}")
         else:
             st.info(f"**{item['title']}**: {item['message']}")
+
+
+def _render_readability_tab(analysis: Dict[str, Any]):
+    readability = analysis["readability"]
+    tiers = analysis["reading_time_tiers"]
+    limits = analysis["social_limits"]
+
+    st.markdown("### 英文可读性")
+    if readability["available"]:
+        read_cols = st.columns(4)
+        read_cols[0].metric("Flesch 易读度", readability["flesch_reading_ease"])
+        read_cols[1].metric("FK 年级", readability["flesch_kincaid_grade"])
+        read_cols[2].metric("Gunning Fog", readability["gunning_fog"])
+        read_cols[3].metric("难度判断", readability["level"])
+        st.caption(
+            f"英文词 {readability['word_count']} 个 · 音节 {readability['total_syllables']} 个 · "
+            f"三音节以上词 {readability['complex_words']} 个 · "
+            f"平均句长 {readability['avg_words_per_sentence']} 词"
+        )
+        st.info("公式只适用于英文；中文/日文请忽略本区评分。音节为规则估算，同音异义词无法按上下文区分。")
+    else:
+        st.info(readability["reason"])
+
+    st.markdown("### 阅读与朗读时间")
+    time_cols = st.columns(3)
+    time_cols[0].metric("朗读", f"{tiers['speaking_minutes']} 分钟", f"{tiers['speaking_wpm']} 单位/分钟")
+    time_cols[1].metric("常规阅读", f"{tiers['normal_minutes']} 分钟", f"{tiers['normal_wpm']} 单位/分钟")
+    time_cols[2].metric("快速浏览", f"{tiers['fast_minutes']} 分钟", f"{tiers['fast_wpm']} 单位/分钟")
+    st.caption("按阅读单元估算：每个表意文字 + 每个拉丁词各算 1，emoji 不计入。")
+
+    st.markdown("### 社交渠道字数检查")
+    over_limit = [item for item in limits if not item["ok"]]
+    if over_limit:
+        st.error(
+            f"有 {len(over_limit)} 个渠道超出上限："
+            + "、".join(item["name"] for item in over_limit)
+        )
+    else:
+        st.success("所有渠道都在字数上限内。")
+    limit_rows = [
+        {
+            "渠道": item["name"],
+            "当前": item["current"],
+            "上限": item["max"],
+            "剩余": item["remaining"],
+            "状态": "可发布" if item["ok"] else "超出",
+        }
+        for item in limits
+    ]
+    st.dataframe(pd.DataFrame(limit_rows), use_container_width=True, hide_index=True)
+    st.caption("按 Unicode 字符数粗算；X / SMS 对 CJK 实际按更重权重计费，未超限不等于平台一定接受。")
 
 
 def _render_frequency_tab(analysis: Dict[str, Any], show_charts: bool):
@@ -572,8 +660,8 @@ def render_word_counter_page():
         with progress_col2:
             _render_progress("字符进度", analysis["basic"]["total_chars"], int(target_chars))
 
-    overview_tab, frequency_tab, diagnostics_tab, export_tab = st.tabs(
-        ["概览", "词频与结构", "诊断与清洗", "导出"]
+    overview_tab, frequency_tab, readability_tab, diagnostics_tab, export_tab = st.tabs(
+        ["概览", "词频与结构", "可读性与渠道", "诊断与清洗", "导出"]
     )
 
     with overview_tab:
@@ -581,6 +669,9 @@ def render_word_counter_page():
 
     with frequency_tab:
         _render_frequency_tab(analysis, show_charts=show_charts)
+
+    with readability_tab:
+        _render_readability_tab(analysis)
 
     with diagnostics_tab:
         _render_diagnostics_tab(

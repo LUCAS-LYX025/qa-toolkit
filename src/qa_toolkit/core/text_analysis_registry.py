@@ -69,9 +69,21 @@ def _is_punctuation(char: str) -> bool:
     return unicodedata.category(char).startswith("P") and not _is_emoji(char)
 
 
+def _is_hiragana(char: str) -> bool:
+    """平假名 U+3041–U+309F（text-count 口径）。"""
+    return 0x3041 <= ord(char) <= 0x309F
+
+
+def _is_katakana(char: str) -> bool:
+    """片假名 U+30A0–U+30FF（text-count 口径）。"""
+    return 0x30A0 <= ord(char) <= 0x30FF
+
+
 def _default_character_classes() -> List[CharacterClass]:
     return [
         CharacterClass("cjk_chars", _is_cjk_ideograph, "中日韩表意文字（含扩展区）"),
+        CharacterClass("hiragana", _is_hiragana, "日文平假名"),
+        CharacterClass("katakana", _is_katakana, "日文片假名"),
         CharacterClass("latin_letters", lambda c: c.isalpha() and not _is_cjk_ideograph(c) and not _is_emoji(c), "非中日韩字母"),
         CharacterClass("digits", lambda c: c.isdigit(), "数字"),
         CharacterClass("punctuation", _is_punctuation, "标点符号"),
@@ -84,6 +96,19 @@ def _default_character_classes() -> List[CharacterClass]:
 
 
 _WORD_RE = None  # 延迟编译，避免在导入期重复
+
+
+def _is_non_latin_script(char: str) -> bool:
+    """非拉丁文字：汉字、日文假名、韩文与 emoji，都不应混进拉丁词。"""
+    code = ord(char)
+    return (
+        _is_cjk_ideograph(char)
+        or _is_hiragana(char)
+        or _is_katakana(char)
+        or 0xAC00 <= code <= 0xD7AF  # 韩文音节
+        or 0x1100 <= code <= 0x11FF  # 韩文字母
+        or _is_emoji(char)
+    )
 
 
 def _latin_word_tokenizer(text: str) -> List[str]:
@@ -99,11 +124,11 @@ def _latin_word_tokenizer(text: str) -> List[str]:
     tokens: List[str] = []
     for match in _WORD_RE.finditer(text):
         token = match.group()
-        if any(_is_cjk_ideograph(c) or _is_emoji(c) for c in token):
-            # 逐段切出纯拉丁片段，避免把 "café中文" 当成一个词。
+        if any(_is_non_latin_script(c) for c in token):
+            # 逐段切出纯拉丁片段，避免把 "café中文"、假名或韩文当成一个词。
             buffer = []
             for c in token:
-                if not (_is_cjk_ideograph(c) or _is_emoji(c)):
+                if not _is_non_latin_script(c):
                     buffer.append(c)
                 elif buffer:
                     tokens.append("".join(buffer))
