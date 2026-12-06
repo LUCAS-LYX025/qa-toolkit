@@ -26,7 +26,7 @@
 
 > **📢 News · v1.7.1**: Log analysis borrows from lnav / Graylog / Loki — format detection, gzip/zip import, level histograms, label facets, saved condition presets and alert thresholds. BI analysis borrows from Superset / Metabase / Redash — dashboard-wide filters, AST-allowlisted calculated metrics, saved charts and multi-card dashboards, field X-Ray and metric alerts. Both sets are merged, with 1,137 pytest cases and 105 E2E cases across 25 files passing. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.1).
 >
-> Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
+> **🔎 Preview · v1.7.2**: Text comparison borrows from delta / difftastic / WinMerge — change-group navigation with inline word highlights, JSON structural diffs and ZIP file comparison with strict safety limits. Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
 <img src="docs/images/demo-navigate-en.webp" alt="QA Toolkit demo: browse all 17 tools and switch into one" width="100%" />
 
@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1137%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1157%20passed-blue)](#tests)
 
 </div>
 
@@ -292,7 +292,7 @@ Switch tools from the sidebar. Every tool page has its own docs; four pages — 
 | 📜 Log analysis | Format detection, gzip/zip import, level histogram, label facets, saved condition presets, alert thresholds, status code / IP / endpoint and anomaly insights | Stats tables, CSV |
 | 🧩 JSON tools | Format, validate, diff, JSONPath extraction | JSON, text |
 | 📊 BI data analysis | Data verification and visualization: dashboard-wide filters, calculated metrics, saved charts and multi-card dashboards, field X-Ray, metric alerts, quality checks and report export | Charts, Excel / CSV / HTML reports |
-| 🆚 Text compare | Line- and word-level diffs of two versions of a doc or config | Unified Diff, side-by-side view |
+| 🆚 Text compare | Line/word diffs with change-group navigation and inline highlights, JSON structural diff, ZIP file comparison | Unified Diff, structural diff table, file manifest |
 | 🔢 Word counter | Character / word / paragraph counts, word frequency, duplicate-line diagnosis | Multiple export formats |
 | 🔣 Regex tester | Tune expressions, inspect groups, generate examples in several languages | Matches, code snippets |
 | 🕒 Time processor | Timestamp conversion, interval calculation, date arithmetic | Time strings |
@@ -418,7 +418,7 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 
 If you use or have heard of these projects, this table shows how QA Toolkit relates to them — different positioning, each with its own strengths.
 
-The 6 most recently added comparison projects:
+The 9 most recently added comparison projects:
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
 | --- | --- | --- | --- | --- |
@@ -428,11 +428,14 @@ The 6 most recently added comparison projects:
 | [Superset](https://github.com/apache/superset) | Enterprise BI platform (Explore / SQL Lab / semantic layer / dashboards) | High (Python + metadata DB) | Team self-service analytics and visualization | Dashboard-wide filters, calculated metrics, saved charts and multi-card dashboards informed the BI tool (no SQL Lab, no multi-tenancy) |
 | [Metabase](https://github.com/metabase/metabase) | Self-service BI (X-Ray auto-exploration / questions / models) | Mid-High (JAR / Docker) | Business users exploring data themselves | Field X-Ray profiling and chart recommendations informed the BI tool (no question/model library, no subscriptions) |
 | [Redash](https://github.com/getredash/redash) | Query-driven BI (parameterized queries / visualizations / alerts) | Mid (Docker + data sources) | SQL-centric reporting and alerting | Query alerting informed the BI tool — upper/lower metric thresholds, 0 disables them (no data-source management, no scheduled email) |
+| [delta](https://github.com/dandavison/delta) | Syntax-highlighting viewer for git diff (side-by-side, line numbers, word highlights, n/N navigation) | Low (apt / brew) | Reading code diffs in a terminal | Change-group navigation, side-by-side line numbers and inline word highlights informed text comparison (no TUI keys, no Git pager) |
+| [difftastic](https://github.com/Wilfred/difftastic) | Structural diff based on syntax trees (30+ languages) | Mid (Rust binary) | Seeing real semantic changes after refactors | "Compare structure, fall back on parse failure" informed the JSON structural diff (no tree-sitter, no AST merge or patches) |
+| [WinMerge](https://github.com/WinMerge/winmerge) | Windows file and folder comparison / merge tool | Low (installer) | Folder-level file-by-file review and merging | ZIP manifest comparison and bounded ignore options informed text comparison (no folder tree browsing or merge editing) |
 
 <details>
-<summary>Show the full comparison table (26 projects) and how to choose</summary>
+<summary>Show the full comparison table (29 projects) and how to choose</summary>
 
-**Full comparison table** (grouped by category, 26 projects)
+**Full comparison table** (grouped by category, 29 projects)
 
 > API debugging & traffic
 
@@ -483,6 +486,14 @@ The 6 most recently added comparison projects:
 | [distilabel](https://github.com/argilla-io/distilabel) | Synthetic data + AI feedback pipelines | Mid (LLM providers needed) | Preference datasets, LLM eval sets | LLM eval export formats (Alpaca / ShareGPT / JSONL) and the use-case wall were adopted; the LLM pipeline itself is out of scope |
 | [easy-dataset](https://github.com/ConardLi/easy-dataset) | LLM dataset annotation tool | Low-Mid (desktop/NPM/Docker) | Dataset curation and labeling | Badge wall / News / demo video slots and scenario-grouped feature tables were adopted in the README (desktop packaging is out of scope) |
 
+> Text comparison
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [delta](https://github.com/dandavison/delta) | Syntax-highlighting viewer for git diff (side-by-side, line numbers, word highlights, n/N navigation) | Low (apt / brew) | Reading code diffs in a terminal | Change-group navigation, side-by-side line numbers and inline word highlights informed text comparison (no TUI keys, no Git pager) |
+| [difftastic](https://github.com/Wilfred/difftastic) | Structural diff based on syntax trees (30+ languages) | Mid (Rust binary) | Seeing real semantic changes after refactors | "Compare structure, fall back on parse failure" informed the JSON structural diff (no tree-sitter, no AST merge or patches) |
+| [WinMerge](https://github.com/WinMerge/winmerge) | Windows file and folder comparison / merge tool | Low (installer) | Folder-level file-by-file review and merging | ZIP manifest comparison and bounded ignore options informed text comparison (no folder tree browsing or merge editing) |
+
 > Log analysis
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
@@ -527,6 +538,9 @@ The 6 most recently added comparison projects:
 - Need team-wide collection, streaming queries and centralized alerting → Graylog / Loki are the complete answer; here you get local-file filters, label facets and threshold hints
 - Need team self-service BI with SQL Lab and models → Superset / Metabase are the better fit; here it is one dataset with linked filters, calculated metrics and field profiling
 - Need SQL-centric parameterized reports with scheduled delivery → Redash is purpose-built; here alerts only annotate metrics on already-imported data
+- Reading git diffs in a terminal with themes and n/N jumps → delta is handier; here the ideas become change-group navigation, side-by-side line numbers and inline word highlights
+- Need to see semantic changes after a refactor → difftastic covers 30+ languages; here only JSON gets a lightweight structural diff, with fallback to line diff on parse failure
+- Need to compare a whole folder and merge files → WinMerge is the complete tool; here you get a ZIP text-file manifest with strict size and path limits
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
 
 We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.
@@ -648,6 +662,15 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 ## Roadmap
 
 Listed newest version first; the 4 most recent versions are expanded by default, older ones are collapsed below. Each version shows its release date.
+
+### v1.7.2 · 2026-12-06 (in progress)
+
+| Status | Item |
+| --- | --- |
+| 🔄 Pending merge | delta inspired: previous/next change-group navigation, side-by-side line numbers and context, inline word highlights, syntax-highlight choice |
+| 🔄 Pending merge | difftastic inspired: JSON path-based structural diff, object key order ignored, fallback to line diff on parse failure or budget overrun |
+| 🔄 Pending merge | WinMerge inspired: ZIP file comparison and manifest, glob filter, path and decompression safety limits |
+| ✅ Shipped | Global docs sync: Chinese/English benchmark table, how-to-choose, capability table and roadmap, DESIGN, MANUAL, demos plus contributing/security docs |
 
 ### v1.7.1 · 2026-12-05
 
@@ -774,11 +797,11 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1137 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1157 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
-| Browser E2E regression | Maintained in a separate local E2E project (25 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
+| Browser E2E regression | Maintained in a separate local E2E project (26 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
 | Full manual | [MANUAL.md](MANUAL.md) |
 
 </details>

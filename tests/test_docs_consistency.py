@@ -34,6 +34,9 @@ BENCHMARK_PROJECTS = {
     "Superset": "apache/superset",
     "Metabase": "metabase/metabase",
     "Redash": "getredash/redash",
+    "delta": "dandavison/delta",
+    "difftastic": "Wilfred/difftastic",
+    "WinMerge": "WinMerge/winmerge",
 }
 
 
@@ -61,6 +64,7 @@ def test_roadmap_records_this_round(readme):
             "UI 工程判断 6 项改进", "响应式三级断点", "反馈文案诚实化", "版本面板",
             "内核整理三项", "typed store", "执行句柄",
             "v1.7.1", "对标 lnav / Graylog / Loki", "对标 Superset / Metabase / Redash", "全局文档同步",
+            "v1.7.2", "对标 delta", "对标 difftastic", "对标 WinMerge", "ZIP 文件对比",
         )
     else:
         needles = (
@@ -71,6 +75,7 @@ def test_roadmap_records_this_round(readme):
             "Six UI engineering fixes", "responsive breakpoints", "skip link", "honest feedback copy", "version panel",
             "Three core refactors", "typed store", "streaming subprocess",
             "v1.7.1", "lnav / Graylog / Loki inspired", "Superset / Metabase / Redash inspired", "Global docs sync",
+            "v1.7.2", "delta inspired", "difftastic inspired", "WinMerge inspired", "ZIP file comparison",
         )
     for needle in needles:
         assert needle in roadmap, f"{readme} 路线图缺「{needle}」"
@@ -277,15 +282,15 @@ def test_deep_docs_have_both_languages_and_entry_points():
 
 
 def test_contributing_records_browser_regression_scale():
-    """E2E 文件数从 20 涨到 25 后，两份贡献文档都漏改过，这里锁住口径。"""
+    """E2E 文件数从 20 涨到 26 后，两份贡献文档都漏改过，这里锁住口径。"""
     for name, current, stale in (
-        ("CONTRIBUTING.md", "25 test files", "20 test files"),
-        ("docs/contributing.zh-CN.md", "25 个用例文件", "20 个用例文件"),
-        ("README.md", "25 个用例文件", "20 个用例文件"),
-        ("README.en.md", "25 test files", "20 test files"),
+        ("CONTRIBUTING.md", "26 test files", "25 test files"),
+        ("docs/contributing.zh-CN.md", "26 个用例文件", "25 个用例文件"),
+        ("README.md", "26 个用例文件", "25 个用例文件"),
+        ("README.en.md", "26 test files", "25 test files"),
     ):
         text = _read(name)
-        assert current in text, f"{name} 的 E2E 文件数没同步到 25"
+        assert current in text, f"{name} 的 E2E 文件数没同步到 26"
         assert stale not in text, f"{name} 仍残留旧文件数「{stale}」"
 
 
@@ -297,14 +302,24 @@ def test_global_docs_cover_platform_parity_and_honest_status():
         (
             "README.md",
             zh_readme,
-            ("News · v1.7.1", "releases/tag/v1.7.1", "最近新增的 6 个对照项目", "完整对照表（26 个项目）", "展开查看完整对照表（26 个项目）", "✅ 已完成 | 对标 Superset / Metabase / Redash"),
-            ("预览 · v1.7.1", "🔄 待合入"),
+            (
+                "News · v1.7.1", "releases/tag/v1.7.1", "预览 · v1.7.2",
+                "最近新增的 9 个对照项目", "完整对照表（29 个项目）", "展开查看完整对照表（29 个项目）",
+                "✅ 已完成 | 对标 Superset / Metabase / Redash",
+                "🔄 待合入 | 对标 delta", "ZIP 文件对比",
+            ),
+            ("预览 · v1.7.1", "最近新增的 6 个对照项目", "（26 个项目）"),
         ),
         (
             "README.en.md",
             en_readme,
-            ("News · v1.7.1", "releases/tag/v1.7.1", "6 most recently added", "full comparison table (26 projects)", "26 projects", "✅ Shipped | Superset / Metabase / Redash inspired"),
-            ("Preview · v1.7.1", "Pending merge"),
+            (
+                "News · v1.7.1", "releases/tag/v1.7.1", "Preview · v1.7.2",
+                "9 most recently added", "full comparison table (29 projects)", "29 projects",
+                "✅ Shipped | Superset / Metabase / Redash inspired",
+                "🔄 Pending merge | delta inspired", "ZIP file comparison",
+            ),
+            ("Preview · v1.7.1", "6 most recently added", "26 projects"),
         ),
     ):
         for needle in needles:
@@ -313,8 +328,28 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             assert needle not in text, f"{name} 仍残留发布前口径「{needle}」"
 
     manual = _read("MANUAL.md")
-    for needle in (".gz / .zip", "标签分面", "字段 X-Ray", "AST 白名单", "全局过滤"):
+    for needle in (
+        ".gz / .zip", "标签分面", "字段 X-Ray", "AST 白名单", "全局过滤",
+        "结构差异", "ZIP 文件对比", "行内词级高亮", "跳转到差异组",
+    ):
         assert needle in manual, f"MANUAL 缺平台对标能力「{needle}」"
+
+    design = _read("DESIGN.md")
+    for needle in (
+        "## 46. 对标 delta / difftastic / WinMerge",
+        "ZIP 文件对比", "tree-sitter", "ReDoS", "1157 passed",
+    ):
+        assert needle in design, f"DESIGN 缺本轮取舍「{needle}」"
+
+    for name, needles in (
+        ("docs/SCREENSHOTS.zh-CN.md", ("结构差异", "文件对比", "行内词级高亮", "没有录进动图")),
+        ("docs/SCREENSHOTS.md", ("Structural diff", "File compare", "inline word highlight", "not recorded")),
+        ("SECURITY.md", ("200 KB", "path traversal", "escape all dynamic text")),
+        ("docs/security.zh-CN.md", ("200 KB", "路径穿越", "转义所有动态文本")),
+    ):
+        text = _read(name)
+        for needle in needles:
+            assert needle in text, f"{name} 缺全局同步内容「{needle}」"
 
     # 流程也要锁：下次只改工具表、忘了跨章节同步时，贡献文档里的清单还在，人能照着做。
     for name, needle in (

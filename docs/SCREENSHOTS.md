@@ -317,13 +317,17 @@ This page walks through all 17 tools of QA Toolkit using **real screenshots and 
 1. Paste text into the left and right panes, or upload files on each side (TXT / MD / JSON / CSV / LOG / YAML / YML / DOC / DOCX, 50 MB per file).
 2. Don't have data ready? Click **Load sample** and the right side is filled with a modified API response.
 3. Results refresh **in real time** — there's no "start comparison" button.
-4. Four tabs on top: **Overview** (characters, lines, words), **Line diff** (side-by-side table), **Word highlight** (fine-grained inline changes), **Export** (Markdown / unified diff / diff CSV / JSON).
+4. Six tabs on top: **Overview** (counts, structural equivalence), **Line diff** (change table plus group navigation), **Word highlight** (fine-grained inline changes), **Structural diff** (JSON paths), **File compare** (two ZIP manifests), **Export** (Markdown / unified diff / diff CSV / JSON).
 5. **Diff type** lets you keep only additions or only deletions — when changing a config you usually care only about what was added.
-6. Click **⇄ Swap sides** to exchange the baseline and comparison text.
+6. Use **Jump to change group** or the previous / next buttons to narrow the scope, then enable **Inline word highlight**; check **Show side-by-side context** if you need unchanged lines.
+7. With JSON on both sides, open **Structural diff** and read the structural equivalence verdict. To compare two ZIPs, open **File compare**, upload both files, click **Start file compare** and optionally filter names with a glob pattern.
+8. Click **⇄ Swap sides** to exchange the baseline and comparison text.
 
 **What to look at**: The animation shows "load sample → right side auto-filled with modified text → switch to line diff → three differences with line numbers, original text, comparison text and inline similarity (0.867 / 0.923 / 0.571)".
 
 ![Text diff: line diff and word-level highlight](images/demo-text-diff.webp)
+
+> The animation covers "load sample → line diff → three changes". The new change-group navigation, inline word highlight, structural diff and ZIP file compare are not recorded: navigation and the two checkboxes live inside the **Line diff** tab; **Structural diff** and **File compare** are separate top-level tabs.
 
 <details>
 <summary>Static screenshot: text diff</summary>

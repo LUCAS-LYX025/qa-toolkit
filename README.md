@@ -26,7 +26,7 @@
 
 > **📢 News · v1.7.1**：日志分析对标 lnav / Graylog / Loki——格式识别、gzip/zip 导入、级别直方图、标签分面、条件预设与阈值告警；BI 数据分析对标 Superset / Metabase / Redash——全局过滤联动、AST 白名单计算指标、图表预设与多卡片仪表盘、字段 X-Ray、指标告警。两组改进均已合入，1137 条 pytest 与 25 个文件的 105 条 E2E 全绿。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.1)。
 >
-> 操作说明见 [MANUAL.md](MANUAL.md)，界面与功能演示见 [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md)。
+> **🔎 预览 · v1.7.2**：文本对比对标 delta / difftastic / WinMerge——差异组导航与行内词级高亮、JSON 结构差异、ZIP 文件对比与安全上限。操作说明见 [MANUAL.md](MANUAL.md)，界面与功能演示见 [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md)。
 
 <img src="docs/images/demo-navigate.webp" alt="QA Toolkit 操作演示：浏览 17 个工具并切换到其中一个" width="100%" />
 
@@ -56,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1137%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1157%20passed-blue)](#测试)
 
 </div>
 
@@ -292,7 +292,7 @@ flowchart LR
 | 📜 日志分析工具 | 格式自动识别、gzip/zip 导入、级别直方图、标签分面、条件预设、阈值告警、状态码/IP/接口分布与异常洞察 | 统计表、CSV |
 | 🧩 JSON 处理工具 | 格式化、校验、JSON 对比、JSONPath 取值 | JSON、文本 |
 | 📊 BI 数据分析工具 | 验数与数据可视化：全局过滤联动、计算指标、图表预设与多卡片仪表盘、字段 X-Ray、指标告警、质量诊断与报告导出 | 图表、Excel / CSV / HTML 报告 |
-| 🆚 文本对比工具 | 两版文档/配置的行级、词级差异 | Unified Diff、对比视图 |
+| 🆚 文本对比工具 | 行级/词级差异、差异组导航与行内高亮、JSON 结构差异、ZIP 文件对比 | Unified Diff、结构差异表、文件清单 |
 | 🔢 字数统计工具 | 字符/单词/段落统计、词频、重复行诊断 | 多格式导出 |
 | 🔣 正则测试工具 | 调表达式、看分组、生成多语言示例 | 匹配结果、代码片段 |
 | 🕒 时间处理工具 | 时间戳转换、区间计算、日期推算 | 时间字符串 |
@@ -418,7 +418,7 @@ register_workflow(WorkflowSpec(
 
 如果你正在用或听说过下面这些项目，这张表说明 QA Toolkit 和它们的关系——定位不同，各有所长。
 
-最近新增的 6 个对照项目：
+最近新增的 9 个对照项目：
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
 | --- | --- | --- | --- | --- |
@@ -428,11 +428,14 @@ register_workflow(WorkflowSpec(
 | [Superset](https://github.com/apache/superset) | 企业级 BI 平台（Explore / SQL Lab / 语义层 / 仪表盘） | 高（Python + 元数据DB） | 团队自助分析与可视化 | 仪表盘全局过滤、语义层计算指标、保存图表与多卡片仪表盘被吸收进 BI 工具（不做 SQL Lab、不做多租户） |
 | [Metabase](https://github.com/metabase/metabase) | 自助式 BI（X-Ray 自动探索 / 问题 / 模型） | 中-高（JAR / Docker） | 业务同学自助查数 | 字段 X-Ray 一键画像与图表推荐被吸收进 BI 工具（不做模型/问题库、不做订阅报表） |
 | [Redash](https://github.com/getredash/redash) | 查询驱动的 BI（参数化查询 / 可视化 / 告警） | 中（Docker + 数据源） | 以 SQL 为中心的报告与告警 | 查询告警思路被吸收进 BI 工具——指标上下限阈值，填 0 关闭（不做数据源管理、不做定时邮件） |
+| [delta](https://github.com/dandavison/delta) | Git diff 的语法高亮查看器（并排/行号/词级高亮/n 跳转） | 低（apt / brew） | 终端里读代码 diff | 差异组导航、并排行号与行内词级高亮被吸收进文本对比（不做 TUI/键盘操作、不做 Git pager） |
+| [difftastic](https://github.com/Wilfred/difftastic) | 基于语法树的结构化 diff（30+ 语言） | 中（Rust 单二进制） | 看重构/换行后的真实语义变化 | 「结构比、解析失败回退」思路被吸收进 JSON 结构差异（不引 tree-sitter、不做 AST 合并/补丁） |
+| [WinMerge](https://github.com/WinMerge/winmerge) | Windows 文件与文件夹对比/合并工具 | 低（安装包） | 目录级逐文件核对与合并 | ZIP 文件清单对比与受控忽略项被吸收进文本对比（不做目录树浏览与合并编辑） |
 
 <details>
-<summary>展开查看完整对照表（26 个项目）与选择指南</summary>
+<summary>展开查看完整对照表（29 个项目）与选择指南</summary>
 
-**完整对照表**（按类别分组，共 26 个项目）
+**完整对照表**（按类别分组，共 29 个项目）
 
 > 接口调试与流量
 
@@ -483,6 +486,14 @@ register_workflow(WorkflowSpec(
 | [distilabel](https://github.com/argilla-io/distilabel) | 合成数据 + AI 反馈管线 | 中（要接 LLM 供应商） | 构造偏好数据集、LLM 评测集 | LLM 评测导出格式（Alpaca / ShareGPT / JSONL）与案例墙写法被吸收；LLM 管线本身不做 |
 | [easy-dataset](https://github.com/ConardLi/easy-dataset) | LLM 数据集标注工具 | 低-中（桌面/NPM/Docker） | 大模型数据集整理与标注 | 徽章墙 / News / 视频 Demo 的推广位、按场景分组的功能表被吸收进 README（桌面客户端打包不做） |
 
+> 文本对比
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [delta](https://github.com/dandavison/delta) | Git diff 的语法高亮查看器（并排/行号/词级高亮/n 跳转） | 低（apt / brew） | 终端里读代码 diff | 差异组导航、并排行号与行内词级高亮被吸收进文本对比（不做 TUI/键盘操作、不做 Git pager） |
+| [difftastic](https://github.com/Wilfred/difftastic) | 基于语法树的结构化 diff（30+ 语言） | 中（Rust 单二进制） | 看重构/换行后的真实语义变化 | 「结构比、解析失败回退」思路被吸收进 JSON 结构差异（不引 tree-sitter、不做 AST 合并/补丁） |
+| [WinMerge](https://github.com/WinMerge/winmerge) | Windows 文件与文件夹对比/合并工具 | 低（安装包） | 目录级逐文件核对与合并 | ZIP 文件清单对比与受控忽略项被吸收进文本对比（不做目录树浏览与合并编辑） |
+
 > 日志分析
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
@@ -527,6 +538,9 @@ register_workflow(WorkflowSpec(
 - 要团队级日志采集、流式查询与集中告警 → Graylog / Loki 才是完整方案；这里只做本地文件的条件预设、标签分面与阈值提示
 - 要团队自助 BI、SQL Lab 与模型管理 → Superset / Metabase 更对口；这里只做单数据集的过滤联动、计算指标与字段画像
 - 以 SQL 查询为中心、要参数化报表与定时推送 → Redash 更合适；这里只在已导入数据上做指标阈值提示
+- 在终端里看 Git diff、要主题与 n/N 跳转 → delta 更顺手；这里借的是并排行号、词级高亮和差异组导航
+- 要看重构后的语法结构变化 → difftastic 覆盖 30+ 语言；这里只对 JSON 做轻量结构对比，解析失败就回退行级 diff
+- 要比整个目录的文件清单并做合并 → WinMerge 更完整；这里只做 ZIP 内文本文件清单对比，带体积与路径安全上限
 - 需要「需求 → 用例 → 执行 → 报告 → 签字」一条龙、数据不出本机 → 这种场景才轮到 QA Toolkit
 
 这些项目里好的设计我们尽量吸收（取舍记录在 `DESIGN.md`），但边界也清楚：QA Toolkit 不做多租户、不做托管 Mock、不做重型脚本引擎——单机工具的确定性和低门槛优先。
@@ -648,6 +662,15 @@ flowchart TB
 ## 路线图
 
 按版本倒序排列，最近 4 个版本默认展开，更早版本折叠在下方。每个版本标注发布日期。
+
+### v1.7.2 · 2026-12-06（进行中）
+
+| 状态 | 事项 |
+| --- | --- |
+| 🔄 待合入 | 对标 delta：差异组上一组/下一组导航、并排行号与上下文、行内词级高亮、语法高亮选择 |
+| 🔄 待合入 | 对标 difftastic：JSON 按路径结构差异、对象键顺序忽略、解析失败/超预算回退行级 diff |
+| 🔄 待合入 | 对标 WinMerge：ZIP 文件对比与文件清单、glob 过滤、路径与解压体积安全上限 |
+| ✅ 已完成 | 全局文档同步：中英 README 对标表/怎么选/能力表/路线图、DESIGN、MANUAL、演示与贡献/安全文档 |
 
 ### v1.7.1 · 2026-12-05
 
@@ -774,11 +797,11 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1137 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1157 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
-| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（25 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
+| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（26 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
 | 完整操作手册 | [MANUAL.md](MANUAL.md) |
 
 </details>
