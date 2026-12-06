@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1182%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1184%20passed-blue)](#tests)
 
 </div>
 
@@ -420,26 +420,15 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 
 If you use or have heard of these projects, this table shows how QA Toolkit relates to them — different positioning, each with its own strengths.
 
-The 14 most recently added comparison projects:
+The 5 most recently added comparison projects:
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
 | --- | --- | --- | --- | --- |
-| [lnav](https://github.com/tstack/lnav) | Terminal log viewer (format detection + SQL queries + time histogram) | Low (brew / apt) | Browsing logs on one machine and locating spikes by time | Format auto-detection, transparent decompression and time histograms informed log analysis (no SQL console, no live tailing) |
-| [Graylog](https://github.com/Graylog2/graylog2-server) | Centralized log management (Streams / search DSL / alerts) | High (server + storage) | Team-wide log collection and alerting | Saved queries and alert thresholds informed log analysis (no ingestion pipeline, no always-on service) |
-| [Loki](https://github.com/grafana/loki) | Label-indexed log aggregation (LogQL + metric queries) | High (distributed deployment) | Cloud-native log aggregation and querying | Label facets informed log analysis — `key=value` / `[component]` extracts low-cardinality fields (no LogQL, no object storage) |
-| [Superset](https://github.com/apache/superset) | Enterprise BI platform (Explore / SQL Lab / semantic layer / dashboards) | High (Python + metadata DB) | Team self-service analytics and visualization | Dashboard-wide filters, calculated metrics, saved charts and multi-card dashboards informed the BI tool (no SQL Lab, no multi-tenancy) |
-| [Metabase](https://github.com/metabase/metabase) | Self-service BI (X-Ray auto-exploration / questions / models) | Mid-High (JAR / Docker) | Business users exploring data themselves | Field X-Ray profiling and chart recommendations informed the BI tool (no question/model library, no subscriptions) |
-| [Redash](https://github.com/getredash/redash) | Query-driven BI (parameterized queries / visualizations / alerts) | Mid (Docker + data sources) | SQL-centric reporting and alerting | Query alerting informed the BI tool — upper/lower metric thresholds, 0 disables them (no data-source management, no scheduled email) |
-| [delta](https://github.com/dandavison/delta) | Syntax-highlighting viewer for git diff (side-by-side, line numbers, word highlights, n/N navigation) | Low (apt / brew) | Reading code diffs in a terminal | Change-group navigation, side-by-side line numbers and inline word highlights informed text comparison (no TUI keys, no Git pager) |
-| [difftastic](https://github.com/Wilfred/difftastic) | Structural diff based on syntax trees (30+ languages) | Mid (Rust binary) | Seeing real semantic changes after refactors | "Compare structure, fall back on parse failure" informed the JSON structural diff (no tree-sitter, no AST merge or patches) |
-| [WinMerge](https://github.com/WinMerge/winmerge) | Windows file and folder comparison / merge tool | Low (installer) | Folder-level file-by-file review and merging | ZIP manifest comparison and bounded ignore options informed text comparison (no folder tree browsing or merge editing) |
-| [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP text statistics and readability library (syllable counting plus grade formulas) | Low (Composer) | Checking readability of English content | Flesch / FK grade / Gunning Fog scores with rule-based syllable estimates informed the word counter (no Dale-Chall / Spache word lists, no pluralisation) |
-| [text-count](https://github.com/sen-ltd/text-count) | Zero-dependency text statistics page (kana breakdown / word frequency / platform limits) | Low (static page) | Checking multilingual copy before publishing | Hiragana and katakana breakdown, three reading-speed tiers and six platform character limits informed the word counter (no theme switcher, no platform-specific weighting) |
-| [RegExr](https://github.com/gskinner/regexr) | Online regex learning / building / testing tool (live match + hover details + reference sheet) | Low (web) | Learn while writing, look up syntax | Hover-per-token details and the built-in syntax reference informed the regex tester's "Expression explained" tab (no community pattern library, no dual-engine switching) |
-| [grex](https://github.com/pemistahl/grex) | Generate regexes from sample strings (DFA minimization + repetition quantification) | Low (CLI / Rust lib) | Derive a starting regex from samples | Repeated-substring quantification (`ababab` -> `(?:ab){3}`) informed example-based generation (no DFA state minimization, no full character-class conversion) |
 | [regex-tester-with-explainer](https://github.com/0xelitesystem/regex-tester-with-explainer) | Regex tester + token-by-token plain-English explanation (single offline file) | Low (static page) | Understand someone else's regex | Plain-language per-token breakdown, color coding and engine-difference notes informed "Expression explained" (no browser themes, no regex generation) |
-
-<details>
+| [grex](https://github.com/pemistahl/grex) | Generate regexes from sample strings (DFA minimization + repetition quantification) | Low (CLI / Rust lib) | Derive a starting regex from samples | Repeated-substring quantification (`ababab` -> `(?:ab){3}`) informed example-based generation (no DFA state minimization, no full character-class conversion) |
+| [RegExr](https://github.com/gskinner/regexr) | Online regex learning / building / testing tool (live match + hover details + reference sheet) | Low (web) | Learn while writing, look up syntax | Hover-per-token details and the built-in syntax reference informed the regex tester's "Expression explained" tab (no community pattern library, no dual-engine switching) |
+| [text-count](https://github.com/sen-ltd/text-count) | Zero-dependency text statistics page (kana breakdown / word frequency / platform limits) | Low (static page) | Checking multilingual copy before publishing | Hiragana and katakana breakdown, three reading-speed tiers and six platform character limits informed the word counter (no theme switcher, no platform-specific weighting) |
+| [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP text statistics and readability library (syllable counting plus grade formulas) | Low (Composer) | Checking readability of English content | Flesch / FK grade / Gunning Fog scores with rule-based syllable estimates informed the word counter (no Dale-Chall / Spache word lists, no pluralisation) |
 <summary>Show the full comparison table (34 projects) and how to choose</summary>
 
 **Full comparison table** (grouped by category, 34 projects)
@@ -685,7 +674,7 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 
 ## Roadmap
 
-Listed newest version first; the 4 most recent versions are expanded by default, older ones are collapsed below. Each version shows its release date.
+Listed newest version first; the 3 most recent versions are expanded by default, older ones are collapsed below. Each version shows its release date.
 
 ### v1.7.2 · 2026-12-06 (in progress)
 
@@ -698,7 +687,7 @@ Listed newest version first; the 4 most recent versions are expanded by default,
 | 🔄 Pending merge | Text-Statistics inspired: Flesch / FK grade / Gunning Fog English readability scores with rule-based syllable estimates |
 | 🔄 Pending merge | text-count inspired: hiragana/katakana breakdown, three reading-speed tiers, six social platform character checks |
 | 🔄 Pending merge | RegExr inspired: hover details and syntax cheat sheet · grex inspired: Repeated-substring quantification · regex-tester-with-explainer inspired: token-by-token plain-English explanation |
-| ✅ Shipped | Word counter regression: 14 new unit tests plus one E2E file, full pytest suite 1182 passing |
+| ✅ Shipped | Word counter regression: 14 new unit tests plus one E2E file, full pytest suite 1184 passing |
 
 ### v1.7.1 · 2026-12-05
 
@@ -716,6 +705,9 @@ Listed newest version first; the 4 most recent versions are expanded by default,
 | ✅ Shipped | Three core refactors: generated-script runtime extracted to a real module, typed store facade for cross-page `session_state`, cancellable/streaming subprocess handle |
 | ✅ Shipped | Dependencies: Streamlit 1.65 / pandas 2.3 / NumPy 2.2 / Plotly 7 (#603) |
 
+<details>
+<summary>Show earlier versions (v1.6.0 → v1.0.0, 10 total)</summary>
+
 ### v1.6.0 · 2026-12-04
 
 | Status | Item |
@@ -731,9 +723,6 @@ Listed newest version first; the 4 most recent versions are expanded by default,
 | ✅ Shipped | Keploy inspired: HAR/API replay noise fields (dynamic values checked for presence only; wired through CLI, UI and artifacts) |
 | ✅ Shipped | gotests inspired: case-generation template parameters (JSON constraints) with prompt placeholders and regression locks |
 | ✅ Shipped | qodo-cover inspired: generation quality check (duplicates / missing fields / distribution / score) plus failed-attempt JSON trail |
-
-<details>
-<summary>Show earlier versions (v1.5.2 → v1.0.0, 8 total)</summary>
 
 ### v1.5.2 · 2026-12-03
 
@@ -825,7 +814,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1182 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1184 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |

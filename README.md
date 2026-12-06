@@ -56,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1182%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1184%20passed-blue)](#测试)
 
 </div>
 
@@ -420,26 +420,15 @@ register_workflow(WorkflowSpec(
 
 如果你正在用或听说过下面这些项目，这张表说明 QA Toolkit 和它们的关系——定位不同，各有所长。
 
-最近新增的 14 个对照项目：
+最近新增的 5 个对照项目：
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
 | --- | --- | --- | --- | --- |
-| [lnav](https://github.com/tstack/lnav) | 终端日志查看器（格式识别 + SQL 查询 + 时间直方图） | 低（brew / apt） | 单机上翻日志、按时间定位异常 | 格式自动识别、自动解压与时间直方图被吸收进日志分析（不做 SQL 控制台、不做实时 tail） |
-| [Graylog](https://github.com/Graylog2/graylog2-server) | 集中式日志管理平台（Streams / 搜索 DSL / 告警） | 高（服务端 + 存储） | 团队级日志采集与告警 | 保存查询条件与阈值告警被吸收进日志分析（不做采集 pipeline、不做常驻服务） |
-| [Loki](https://github.com/grafana/loki) | 标签索引式日志聚合（LogQL + 指标查询） | 高（分布式部署） | 云原生日志聚合与查询 | 标签分面思路被吸收进日志分析——`key=value` / `[组件]` 提取低基数字段（不做 LogQL、不做对象存储） |
-| [Superset](https://github.com/apache/superset) | 企业级 BI 平台（Explore / SQL Lab / 语义层 / 仪表盘） | 高（Python + 元数据DB） | 团队自助分析与可视化 | 仪表盘全局过滤、语义层计算指标、保存图表与多卡片仪表盘被吸收进 BI 工具（不做 SQL Lab、不做多租户） |
-| [Metabase](https://github.com/metabase/metabase) | 自助式 BI（X-Ray 自动探索 / 问题 / 模型） | 中-高（JAR / Docker） | 业务同学自助查数 | 字段 X-Ray 一键画像与图表推荐被吸收进 BI 工具（不做模型/问题库、不做订阅报表） |
-| [Redash](https://github.com/getredash/redash) | 查询驱动的 BI（参数化查询 / 可视化 / 告警） | 中（Docker + 数据源） | 以 SQL 为中心的报告与告警 | 查询告警思路被吸收进 BI 工具——指标上下限阈值，填 0 关闭（不做数据源管理、不做定时邮件） |
-| [delta](https://github.com/dandavison/delta) | Git diff 的语法高亮查看器（并排/行号/词级高亮/n 跳转） | 低（apt / brew） | 终端里读代码 diff | 差异组导航、并排行号与行内词级高亮被吸收进文本对比（不做 TUI/键盘操作、不做 Git pager） |
-| [difftastic](https://github.com/Wilfred/difftastic) | 基于语法树的结构化 diff（30+ 语言） | 中（Rust 单二进制） | 看重构/换行后的真实语义变化 | 「结构比、解析失败回退」思路被吸收进 JSON 结构差异（不引 tree-sitter、不做 AST 合并/补丁） |
-| [WinMerge](https://github.com/WinMerge/winmerge) | Windows 文件与文件夹对比/合并工具 | 低（安装包） | 目录级逐文件核对与合并 | ZIP 文件清单对比与受控忽略项被吸收进文本对比（不做目录树浏览与合并编辑） |
-| [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP 文本统计与可读性评分库（音节计数 + 多种年级公式） | 低（Composer） | 英文内容可读性体检 | Flesch / FK 年级 / Gunning Fog 三项评分与音节估算被吸收进字数统计（不做 Dale-Chall / Spache 词表、不做单复数转换） |
-| [text-count](https://github.com/sen-ltd/text-count) | 零依赖文本统计网页（假名分类 / 词频 / 渠道字数检查） | 低（静态页面） | 日文与多语文案发布前核对 | 平假名/片假名分列、三档阅读时长与六个渠道上限检查被吸收进字数统计（不做主题切换、不做平台字数权重精算） |
-| [RegExr](https://github.com/gskinner/regexr) | 在线正则学习/构建/测试工具（实时匹配 + 悬停看详情 + Reference 速查） | 低（网页） | 边写边学、查语法 | 悬停看每段含义与内置语法速查表被吸收进正则测试的「表达式详解」（不做社区模式库/双引擎切换） |
-| [grex](https://github.com/pemistahl/grex) | 从样例字符串生成正则（DFA 最小化 + 重复子串量化） | 低（CLI / Rust 库） | 由样本反推初始正则 | 重复子串量化（`ababab` → `(?:ab){3}`）思路被吸收进示例反推（不做 DFA 状态最小化、不做字符类全量转换） |
 | [regex-tester-with-explainer](https://github.com/0xelitesystem/regex-tester-with-explainer) | 正则测试 + token-by-token 大白话解释（单文件离线） | 低（静态页面） | 读懂他人写的正则 | 逐段中文解释、类别着色与引擎差异提示被吸收进「表达式详解」（不做浏览器多主题、不生成正则） |
-
-<details>
+| [grex](https://github.com/pemistahl/grex) | 从样例字符串生成正则（DFA 最小化 + 重复子串量化） | 低（CLI / Rust 库） | 由样本反推初始正则 | 重复子串量化（`ababab` → `(?:ab){3}`）思路被吸收进示例反推（不做 DFA 状态最小化、不做字符类全量转换） |
+| [RegExr](https://github.com/gskinner/regexr) | 在线正则学习/构建/测试工具（实时匹配 + 悬停看详情 + Reference 速查） | 低（网页） | 边写边学、查语法 | 悬停看每段含义与内置语法速查表被吸收进正则测试的「表达式详解」（不做社区模式库/双引擎切换） |
+| [text-count](https://github.com/sen-ltd/text-count) | 零依赖文本统计网页（假名分类 / 词频 / 渠道字数检查） | 低（静态页面） | 日文与多语文案发布前核对 | 平假名/片假名分列、三档阅读时长与六个渠道上限检查被吸收进字数统计（不做主题切换、不做平台字数权重精算） |
+| [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP 文本统计与可读性评分库（音节计数 + 多种年级公式） | 低（Composer） | 英文内容可读性体检 | Flesch / FK 年级 / Gunning Fog 三项评分与音节估算被吸收进字数统计（不做 Dale-Chall / Spache 词表、不做单复数转换） |
 <summary>展开查看完整对照表（34 个项目）与选择指南</summary>
 
 **完整对照表**（按类别分组，共 34 个项目）
@@ -685,7 +674,7 @@ flowchart TB
 
 ## 路线图
 
-按版本倒序排列，最近 4 个版本默认展开，更早版本折叠在下方。每个版本标注发布日期。
+按版本倒序排列，最近 3 个版本默认展开，更早版本折叠在下方。每个版本标注发布日期。
 
 ### v1.7.2 · 2026-12-06（进行中）
 
@@ -698,7 +687,7 @@ flowchart TB
 | 🔄 待合入 | 对标 Text-Statistics：Flesch / FK 年级 / Gunning Fog 英文可读性评分与音节规则估算 |
 | 🔄 待合入 | 对标 text-count：平假名/片假名分列、朗读/常规/快速三档时长、六个社交渠道字数检查 |
 | 🔄 待合入 | 对标 RegExr / grex / regex-tester-with-explainer：正则逐 token 大白话详解、悬停看详情、语法速查、重复子串量化 |
-| ✅ 已完成 | 字数统计专项回归：14 条新单测 + 1 个 E2E 文件，全量 pytest 1182 通过 |
+| ✅ 已完成 | 字数统计专项回归：14 条新单测 + 1 个 E2E 文件，全量 pytest 1184 通过 |
 
 ### v1.7.1 · 2026-12-05
 
@@ -716,6 +705,9 @@ flowchart TB
 | ✅ 已完成 | 内核整理三项：生成脚本运行时外置为真实模块、跨页 `session_state` typed store 门面、可取消/流式的子进程执行句柄 |
 | ✅ 已完成 | 依赖升级：Streamlit 1.65 / pandas 2.3 / NumPy 2.2 / Plotly 7（#603） |
 
+<details>
+<summary>展开查看更早版本（v1.6.0 → v1.0.0，共 10 个）</summary>
+
 ### v1.6.0 · 2026-12-04
 
 | 状态 | 事项 |
@@ -731,9 +723,6 @@ flowchart TB
 | ✅ 已完成 | 对标 Keploy：HAR / 接口回放噪声字段（动态值只校验存在，CLI/UI/产物三处贯通） |
 | ✅ 已完成 | 对标 gotests：用例生成模板参数（JSON 附加约束）+ 提示词占位符与回归锁 |
 | ✅ 已完成 | 对标 qodo-cover：生成质量体检（重复/缺字段/分布/评分）+ 失败尝试 JSON 留痕 |
-
-<details>
-<summary>展开查看更早版本（v1.5.2 → v1.0.0，共 8 个）</summary>
 
 ### v1.5.2 · 2026-12-03
 
@@ -825,7 +814,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1182 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1184 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
