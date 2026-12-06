@@ -84,6 +84,42 @@ def test_full_comparison_count_matches_actual_rows(readme):
     for name, slug in BENCHMARK_PROJECTS.items():
         assert slug in full, f"{readme} 完整对照表缺 {name}（{slug}）——顶层表加了不算"
 
+    # 未展开的短表只放最近 5 个，按新→旧排；完整表仍是所有项目的入口。
+    top_head = "最近新增的 5 个对照项目：" if readme == "README.md" else "The 5 most recently added comparison projects:"
+    top_start = text.index(top_head)
+    full_summary = "展开查看完整对照表" if readme == "README.md" else "Show the full comparison table"
+    top_end = text.index(full_summary, top_start)
+    top = text[top_start:top_end]
+    top_rows = [
+        line for line in top.splitlines()
+        if re.match(r"\|\s*\[[^\]]+\]\(https://github\.com/[^)]+\)", line)
+    ]
+    assert len(top_rows) == 5, f"{readme} 短表应只展示 5 个项目，实际 {len(top_rows)} 行"
+    assert "regex-tester-with-explainer" in top_rows[0], f"{readme} 短表首行应是最新项目"
+    assert "Text-Statistics" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目"
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
+def test_roadmap_expands_three_versions(readme):
+    """路线图默认展开最近 3 个版本，v1.6.0 及更早折叠；说明文字要与折叠区一致。"""
+    text = _read(readme)
+    if readme == "README.md":
+        assert "最近 3 个版本默认展开" in text
+        assert "最近 4 个版本默认展开" not in text
+        summary = "展开查看更早版本（v1.6.0 → v1.0.0，共 10 个）"
+    else:
+        assert "the 3 most recent versions are expanded" in text
+        assert "the 4 most recent versions" not in text
+        summary = "Show earlier versions (v1.6.0 → v1.0.0, 10 total)"
+    assert summary in text, f"{readme} 折叠区标题未同步到 v1.6.0 起"
+    roadmap = text.split("## 路线图" if readme == "README.md" else "## Roadmap", 1)[1].split("\n## ", 1)[0]
+    visible = roadmap.split("<details>", 1)[0]
+    for version in ("v1.7.2", "v1.7.1", "v1.7.0"):
+        assert version in visible, f"{readme} 默认展开区缺 {version}"
+    for version in ("v1.6.0", "v1.5.3"):
+        assert version not in visible, f"{readme} {version} 应折叠"
+        assert version in roadmap, f"{readme} 折叠区缺 {version}"
+
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
 def test_roadmap_records_this_round(readme):
@@ -344,26 +380,26 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             zh_readme,
             (
                 "News · v1.7.1", "releases/tag/v1.7.1", "预览 · v1.7.2",
-                "最近新增的 14 个对照项目", "完整对照表（34 个项目）", "展开查看完整对照表（34 个项目）",
+                "最近新增的 5 个对照项目", "完整对照表（34 个项目）", "展开查看完整对照表（34 个项目）",
                 "✅ 已完成 | 对标 Superset / Metabase / Redash",
                 "🔄 待合入 | 对标 delta", "ZIP 文件对比",
                 "对标 Text-Statistics", "对标 text-count", "英文可读性评分",
                 "对标 RegExr", "逐 token", "表达式详解",
             ),
-            ("预览 · v1.7.1", "最近新增的 9 个对照项目", "（29 个项目）"),
+            ("预览 · v1.7.1", "最近新增的 14 个对照项目", "最近新增的 9 个对照项目", "（29 个项目）"),
         ),
         (
             "README.en.md",
             en_readme,
             (
                 "News · v1.7.1", "releases/tag/v1.7.1", "Preview · v1.7.2",
-                "14 most recently added", "full comparison table (34 projects)", "34 projects",
+                "The 5 most recently added", "full comparison table (34 projects)", "34 projects",
                 "✅ Shipped | Superset / Metabase / Redash inspired",
                 "🔄 Pending merge | delta inspired", "ZIP file comparison",
                 "Text-Statistics inspired", "text-count inspired", "English readability scores",
                 "RegExr inspired", "token-by-token", "Expression explained",
             ),
-            ("Preview · v1.7.1", "9 most recently added", "29 projects"),
+            ("Preview · v1.7.1", "14 most recently added", "9 most recently added", "29 projects"),
         ),
     ):
         for needle in needles:
@@ -385,7 +421,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
         "## 46. 对标 delta / difftastic / WinMerge",
         "## 47. 对标 Text-Statistics / text-count",
         "## 48. 对标 RegExr / grex / regex-tester-with-explainer",
-        "ZIP 文件对比", "tree-sitter", "ReDoS", "1182 passed",
+        "ZIP 文件对比", "tree-sitter", "ReDoS", "1184 passed",
         "Gunning Fog", "Dale-Chall", "同音异义词", "平台按字节权重的精算",
     ):
         assert needle in design, f"DESIGN 缺本轮取舍「{needle}」"
