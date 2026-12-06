@@ -12,16 +12,30 @@ from qa_toolkit.ui.components.status_feedback import (
     render_info_feedback,
     render_success_feedback,
 )
+from qa_toolkit.utils.archive_comparison import (
+    MAX_FILE_BYTES,
+    MAX_PATTERN_CHARS,
+    MAX_TOTAL_BYTES,
+    MAX_ZIP_ENTRIES,
+    compare_archives,
+)
+from qa_toolkit.utils.structural_diff import (
+    MAX_JSON_CHARS,
+    MAX_ROWS as MAX_STRUCTURAL_ROWS,
+    compare_json_structures,
+)
 from qa_toolkit.utils.text_analysis import TEXT_UPLOAD_TYPES, decode_uploaded_text
 from qa_toolkit.utils.text_comparison import (
     DEFAULT_LEFT_TEXT,
     DEFAULT_RIGHT_TEXT,
     build_comparison_report,
     build_export_payloads,
+    build_side_by_side_rows,
     build_text_profile,
     compare_texts,
     format_similarity,
     prepare_line_rows_for_display,
+    render_side_by_side_html,
     render_token_diff_html,
 )
 
@@ -38,6 +52,9 @@ DEFAULT_STATE = {
     "text_comparison_hide_equal_tokens": False,
     "text_comparison_ignore_punctuation": False,
     "text_comparison_ignore_all_whitespace": False,
+    "text_comparison_syntax_language": "自动",
+    "text_comparison_active_group": 0,
+    "text_comparison_archive_result": None,
 }
 
 STATUS_OPTIONS = ["修改", "新增", "删除"]
@@ -194,7 +211,7 @@ def _render_overview_tab(comparison: Dict[str, Any]):
     st.dataframe(_build_profile_table(comparison), width="stretch", hide_index=True)
 
 
-def _render_line_diff_tab(comparison: Dict[str, Any]):
+def _render_line_diff_tab(comparison: Dict[str, Any], *, syntax_language: str = "text"):
     rows = comparison["line_diff"]["rows"]
     blocks = comparison["line_diff"]["blocks"]
     unified_diff = comparison["line_diff"]["unified_diff"]
@@ -213,9 +230,48 @@ def _render_line_diff_tab(comparison: Dict[str, Any]):
     with filter_col2:
         keyword = st.text_input("关键词过滤", placeholder="只看包含某个关键词的差异行")
 
+    group_options = [0] + [block["group"] for block in blocks]
+
+    def group_label(group: int) -> str:
+        if group == 0:
+            return "全部差异组"
+        block = blocks[group - 1]
+        return f"第 {group} 组 · {block['tag']} · 左 {block['left_range']} / 右 {block['right_range']}"
+
+    # 按钮不能在选择框实例化后直接写它的 key。先写 request，下一次 rerun 在 widget 创建前应用。
+    requested_group = st.session_state.pop("text_comparison_group_request", None)
+    if requested_group in group_options:
+        st.session_state["text_comparison_active_group"] = requested_group
+    if st.session_state.get("text_comparison_active_group") not in group_options:
+        st.session_state["text_comparison_active_group"] = 0
+    active_group = st.session_state["text_comparison_active_group"]
+    nav_prev, nav_select, nav_next = st.columns([1, 4, 1])
+    with nav_prev:
+        if st.button("上一组", width="stretch", key="text_comparison_prev_group"):
+            st.session_state["text_comparison_group_request"] = group_options[max(0, group_options.index(active_group) - 1)]
+            st.rerun()
+    with nav_select:
+        # 必须绑定 key：无 key 的 selectbox 会在 rerun 时保留旧的内部选中项，
+        # 让「下一组」按钮写入 session_state 后被 widget 自身状态覆盖。
+        chosen_group = st.selectbox(
+            "跳转到差异组", options=group_options, format_func=group_label,
+            index=group_options.index(active_group),
+            key="text_comparison_active_group",
+        )
+    with nav_next:
+        if st.button("下一组", width="stretch", key="text_comparison_next_group"):
+            last = len(group_options) - 1
+            st.session_state["text_comparison_group_request"] = group_options[min(last, group_options.index(active_group) + 1)]
+            st.rerun()
+    if chosen_group != active_group:
+        st.session_state["text_comparison_active_group"] = chosen_group
+        active_group = chosen_group
+
     filtered_rows = []
     normalized_keyword = keyword.strip().casefold()
     for row in rows:
+        if active_group and row["group"] != active_group:
+            continue
         if row["status"] not in selected_statuses:
             continue
         if normalized_keyword:
@@ -224,7 +280,7 @@ def _render_line_diff_tab(comparison: Dict[str, Any]):
                 continue
         filtered_rows.append(row)
 
-    st.caption(f"当前显示 {len(filtered_rows)} / {len(rows)} 条差异行。")
+    st.caption(f"当前显示 {len(filtered_rows)} / {len(rows)} 条差异行（差异组：{group_label(active_group)}）。")
 
     if filtered_rows:
         display_rows, truncated = prepare_line_rows_for_display(filtered_rows)
@@ -251,20 +307,43 @@ def _render_line_diff_tab(comparison: Dict[str, Any]):
     else:
         render_info_feedback("当前过滤条件下没有匹配的差异行。", title="过滤结果")
 
+    inline_words = st.checkbox("行内词级高亮", key="text_comparison_inline_words")
+    include_context = st.checkbox("并排显示上下文", key="text_comparison_include_context")
     if st.checkbox("并排查看差异", key="text_comparison_side_by_side"):
-        left_view = "\n".join(
-            f"{row['left_line_number'] or '-'}: {row.get('left_text', '')}" for row in filtered_rows
+        side_view = build_side_by_side_rows(
+            comparison["left"]["normalized"]["text"],
+            comparison["right"]["normalized"]["text"],
+            left_line_numbers=comparison["left"]["normalized"]["line_numbers"],
+            right_line_numbers=comparison["right"]["normalized"]["line_numbers"],
+            include_context=include_context,
+            group_filter=active_group or None,
         )
-        right_view = "\n".join(
-            f"{row['right_line_number'] or '-'}: {row.get('right_text', '')}" for row in filtered_rows
+        st.caption(
+            f"并排视图 {len(side_view['rows'])} / {side_view['total_rows']} 行"
+            f"（共 {side_view['group_count']} 组差异）。"
         )
-        side_left, side_right = st.columns(2)
-        with side_left:
-            st.markdown("#### 原始文本")
-            st.code(left_view or "（无内容）", language="text")
-        with side_right:
-            st.markdown("#### 对比文本")
-            st.code(right_view or "（无内容）", language="text")
+        if side_view["truncated"]:
+            st.caption("并排视图超过 500 行，已截断；请用差异组导航或导出查看完整内容。")
+        if side_view["rows"]:
+            st.markdown(
+                render_side_by_side_html(side_view["rows"], inline_highlight=inline_words),
+                unsafe_allow_html=True,
+            )
+        with st.expander("语法高亮视图", expanded=False):
+            plain_rows = [row for row in side_view["rows"] if row["kind"] != "gap"]
+            left_code = "\n".join(
+                f"{row['left_line_number']}: {row.get('left_text', '')}" for row in plain_rows
+            )
+            right_code = "\n".join(
+                f"{row['right_line_number']}: {row.get('right_text', '')}" for row in plain_rows
+            )
+            side_left, side_right = st.columns(2)
+            with side_left:
+                st.markdown("#### 原始文本")
+                st.code(left_code or "（无内容）", language=syntax_language)
+            with side_right:
+                st.markdown("#### 对比文本")
+                st.code(right_code or "（无内容）", language=syntax_language)
 
     st.markdown("### 差异块")
     st.dataframe(pd.DataFrame(blocks), width="stretch", hide_index=True)
@@ -298,6 +377,106 @@ def _render_token_diff_tab(comparison: Dict[str, Any], hide_equal_tokens: bool):
         st.dataframe(pd.DataFrame(token_rows), width="stretch", hide_index=True)
     else:
         render_success_feedback("当前没有词级差异。", title="词级高亮")
+
+
+def _render_structural_tab(structural: Dict[str, Any]):
+    st.markdown("### JSON 结构差异")
+    st.caption(
+        "借鉴 difftastic 的结构化对比思路：对象键顺序与缩进不算差异，数组顺序敏感；"
+        "解析失败或超限会自动回退到行级/词级对比。"
+    )
+    if not structural["available"]:
+        render_info_feedback(
+            structural["reason"] + " 现有行级、词级和 Unified Diff 结果不受影响。",
+            title="结构对比回退",
+        )
+        return
+
+    summary = structural["summary"]
+    metrics = st.columns(4)
+    metrics[0].metric("结构等价", "是" if summary["semantic_equal"] else "否")
+    metrics[1].metric("结构差异行", summary["row_count"])
+    metrics[2].metric("检查节点", summary["checked_nodes"])
+    metrics[3].metric("截断", "是" if summary["truncated"] else "否")
+
+    if summary["semantic_equal"]:
+        render_success_feedback(
+            "两侧 JSON 语义等价；文本层面的差异来自键顺序、缩进或格式。",
+            title="结构等价",
+        )
+        return
+
+    columns = ["path", "status", "left", "right", "left_type", "right_type"]
+    st.dataframe(
+        pd.DataFrame(structural["rows"], columns=columns).rename(
+            columns={
+                "path": "路径", "status": "状态", "left": "原始值",
+                "right": "对比值", "left_type": "原始类型", "right_type": "对比类型",
+            }
+        ),
+        width="stretch",
+        hide_index=True,
+    )
+    if summary["truncated"]:
+        st.caption(f"结构差异超过 {MAX_STRUCTURAL_ROWS} 行已截断；完整核对请结合行级差异与导出。")
+    st.caption(f"结构对比的单个文本上限为 {MAX_JSON_CHARS:,} 字符，超过则不会进入本视图。")
+
+
+def _render_archive_tab():
+    st.markdown("### ZIP 文件对比")
+    st.caption(
+        "借鉴 WinMerge 的文件夹对比：上传两个 ZIP，比对文件清单与共同文件的行级变化。"
+        f"安全上限：最多 {MAX_ZIP_ENTRIES} 个文件、单文件 {MAX_FILE_BYTES:,} 字节、总解压 {MAX_TOTAL_BYTES:,} 字节。"
+    )
+    left_zip = st.file_uploader("左侧 ZIP", type=["zip"], key="text_comparison_left_zip")
+    right_zip = st.file_uploader("右侧 ZIP", type=["zip"], key="text_comparison_right_zip")
+    pattern = st.text_input(
+        "文件名过滤（glob）", value="*", key="text_comparison_file_pattern",
+        max_chars=MAX_PATTERN_CHARS,
+    )
+    if st.button("开始文件对比", width="stretch", key="text_comparison_archive_run"):
+        if left_zip is None or right_zip is None:
+            render_error_feedback("请先上传左右两侧 ZIP 文件。")
+        else:
+            st.session_state["text_comparison_archive_result"] = compare_archives(
+                left_zip.getvalue(), right_zip.getvalue(), pattern=pattern
+            )
+
+    result = st.session_state.get("text_comparison_archive_result")
+    if not result:
+        render_info_feedback("上传 ZIP 后点击「开始文件对比」，这里会显示文件清单差异。", title="等待输入")
+        return
+    if not result["available"]:
+        render_error_feedback("ZIP 读取失败：" + "；".join(result["errors"]))
+        return
+
+    summary = result["summary"]
+    metrics = st.columns(5)
+    metrics[0].metric("左侧文件", summary["left_file_count"])
+    metrics[1].metric("右侧文件", summary["right_file_count"])
+    metrics[2].metric("共同文件", summary["common_file_count"])
+    metrics[3].metric("仅左侧", summary["only_left_count"])
+    metrics[4].metric("仅右侧", summary["only_right_count"])
+    st.caption(f"当前过滤模式：`{summary['pattern']}`；变化/缺失文件 {summary['changed_file_count']} 个。")
+
+    if result["rows"]:
+        st.dataframe(
+            pd.DataFrame(result["rows"]).rename(
+                columns={
+                    "file": "文件", "status": "状态", "added_lines": "新增行",
+                    "removed_lines": "删除行", "modified_lines": "修改行",
+                    "change_groups": "差异组", "line_similarity": "行相似度", "changed": "有变化",
+                }
+            ),
+            width="stretch",
+            hide_index=True,
+        )
+    else:
+        render_success_feedback("过滤后两侧文件清单一致。", title="文件对比")
+
+    for message in result["errors"]:
+        st.caption(f"⚠️ {message}")
+    st.caption("文件对比使用默认行级规则，不套用侧栏的忽略选项；不做目录树浏览或合并编辑。")
 
 
 def _render_export_tab(comparison: Dict[str, Any]):
@@ -340,8 +519,13 @@ def render_text_comparison_page():
     ignore_punctuation = st.sidebar.checkbox("忽略标点符号", key="text_comparison_ignore_punctuation")
     ignore_all_whitespace = st.sidebar.checkbox("忽略所有空白字符", key="text_comparison_ignore_all_whitespace")
     hide_equal_tokens = st.sidebar.checkbox("词级结果仅显示差异", key="text_comparison_hide_equal_tokens")
+    syntax_choice = st.sidebar.selectbox(
+        "语法高亮",
+        ["自动", "纯文本", "JSON", "Python", "JavaScript", "SQL"],
+        key="text_comparison_syntax_language",
+    )
 
-    st.caption("支持两侧分别导入文件或直接粘贴文本。结果会实时更新，并给出行级差异、词级高亮、统一 diff 和导出。")
+    st.caption("支持两侧分别导入文件或直接粘贴文本。结果会实时更新，并给出行级差异、词级高亮、结构差异、ZIP 文件对比和导出。")
     if ignore_blank_lines:
         st.caption("已忽略空行：差异行号仍映射回源文件真实行号，可直接按行号定位。")
 
@@ -393,16 +577,36 @@ def render_text_comparison_page():
         rules=active_rules,
     )
 
-    overview_tab, line_tab, token_tab, export_tab = st.tabs(["概览", "行级差异", "词级高亮", "导出"])
+    structural = compare_json_structures(left_text, right_text)
+    language_map = {
+        "纯文本": "text", "JSON": "json", "Python": "python",
+        "JavaScript": "javascript", "SQL": "sql",
+    }
+    syntax_language = (
+        "json" if structural["available"] else "text"
+    ) if syntax_choice == "自动" else language_map[syntax_choice]
+
+    overview_tab, line_tab, token_tab, structural_tab, archive_tab, export_tab = st.tabs(
+        ["概览", "行级差异", "词级高亮", "结构差异", "文件对比", "导出"]
+    )
 
     with overview_tab:
         _render_overview_tab(comparison)
+        if structural["available"]:
+            verdict = "语义等价" if structural["summary"]["semantic_equal"] else "存在结构差异"
+            st.caption(f"JSON 结构对比：{verdict}（检查 {structural['summary']['checked_nodes']} 个节点）。")
 
     with line_tab:
-        _render_line_diff_tab(comparison)
+        _render_line_diff_tab(comparison, syntax_language=syntax_language)
 
     with token_tab:
         _render_token_diff_tab(comparison, hide_equal_tokens=hide_equal_tokens)
+
+    with structural_tab:
+        _render_structural_tab(structural)
+
+    with archive_tab:
+        _render_archive_tab()
 
     with export_tab:
         _render_export_tab(comparison)

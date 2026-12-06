@@ -6,7 +6,7 @@ import html
 import io
 import json
 import re
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from qa_toolkit.core.text_comparison_registry import (
     MAX_EXACT_MATCH_ITEMS,
@@ -335,6 +335,177 @@ def compare_line_texts(
             "first_change_right_line": first_change.get("right_line_number") if first_change else None,
         },
     }
+
+
+MAX_SIDE_BY_SIDE_ROWS = 500
+MAX_INLINE_CHARS = 400
+
+
+def build_side_by_side_rows(
+    left_text: str,
+    right_text: str,
+    *,
+    left_line_numbers: Optional[Sequence[int]] = None,
+    right_line_numbers: Optional[Sequence[int]] = None,
+    matcher_name: str = "difflib",
+    include_context: bool = False,
+    context_lines: int = 2,
+    group_filter: Optional[int] = None,
+    max_rows: int = MAX_SIDE_BY_SIDE_ROWS,
+) -> Dict[str, Any]:
+    """构建并排视图行：差异组、源行号、可选上下文，行数有硬上限。
+
+    delta 的并排视图启发了这里的「行号 + 差异分组 + 上下文折叠」；不做 TUI 按键，
+    改由页面上的上一组/下一组按钮驱动。
+    """
+    left_lines = split_lines(left_text)
+    right_lines = split_lines(right_text)
+    matcher = get_matcher(matcher_name).build(left_lines, right_lines)
+    opcodes = list(matcher.get_opcodes())
+
+    change_indices = [index for index, opcode in enumerate(opcodes) if opcode[0] != "equal"]
+    context_indices: set[int] = set()
+    if include_context and change_indices:
+        radius = max(0, min(context_lines, 5))
+        for index in change_indices:
+            for neighbor in range(max(0, index - radius), min(len(opcodes), index + radius + 1)):
+                if opcodes[neighbor][0] == "equal":
+                    context_indices.add(neighbor)
+    last_change_index = change_indices[-1] if change_indices else -1
+
+    rows: List[Dict[str, Any]] = []
+    row_count = 0
+    group_index = 0
+
+    def append_row(kind: str, group: Optional[int], left_no: Any, right_no: Any,
+                   left: str, right: str, status: str = "") -> None:
+        nonlocal row_count
+        row_count += 1
+        if len(rows) >= max_rows:
+            return
+        rows.append({
+            "kind": kind,
+            "group": group,
+            "left_line_number": left_no,
+            "right_line_number": right_no,
+            "left_text": left,
+            "right_text": right,
+            "status": status,
+        })
+
+    for index, (tag, i1, i2, j1, j2) in enumerate(opcodes):
+        if tag == "equal":
+            if index in context_indices:
+                for offset in range(i2 - i1):
+                    append_row(
+                        "context", None,
+                        _mapped_line_number(i1 + offset, left_line_numbers),
+                        _mapped_line_number(j1 + offset, right_line_numbers),
+                        left_lines[i1 + offset], right_lines[j1 + offset],
+                    )
+            elif rows and rows[-1]["kind"] != "gap" and index < last_change_index:
+                append_row("gap", None, "", "", "", "", "")
+            continue
+
+        group_index += 1
+        if group_filter is not None and group_index != group_filter:
+            continue
+
+        if tag == "replace":
+            for offset in range(max(i2 - i1, j2 - j1)):
+                left_exists = offset < i2 - i1
+                right_exists = offset < j2 - j1
+                append_row(
+                    "change", group_index,
+                    _mapped_line_number(i1 + offset, left_line_numbers) if left_exists else "-",
+                    _mapped_line_number(j1 + offset, right_line_numbers) if right_exists else "-",
+                    left_lines[i1 + offset] if left_exists else "",
+                    right_lines[j1 + offset] if right_exists else "",
+                    "修改" if left_exists and right_exists else ("删除" if left_exists else "新增"),
+                )
+        elif tag == "delete":
+            for offset in range(i2 - i1):
+                append_row(
+                    "change", group_index,
+                    _mapped_line_number(i1 + offset, left_line_numbers), "-",
+                    left_lines[i1 + offset], "", "删除",
+                )
+        else:
+            for offset in range(j2 - j1):
+                append_row(
+                    "change", group_index, "-",
+                    _mapped_line_number(j1 + offset, right_line_numbers),
+                    "", right_lines[j1 + offset], "新增",
+                )
+
+    return {
+        "rows": rows,
+        "total_rows": row_count,
+        "truncated": row_count > max_rows,
+        "group_count": group_index,
+    }
+
+
+def render_inline_diff_html(left_text: str, right_text: str, *, max_chars: int = MAX_INLINE_CHARS) -> Tuple[str, str]:
+    """返回左右两段带词级高亮的 HTML 片段；所有动态文本都先转义。"""
+    segments: List[Dict[str, str]] = []
+    if left_text and right_text:
+        segments = compare_token_texts(left_text, right_text)["segments"]
+
+    if not segments:
+        return html.escape(left_text[:max_chars]), html.escape(right_text[:max_chars])
+
+    left_parts: List[str] = []
+    right_parts: List[str] = []
+    for segment in segments:
+        text = str(segment.get("text", ""))[:max_chars]
+        escaped = html.escape(text)
+        kind = segment.get("type", "equal")
+        if kind == "delete":
+            left_parts.append(f"<span class='tc-del'>{escaped}</span>")
+        elif kind == "insert":
+            right_parts.append(f"<span class='tc-ins'>{escaped}</span>")
+        else:
+            left_parts.append(escaped)
+            right_parts.append(escaped)
+    return "".join(left_parts), "".join(right_parts)
+
+
+def render_side_by_side_html(rows: List[Dict[str, Any]], *, inline_highlight: bool = False) -> str:
+    """把并排行渲染成 HTML 表格；不信任的文本统一走 html.escape。"""
+    style = (
+        "<style>.tc-table{border-collapse:collapse;width:100%;font-family:ui-monospace,monospace;"
+        "font-size:13px;table-layout:fixed}.tc-table th,.tc-table td{border:1px solid #d6dde8;"
+        "padding:5px 7px;vertical-align:top;white-space:pre-wrap;word-break:break-word}"
+        ".tc-table th{background:#eef2f7}.tc-change{background:#fff8e6}.tc-context{color:#64748b}"
+        ".tc-gap{text-align:center;color:#94a3b8;background:#f8fafc}"
+        ".tc-del{background:#fee2e2;color:#991b1b;text-decoration:line-through}"
+        ".tc-ins{background:#dcfce7;color:#166534}</style>"
+    )
+    parts = [
+        style,
+        "<table class='tc-table'><thead><tr><th style='width:8%'>左行号</th><th style='width:42%'>原始文本</th>"
+        "<th style='width:8%'>右行号</th><th style='width:42%'>对比文本</th></tr></thead><tbody>",
+    ]
+    for row in rows:
+        if row.get("kind") == "gap":
+            parts.append("<tr><td colspan='4' class='tc-gap'>… 省略未变化内容 …</td></tr>")
+            continue
+        left_text = str(row.get("left_text") or "")
+        right_text = str(row.get("right_text") or "")
+        if inline_highlight and row.get("kind") == "change":
+            left_html, right_html = render_inline_diff_html(left_text, right_text)
+        else:
+            left_html = html.escape(left_text)
+            right_html = html.escape(right_text)
+        css_class = "tc-change" if row.get("kind") == "change" else "tc-context"
+        parts.append(
+            f"<tr class='{css_class}'><td>{html.escape(str(row.get('left_line_number') or ''))}</td>"
+            f"<td>{left_html}</td><td>{html.escape(str(row.get('right_line_number') or ''))}</td>"
+            f"<td>{right_html}</td></tr>"
+        )
+    parts.append("</tbody></table>")
+    return "".join(parts)
 
 
 def _count_significant_tokens(tokens: List[str]) -> int:

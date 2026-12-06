@@ -258,3 +258,43 @@ class TestBiDocsNoStaleTabCount:
             text = path.read_text(encoding="utf-8")
             for needle in stale:
                 assert needle not in text, f"{path.name} 仍写有已失效的「{needle}」"
+
+
+class TestTextComparisonDocs:
+    """delta / difftastic / WinMerge 对标后，源文与四语必须写清新控件和边界。"""
+
+    SOURCE_NEEDLES = (
+        "跳转到差异组", "行内词级高亮", "结构差异", "ZIP 文件对比",
+        "解析失败", "ReDoS", "100 个文件",
+    )
+    LOCALE_NEEDLES = {
+        "zh-CN": ("跳转到差异组", "行内词级高亮", "结构差异", "ZIP 文件对比", "解析失败", "ReDoS", "100 个文件"),
+        "en-US": ("change group", "inline word highlight", "structural diff", "ZIP file compare", "parse errors", "ReDoS", "100 files"),
+        "zh-TW": ("跳轉到差異組", "行內詞級高亮", "結構差異", "ZIP 檔案對比", "解析失敗", "ReDoS", "100 個檔案"),
+        "ko-KR": ("변경 그룹", "인라인 단어 강조", "구조 비교", "ZIP 파일 비교", "파싱 실패", "ReDoS", "100개 파일"),
+    }
+
+    def test_source_mentions_new_capabilities_and_limits(self):
+        text = _text(_source_docs()["text_comparison"])
+        for needle in self.SOURCE_NEEDLES:
+            assert needle in text, f"源文文本对比说明缺「{needle}」"
+
+    def test_every_locale_mentions_new_capabilities_and_limits(self):
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["text_comparison"])
+            for needle in self.LOCALE_NEEDLES[locale]:
+                assert needle.lower() in text.lower(), f"{locale} 文本对比说明缺「{needle}」"
+
+
+class TestTextComparisonDocsNoStaleTabs:
+    """文本对比实际有 6 个标签，演示文档不能再写「四个标签」。"""
+
+    def test_no_stale_four_tabs_claim(self):
+        stale = ("上面四个标签", "Four tabs on top")
+        for path in (
+            ROOT / "docs" / "SCREENSHOTS.md",
+            ROOT / "docs" / "SCREENSHOTS.zh-CN.md",
+        ):
+            text = path.read_text(encoding="utf-8")
+            for needle in stale:
+                assert needle not in text, f"{path.name} 仍写有已失效的「{needle}」"
