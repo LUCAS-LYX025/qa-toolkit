@@ -54,6 +54,35 @@ def test_benchmark_projects_present_in_comparison_table(readme):
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
+def test_full_comparison_count_matches_actual_rows(readme):
+    """顶层「最近新增」与完整表是两处独立表格：新增对标项目必须两处都加，
+    且声明的项目数要等于完整表实际行数。曾出现只改了顶层表和计数、完整表漏加两行。"""
+    text = _read(readme)
+    marker = "### 对照知名开源项目" if readme == "README.md" else "### Compared with well-known open-source projects"
+    section = text.split(marker, 1)[1].split("\n## ", 1)[0]
+    full_marker = "**完整对照表**" if readme == "README.md" else "**Full comparison table**"
+    assert full_marker in section, f"{readme} 找不到完整对照表"
+    full = section.split(full_marker, 1)[1]
+
+    declared = set(re.findall(r"(\d+) 个项目|(\d+) projects", full))
+    declared_numbers = {int(a or b) for a, b in declared}
+    assert len(declared_numbers) == 1, f"{readme} 完整表声明的项目数前后不一致：{declared_numbers}"
+    declared_count = declared_numbers.pop()
+
+    # 数据行：带 github.com 链接的项目行 + QA Toolkit 自身行；排除表头与分隔线。
+    rows = [
+        line for line in full.splitlines()
+        if line.startswith("| [") and "github.com" in line
+        or line.startswith("| **QA Toolkit**")
+    ]
+    assert len(rows) == declared_count, (
+        f"{readme} 完整表声明 {declared_count} 个项目，实际 {len(rows)} 行——新增对标项目只改了计数或只加了顶层表"
+    )
+    for name, slug in BENCHMARK_PROJECTS.items():
+        assert slug in full, f"{readme} 完整对照表缺 {name}（{slug}）——顶层表加了不算"
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
 def test_roadmap_records_this_round(readme):
     text = _read(readme)
     roadmap = text.split("## 路线图" if readme == "README.md" else "## Roadmap", 1)[1].split("\n## ", 1)[0]

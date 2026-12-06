@@ -407,6 +407,7 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Log-level histograms / label facets / saved filters and alert thresholds | — | ◐ | — | ✓ |
 | Dashboard-wide filters / semantic calculated metrics (AST allowlist) | — | ◐ | — | ✓ |
 | Saved charts and multi-card dashboards / field X-Ray / metric alerts | ◐ | ◐ | — | ✓ |
+| English readability scores / kana breakdown / social channel character checks | ◐ | ◐ | ✓ | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -512,6 +513,13 @@ The 11 most recently added comparison projects:
 | [Metabase](https://github.com/metabase/metabase) | Self-service BI (X-Ray auto-exploration / questions / models) | Mid-High (JAR / Docker) | Business users exploring data themselves | Field X-Ray profiling and chart recommendations informed the BI tool (no question/model library, no subscriptions) |
 | [Redash](https://github.com/getredash/redash) | Query-driven BI (parameterized queries / visualizations / alerts) | Mid (Docker + data sources) | SQL-centric reporting and alerting | Query alerting informed the BI tool — upper/lower metric thresholds, 0 disables them (no data-source management, no scheduled email) |
 
+> Text statistics & readability
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP text statistics and readability library (syllable counting plus grade formulas) | Low (Composer) | Checking readability of English content | Flesch / FK grade / Gunning Fog scores with rule-based syllable estimates informed the word counter (no Dale-Chall / Spache word lists, no pluralisation) |
+| [text-count](https://github.com/sen-ltd/text-count) | Zero-dependency text statistics page (kana breakdown / word frequency / platform limits) | Low (static page) | Checking multilingual copy before publishing | Hiragana and katakana breakdown, three reading-speed tiers and six platform character limits informed the word counter (no theme switcher, no platform-specific weighting) |
+
 > This tool
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
@@ -543,6 +551,8 @@ The 11 most recently added comparison projects:
 - Reading git diffs in a terminal with themes and n/N jumps → delta is handier; here the ideas become change-group navigation, side-by-side line numbers and inline word highlights
 - Need to see semantic changes after a refactor → difftastic covers 30+ languages; here only JSON gets a lightweight structural diff, with fallback to line diff on parse failure
 - Need to compare a whole folder and merge files → WinMerge is the complete tool; here you get a ZIP text-file manifest with strict size and path limits
+- Need readability grade formulas for English content → Text-Statistics covers more formulas; here you get Flesch / FK / Gunning Fog with rule-based syllable estimates, with explicit fallback for Chinese/Japanese
+- Need per-platform exact character counting or a theme switcher → text-count style pages fit better; here you get kana breakdown, three reading-speed tiers and six local estimates, never a platform guarantee
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
 
 We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.
