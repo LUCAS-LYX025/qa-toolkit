@@ -655,6 +655,26 @@ def _build_prefix_suffix_pattern(examples: Sequence[str]) -> str:
     return re.escape(examples[0])
 
 
+def _build_repetition_pattern(value: str) -> str:
+    """借鉴 grex：检测重复子串并量化，如 ``ababab`` -> ``(?:ab){3}``。
+
+    只接受能完整覆盖输入的最短重复单元，且长度至少 4，避免把 ``aba`` 之类
+    误判为重复。返回空串表示未发现可量化结构。
+    """
+    n = len(value)
+    if n < 4:
+        return ""
+    for size in range(1, n // 2 + 1):
+        if n % size:
+            continue
+        unit = value[:size]
+        if unit * (n // size) == value:
+            escaped = re.escape(unit)
+            body = escaped if len(unit) == 1 else f"(?:{escaped})"
+            return f"{body}{{{n // size}}}"
+    return ""
+
+
 def generate_regex_from_examples(text: str, examples: str) -> str:
     del text
     example_list = parse_example_items(examples)
@@ -662,7 +682,8 @@ def generate_regex_from_examples(text: str, examples: str) -> str:
         return ""
 
     if len(set(example_list)) == 1:
-        return re.escape(example_list[0])
+        # 借鉴 grex 的重复子串量化：ababab -> (?:ab){3}，否则退化为字面量转义。
+        return _build_repetition_pattern(example_list[0]) or re.escape(example_list[0])
 
     candidates = [
         _build_tokenized_pattern(example_list),
@@ -742,3 +763,404 @@ def build_regex_code(
         "flags": flag_payload,
         "global_match": bool(global_match),
     }
+
+
+# ===== 表达式详解：逐 token 的大白话解释 =====
+# 借鉴 regexr（悬停看详情 / Reference 速查）与 regex-tester-with-explainer
+# （token-by-token plain-English breakdown）的核心体验，纯字符串解析、不依赖正则引擎，
+# 因此即使表达式非法也能给出逐段说明，不会抛异常。
+
+_EXPLAIN_KIND_LABELS: Dict[str, str] = {
+    "anchor": "锚点",
+    "class": "字符类",
+    "charclass": "字符集合",
+    "quantifier": "量词",
+    "group": "分组",
+    "lookaround": "环视",
+    "alternation": "分支",
+    "wildcard": "通配符",
+    "escape": "转义",
+    "backref": "反向引用",
+    "comment": "注释",
+    "literal": "字面量",
+    "flag": "内联开关",
+}
+
+_EXPLAIN_ANCHOR_MAP: Dict[str, str] = {
+    "^": "匹配文本（或多行模式下的每一行）的开始位置，本身不消耗字符",
+    "$": "匹配文本（或多行模式下的每一行）的结束位置，本身不消耗字符",
+    r"\b": "匹配单词边界：单词字符与非单词字符之间的位置",
+    r"\B": "匹配非单词边界：两个单词字符之间或两个非单词字符之间",
+    r"\A": "匹配整个文本的开头，忽略多行模式",
+    r"\Z": "匹配整个文本的结尾，忽略多行模式",
+    r"\z": "匹配整个文本的绝对结尾（部分引擎支持）",
+}
+
+_EXPLAIN_CLASS_MAP: Dict[str, str] = {
+    r"\d": "匹配 1 个数字（0-9，Unicode 模式下含其他数字）",
+    r"\D": "匹配 1 个非数字字符",
+    r"\w": "匹配 1 个单词字符（字母、数字或下划线）",
+    r"\W": "匹配 1 个非单词字符",
+    r"\s": "匹配 1 个空白字符（空格、制表符、换行等）",
+    r"\S": "匹配 1 个非空白字符",
+    r"\h": "匹配 1 个水平空白字符（部分引擎支持）",
+    r"\v": "匹配 1 个垂直空白字符",
+}
+
+_EXPLAIN_ESCAPE_MAP: Dict[str, str] = {
+    r"\n": "匹配换行符",
+    r"\r": "匹配回车符",
+    r"\t": "匹配制表符",
+    r"\f": "匹配换页符",
+    r"\a": "匹配响铃符",
+    r"\0": "匹配空字符",
+    r"\.": "匹配字面的点号 “.”",
+    r"\*": "匹配字面的星号 “*”",
+    r"\+": "匹配字面的加号 “+”",
+    r"\?": "匹配字面的问号 “?”",
+    r"\\": "匹配字面的反斜杠 “\\”",
+    r"\/": "匹配字面的斜杠 “/”",
+    r"\|": "匹配字面的竖线 “|”",
+    r"\(": "匹配字面的左括号 “(”",
+    r"\)": "匹配字面的右括号 “)”",
+    r"\[": "匹配字面的左方括号 “[”",
+    r"\]": "匹配字面的右方括号 “]”",
+    r"\{": "匹配字面的左花括号 “{”",
+    r"\}": "匹配字面的右花括号 “}”",
+    r"\-": "匹配字面的连字符 “-”",
+}
+
+# 各正则引擎的差异提示（借鉴 explainer 项目的 Engine 一节）。
+REGEX_ENGINE_NOTES: Sequence[str] = (
+    "本工具底层用 Python 的 re / regex 引擎执行；生成的表达式主要是 PCRE 风格。",
+    "JavaScript 与 Python 的具名分组写法不同：JS 用 (?<name>...)，Python 用 (?P<name>...)。",
+    "后顾断言 (?<=...) / (?<!...) 在 Go、RE2 中不支持；环视在部分引擎中也不可用。",
+    "反斜杠在代码字符串里通常需要写成两个（如 \\d），生成代码时已按目标语言自动转义。",
+    "Unicode 属性、占有量词、递归等高级特性并非所有引擎都支持，跨平台使用前请复查。",
+)
+
+
+def _explain_class_end(pattern: str, start: int) -> int:
+    """返回字符集合右方括号的索引；遇转义跳过，未闭合返回 -1。"""
+    i = start + 1
+    if i < len(pattern) and pattern[i] == "^":
+        i += 1
+    if i < len(pattern) and pattern[i] == "]":  # 首位 ] 视为字面量
+        i += 1
+    while i < len(pattern):
+        if pattern[i] == "\\":
+            i += 2
+            continue
+        if pattern[i] == "]":
+            return i
+        i += 1
+    return -1
+
+
+def _explain_describe_class(content: str, negated: bool) -> Tuple[str, str, str]:
+    """生成字符集合的说明与提示。"""
+    parts: List[str] = []
+    tip = ""
+    i = 0
+    while i < len(content):
+        if content[i] == "\\" and i + 1 < len(content):
+            pair = content[i : i + 2]
+            parts.append(_EXPLAIN_CLASS_MAP.get(pair, f"转义 {pair}"))
+            i += 2
+            continue
+        if i + 2 < len(content) and content[i + 1] == "-":
+            parts.append(f"{content[i]} 到 {content[i + 2]} 的范围")
+            i += 3
+            continue
+        parts.append(content[i])
+        i += 1
+    detail = "、".join(parts) if parts else "（空）"
+    if negated:
+        description = f"匹配 1 个不在集合内的字符：{detail}"
+        tip = "否定字符集合会匹配换行符，除非显式排除。"
+    else:
+        description = f"匹配 1 个集合内的字符：{detail}"
+    if r"\d" in content or r"\w" in content:
+        tip = "集合内混入预定义字符类时，范围写法（如 [a-\\d]）在部分引擎中行为不同。"
+    return description, tip, detail
+
+
+def _explain_classify_group(pattern: str, start: int) -> Tuple[int, str, str, str]:
+    """识别分组类型，返回 (标记长度, kind, label, description)。"""
+    tail = pattern[start:]
+    named = re.match(r"\(\?(?:P<[^>]+>|<[^=!][^>]*>)", tail)
+    if named:
+        name = re.search(r"<([^>]+)>", named.group(0))
+        label = name.group(1) if name else "具名"
+        return len(named.group(0)), "group", "分组", f"命名捕获组“{label}”：匹配内容会按名字保存，便于取值"
+    if tail.startswith("(?<="):
+        return 4, "lookaround", "环视", "正向后顾：要求当前位置左侧匹配括号内内容，本身不消耗字符"
+    if tail.startswith("(?<!"):
+        return 4, "lookaround", "环视", "负向后顾：要求当前位置左侧不匹配括号内内容，本身不消耗字符"
+    if tail.startswith("(?="):
+        return 3, "lookaround", "环视", "正向前瞻：要求当前位置右侧匹配括号内内容，本身不消耗字符"
+    if tail.startswith("(?!"):
+        return 3, "lookaround", "环视", "负向前瞻：要求当前位置右侧不匹配括号内内容，本身不消耗字符"
+    if tail.startswith("(?<"):
+        return 3, "group", "分组", "命名捕获组（PCRE/JS 风格）：匹配内容会按名字保存"
+    if tail.startswith("(?P="):
+        return 4, "backref", "反向引用", "按名字引用此前捕获组匹配到的内容"
+    if tail.startswith("(?#"):
+        end = pattern.find(")", start + 3)
+        return (end - start + 1) if end != -1 else len(tail), "comment", "注释", "注释内容，不参与匹配"
+    if tail.startswith("(?:"):
+        return 3, "group", "分组", "非捕获组：只把内容归为一组，不单独保存结果"
+    if tail.startswith("(?>") :
+        return 3, "group", "分组", "原子组：匹配后不回溯（部分引擎支持）"
+    flag_match = re.match(r"\(\?[aiLmsux]+\)", tail)
+    if flag_match:
+        flags = flag_match.group(0)[2:-1]
+        meaning = {
+            "i": "忽略大小写", "m": "多行模式", "s": "点号匹配换行",
+            "x": "忽略空白与注释", "a": "ASCII 模式", "u": "Unicode 模式", "L": "区域设置",
+        }
+        detail = "、".join(meaning.get(flag, flag) for flag in flags)
+        return len(flag_match.group(0)), "flag", "内联开关", f"从这里开始启用：{detail}"
+    # 带作用域的内联开关：(?i:...) 只对括号内生效。
+    scoped_flag = re.match(r"\(\?[aiLmsux-]+:", tail)
+    if scoped_flag:
+        flags = scoped_flag.group(0)[2:-1].rstrip("-")
+        meaning = {
+            "i": "忽略大小写", "m": "多行模式", "s": "点号匹配换行",
+            "x": "忽略空白与注释", "a": "ASCII 模式", "u": "Unicode 模式", "L": "区域设置",
+        }
+        detail = "、".join(meaning.get(flag, flag) for flag in flags) or "作用域开关"
+        return len(scoped_flag.group(0)), "flag", "内联开关", f"仅对括号内片段启用：{detail}"
+    if tail.startswith("(?"):
+        return 2, "group", "分组", "特殊分组或内联开关（用法取决于正则引擎）"
+    return 1, "group", "分组", "捕获组：把括号内内容归为一组，并保存匹配结果供后续引用"
+
+
+def _explain_describe_quantifier(token: str) -> Tuple[str, str]:
+    """返回量词说明与提示。"""
+    lazy = token.endswith("?") and not token.endswith("{1}") and token[-2:-1] not in ("{", ",")
+    core = token[:-1] if lazy else token
+    tips = ""
+    if core == "*":
+        base = "前一个元素出现 0 次或多次（贪婪：尽量多匹配）"
+    elif core == "+":
+        base = "前一个元素出现 1 次或多次（贪婪：尽量多匹配）"
+    elif core == "?":
+        base = "前一个元素出现 0 次或 1 次（可选）"
+    elif core.startswith("{") and core.endswith("}"):
+        inner = core[1:-1]
+        if "," in inner:
+            lo, hi = inner.split(",", 1)
+            base = f"前一个元素出现 {lo or '0'} 到 {hi or '不限'} 次"
+        else:
+            base = f"前一个元素恰好出现 {inner} 次"
+    else:
+        base = "量词：修饰前一个元素的重复次数"
+    if lazy:
+        base += "；这里带惰性后缀，改为尽量少匹配"
+        tips = "惰性量词常用于避免跨越多个字段的过度匹配。"
+    if core.startswith("{") and re.fullmatch(r"\{\d{4,}", core):
+        tips = "大次数重复配合嵌套量词可能带来回溯风险。"
+    return base, tips
+
+
+def explain_regex_pattern(pattern: str) -> Dict[str, Any]:
+    """把正则表达式拆成 token，逐段给出中文大白话说明。
+
+    纯字符串扫描，不编译表达式，因此对不完整或非法输入也能给出解释且不抛异常。
+    返回 ``{"pattern", "token_count", "tokens": [...]}``，每个 token 含
+    ``index / token / kind / label / description / tip``。
+    """
+    tokens: List[Dict[str, Any]] = []
+    literal_buf = ""
+    literal_start = 0
+    n = len(pattern)
+
+    def flush_literal() -> None:
+        nonlocal literal_buf
+        if literal_buf:
+            tokens.append({
+                "index": len(tokens) + 1,
+                "token": literal_buf,
+                "kind": "literal",
+                "label": _EXPLAIN_KIND_LABELS["literal"],
+                "description": f"按字面匹配文本 “{literal_buf}”",
+                "tip": "",
+            })
+            literal_buf = ""
+
+    i = 0
+    while i < n:
+        ch = pattern[i]
+
+        if ch == "\\":
+            flush_literal()
+            if i + 1 < n:
+                pair = pattern[i : i + 2]
+                if pair in _EXPLAIN_ANCHOR_MAP:
+                    desc, kind = _EXPLAIN_ANCHOR_MAP[pair], "anchor"
+                elif pair in _EXPLAIN_CLASS_MAP:
+                    desc, kind = _EXPLAIN_CLASS_MAP[pair], "class"
+                elif pair in _EXPLAIN_ESCAPE_MAP:
+                    desc, kind = _EXPLAIN_ESCAPE_MAP[pair], "escape"
+                elif pair[1].isdigit():
+                    desc, kind = f"引用第 {pair[1]} 个捕获组此前匹配到的内容", "backref"
+                elif pair[1] in "uUx":
+                    desc, kind = "匹配一个按 Unicode / 十六进制码点指定的字符", "escape"
+                else:
+                    desc, kind = f"匹配字面的 “{pair[1]}”（转义后按普通字符处理）", "escape"
+                tokens.append({
+                    "index": len(tokens) + 1, "token": pair, "kind": kind,
+                    "label": _EXPLAIN_KIND_LABELS[kind], "description": desc, "tip": "",
+                })
+                i += 2
+            else:
+                tokens.append({
+                    "index": len(tokens) + 1, "token": "\\", "kind": "escape",
+                    "label": _EXPLAIN_KIND_LABELS["escape"],
+                    "description": "孤立的反斜杠：通常表示后面的字符被转义，此处表达式不完整",
+                    "tip": "检查是否漏写了转义字符。",
+                })
+                i += 1
+            continue
+
+        if ch == "[":
+            flush_literal()
+            end = _explain_class_end(pattern, i)
+            if end == -1:
+                tokens.append({
+                    "index": len(tokens) + 1, "token": pattern[i:], "kind": "charclass",
+                    "label": _EXPLAIN_KIND_LABELS["charclass"],
+                    "description": "未闭合的字符集合：缺少右方括号 ]，表达式不完整",
+                    "tip": "补全右方括号后再运行。",
+                })
+                i = n
+                continue
+            body = pattern[i + 1 : end]
+            negated = body.startswith("^")
+            content = body[1:] if negated else body
+            desc, tip, _ = _explain_describe_class(content, negated)
+            tokens.append({
+                "index": len(tokens) + 1, "token": pattern[i : end + 1], "kind": "charclass",
+                "label": _EXPLAIN_KIND_LABELS["charclass"], "description": desc, "tip": tip,
+            })
+            i = end + 1
+            continue
+
+        if ch == "(":
+            flush_literal()
+            marker_len, kind, label, desc = _explain_classify_group(pattern, i)
+            token_text = pattern[i : i + marker_len]
+            if kind == "group" and marker_len == 1:
+                token_text = "("
+            tokens.append({
+                "index": len(tokens) + 1, "token": token_text, "kind": kind,
+                "label": label, "description": desc,
+                "tip": "环视只做条件判断、不消耗字符，可用于“后面必须/不能出现某内容”的约束。" if kind == "lookaround" else "",
+            })
+            i += marker_len
+            continue
+
+        if ch == ")" :
+            flush_literal()
+            tokens.append({
+                "index": len(tokens) + 1, "token": ")", "kind": "group",
+                "label": _EXPLAIN_KIND_LABELS["group"],
+                "description": "结束前面开启的分组", "tip": "",
+            })
+            i += 1
+            continue
+
+        if ch in "*+?":
+            flush_literal()
+            lazy = i + 1 < n and pattern[i + 1] == "?"
+            token_text = pattern[i : i + 2] if lazy else ch
+            desc, tip = _explain_describe_quantifier(token_text)
+            tokens.append({
+                "index": len(tokens) + 1, "token": token_text, "kind": "quantifier",
+                "label": _EXPLAIN_KIND_LABELS["quantifier"], "description": desc, "tip": tip,
+            })
+            i += 2 if lazy else 1
+            continue
+
+        if ch == "{":
+            match = re.match(r"\{\d+(?:,\d*)?\}", pattern[i:])
+            if match:
+                flush_literal()
+                core = match.group(0)
+                lazy = i + len(core) < n and pattern[i + len(core)] == "?"
+                token_text = core + "?" if lazy else core
+                desc, tip = _explain_describe_quantifier(token_text)
+                tokens.append({
+                    "index": len(tokens) + 1, "token": token_text, "kind": "quantifier",
+                    "label": _EXPLAIN_KIND_LABELS["quantifier"], "description": desc, "tip": tip,
+                })
+                i += len(core) + (1 if lazy else 0)
+                continue
+            # 不是合法量词，按字面左花括号处理
+            if not literal_buf:
+                literal_start = i
+            literal_buf += ch
+            i += 1
+            continue
+
+        if ch == "|":
+            flush_literal()
+            tokens.append({
+                "index": len(tokens) + 1, "token": "|", "kind": "alternation",
+                "label": _EXPLAIN_KIND_LABELS["alternation"],
+                "description": "分支：匹配竖线左边或右边的任意一种", "tip": "分支从左到右尝试，优先匹配先出现的。",
+            })
+            i += 1
+            continue
+
+        if ch == ".":
+            flush_literal()
+            tokens.append({
+                "index": len(tokens) + 1, "token": ".", "kind": "wildcard",
+                "label": _EXPLAIN_KIND_LABELS["wildcard"],
+                "description": "通配符：匹配除换行外的任意单个字符（开启“点号匹配换行”后也可匹配换行）",
+                "tip": "",
+            })
+            i += 1
+            continue
+
+        if ch in "^$":
+            flush_literal()
+            tokens.append({
+                "index": len(tokens) + 1, "token": ch, "kind": "anchor",
+                "label": _EXPLAIN_KIND_LABELS["anchor"],
+                "description": _EXPLAIN_ANCHOR_MAP[ch], "tip": "开启多行模式后，锚点作用于每一行的首尾。",
+            })
+            i += 1
+            continue
+
+        if not literal_buf:
+            literal_start = i
+        literal_buf += ch
+        i += 1
+
+    flush_literal()
+    return {
+        "pattern": pattern,
+        "token_count": len(tokens),
+        "tokens": tokens,
+    }
+
+
+_REGEX_QUICK_REFERENCE: Sequence[Tuple[str, str]] = (
+    (r"\d \w \s", "数字 / 单词字符 / 空白，大写形式表示取反"),
+    (r"[abc] [^abc] [a-z]", "字符集合 / 否定集合 / 范围"),
+    (r"* + ? {n,m}", "重复 0+ / 1+ / 可选 / 指定次数"),
+    (r"*? +? ??", "在量词后加 ? 变为惰性（尽量少匹配）"),
+    (r"(...) (?:...) (?<name>...)", "捕获组 / 非捕获组 / 命名组"),
+    (r"(?=...) (?!...) (?<=...) (?<!...)", "正/负 前瞻 / 后顾"),
+    (r"^ $ \b", "开头 / 结尾 / 单词边界"),
+    (r"| .", "分支（或） / 任意字符"),
+    (r"i m s", "忽略大小写 / 多行 / 点号匹配换行"),
+)
+
+
+def get_regex_quick_reference() -> List[Dict[str, str]]:
+    """返回语法速查表（借鉴 regexr 的 Reference 区）。"""
+    return [{"syntax": syntax, "meaning": meaning} for syntax, meaning in _REGEX_QUICK_REFERENCE]

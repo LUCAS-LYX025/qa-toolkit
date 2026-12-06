@@ -338,16 +338,17 @@ This page walks through all 17 tools of QA Toolkit using **real screenshots and 
 
 ### 5.2 Regex tester
 
-**What it does**: The place to tune regular expressions — live matches, groups and replacement previews. It also works backwards: give it a few examples to generate an expression, or translate an expression into code in seven languages.
+**What it does**: The place to tune regular expressions — live matches, groups and replacement previews. It also works backwards: give it a few examples to generate an expression, or translate an expression into code in seven languages. Use **Expression explained** to understand someone else's regex token-by-token.
 
 **How to use it**:
 
-1. Four tabs on entry: **Expression test**, **Code generation**, **Example inference**, **Field extraction wizard**.
+1. Five tabs on entry: **Expression test**, **Code generation**, **Example inference**, **Field extraction wizard**, **Expression explained**.
 2. In **Expression test**, the top **Predefined patterns** area has common expressions — pick one and click **Load pattern** to fill the input.
 3. If you have a concrete scenario, choose **QA scenario example** (e.g. "extract fields from an API response") and click **Load sample** to fill both the expression and the test text.
 4. Tick the run options: global match, ignore case, multiline, dot matches newline. For a quick replacement check, tick **Enable replacement preview** and fill in the replacement text.
 5. Click **Run regex test**.
 6. **Recent expressions** remembers what you've tuned — click **Apply recent** to bring it back.
+7. To understand a regex, open **Expression explained**: paste one or click **Use test-page expression**, then read the plain-language breakdown per token; colored badges show details on hover, with a syntax cheat sheet and engine-difference notes. Bring it back to the test tab in one click.
 
 **What to look at**: The animation shows "choose a QA scenario example → load sample → run → read the results". Six numbers are reported: match count, unique values, capture groups, named groups, elapsed time, pattern; below them a highlight preview shows exactly where each match landed.
 

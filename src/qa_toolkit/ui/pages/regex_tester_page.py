@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import json
 import re
 from datetime import datetime
@@ -27,11 +28,14 @@ from qa_toolkit.utils.regex_tools import (
     DEFAULT_TIMEOUT_MS,
     MAX_MATCH_RECORDS,
     MAX_TEXT_CHARS,
+    REGEX_ENGINE_NOTES,
     analyze_regex,
     build_input_signature,
     build_regex_code,
     build_regex_flags,
+    explain_regex_pattern,
     generate_regex_from_examples,
+    get_regex_quick_reference,
     parse_example_items,
     safe_csv_cell,
     suggest_field_patterns,
@@ -77,6 +81,8 @@ DEFAULT_STATE = {
     "regex_tool_quick_extract_error": "",
     "regex_tool_context_chars": 40,
     "regex_tool_max_windows": 6,
+    "regex_tool_explain_pattern": "",
+    "regex_tool_explain_result": None,
 }
 
 # 兼容旧导入的只读视图；页面运行时通过注册表取值，支持业务方注册新样例。
@@ -144,6 +150,17 @@ def _clear_playground():
     st.session_state.regex_tool_replacement_text = ""
     st.session_state.regex_tool_replace_scope = "全部匹配"
     st.session_state.regex_tool_replace_all = True
+    _reset_playground_result()
+
+
+def _explain_current_pattern():
+    """把「表达式测试」页当前表达式带入详解。"""
+    st.session_state.regex_tool_explain_pattern = st.session_state.regex_tool_pattern or ""
+
+
+def _apply_explained_pattern():
+    """把详解里的表达式带回测试页，便于接着跑匹配。"""
+    st.session_state.regex_tool_pattern = st.session_state.regex_tool_explain_pattern or ""
     _reset_playground_result()
 
 
@@ -597,6 +614,87 @@ def _run_playground():
         st.session_state.regex_tool_test_error = f"运行参数无效: {exc}"
 
 
+def _render_explain_tab():
+    """逐 token 大白话解释表达式（借鉴 regexr 悬停详情 / explainer 编号解释）。"""
+    st.markdown(
+        "粘贴任意表达式，逐段看懂它的含义——"
+        "把鼠标移到彩色片段上可看大白话解释，表格列出每一段的类别与说明。"
+    )
+    explain_col, action_col = st.columns([3, 1])
+    with explain_col:
+        st.text_input(
+            "要解释的表达式",
+            key="regex_tool_explain_pattern",
+            placeholder=r"例如: ^(?P<id>ORD-\d{6})[A-Za-z]+?$",
+        )
+    with action_col:
+        st.write("")
+        st.button(
+            "带入测试页表达式", key="regex_tool_explain_from_test",
+            use_container_width=True, on_click=_explain_current_pattern,
+        )
+
+    pattern = st.session_state.regex_tool_explain_pattern
+    st.session_state.regex_tool_explain_result = None
+
+    if not pattern:
+        st.info("输入表达式后，这里会给出逐段解释；非法或不完整的表达式同样可以解析。")
+    else:
+        explanation = explain_regex_pattern(pattern)
+        st.session_state.regex_tool_explain_result = explanation
+        st.caption(f"共解析出 {explanation['token_count']} 个片段。")
+
+        # 借鉴 regexr：把各片段拼成可悬停的彩色徽标，title 属性承载大白话解释。
+        kind_colors = {
+            "anchor": "#7c3aed", "class": "#2563eb", "charclass": "#0891b2",
+            "quantifier": "#c2410c", "group": "#15803d", "lookaround": "#a16207",
+            "alternation": "#be123c", "wildcard": "#4f46e5", "escape": "#0f766e",
+            "backref": "#7e22ce", "comment": "#64748b", "literal": "#334155", "flag": "#b45309",
+        }
+        badges = []
+        for token_item in explanation["tokens"]:
+            color = kind_colors.get(token_item["kind"], "#334155")
+            hover = token_item["description"]
+            if token_item["tip"]:
+                hover += "；" + token_item["tip"]
+            safe_token = html.escape(token_item["token"]).replace(" ", "&nbsp;")
+            safe_hover = html.escape(hover, quote=True)
+            badges.append(
+                f'<code title="{safe_hover}" style="display:inline-block;padding:2px 6px;margin:2px 3px 2px 0;'
+                f'border-radius:5px;background:{color};color:#fff;font-size:13px;cursor:help;">{safe_token}</code>'
+            )
+        st.markdown("".join(badges), unsafe_allow_html=True)
+        st.caption("提示：彩色片段按类别着色，鼠标悬停查看该段含义。")
+
+        rows = [
+            {
+                "序号": token_item["index"],
+                "片段": token_item["token"],
+                "类别": token_item["label"],
+                "说明": token_item["description"],
+                "提示": token_item["tip"],
+            }
+            for token_item in explanation["tokens"]
+        ]
+        st.dataframe(rows, use_container_width=True, hide_index=True)
+
+        st.button(
+            "带回测试页继续验证", key="regex_tool_explain_apply",
+            use_container_width=True, on_click=_apply_explained_pattern,
+        )
+
+    with st.expander("语法速查表", expanded=False):
+        ref_rows = [
+            {"语法": item["syntax"], "含义": item["meaning"]}
+            for item in get_regex_quick_reference()
+        ]
+        st.dataframe(ref_rows, use_container_width=True, hide_index=True)
+
+    with st.expander("引擎差异与注意事项", expanded=False):
+        for note in REGEX_ENGINE_NOTES:
+            st.markdown(f"- {html.escape(note)}")
+
+
 def _render_playground_tab():
     left_col, right_col = st.columns([1.45, 1])
 
@@ -986,7 +1084,9 @@ def render_regex_tester_page():
     show_doc("regex_tester")
     render_flash_status_feedback(REGEX_FLASH_SLOT)
 
-    tab1, tab2, tab3, tab4 = st.tabs(["表达式测试", "代码生成", "示例反推", "字段提取向导"])
+    tab1, tab2, tab3, tab4, tab5 = st.tabs(
+        ["表达式测试", "代码生成", "示例反推", "字段提取向导", "表达式详解"]
+    )
     with tab1:
         _render_playground_tab()
     with tab2:
@@ -995,3 +1095,5 @@ def render_regex_tester_page():
         _render_examples_tab()
     with tab4:
         _render_quick_extract_tab()
+    with tab5:
+        _render_explain_tab()

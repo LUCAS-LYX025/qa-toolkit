@@ -456,3 +456,18 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 4. **三档时长与渠道检查都是本地口径**。朗读 150、常规取用户设置（默认 220）、快速 400，同一份 `reading_units` 算三遍；渠道上限按 text-count 的 280 / 160 / 150 / 2200 / 3000 / 63206 实现，只给「当前 / 上限 / 剩余 / 是否超限」。X 与 SMS 对 CJK 实际按更重权重计费，界面明确写「未超限不等于平台一定接受」，避免工具替平台承诺。
 
 **验证**：全量 1173 passed（本轮新增 14 条：`tests/test_text_readability.py` 覆盖音节规则、三项评分与 clamp、中文回退、三档时长、六个渠道上限、日文假名分列、导出段落与异常文本不抛错）。专项 E2E 新增 1 个文件，覆盖可读性评分、假名分列与渠道检查；文档同步四语工具内说明、MANUAL、README 中英、DESIGN、SCREENSHOTS 中英与贡献/安全文档。跨章节回归锁沿用第 46 节那套，并加入本节 needle。
+
+## 48. 对标 RegExr / grex / regex-tester-with-explainer：借解释与速查，不借双引擎与 DFA 最小化
+
+**决策**：本轮落地三项能力——regex-tester-with-explainer 的 token-by-token 大白话解释（正则测试页新增「表达式详解」标签）；RegExr 的悬停看详情与 Reference 语法速查（彩色片段 `title` 悬停 + 速查折叠区）；grex 的重复子串量化（`ababab` → `(?:ab){3}`，接入示例反推）。明确不做 JavaScript/PHP 双引擎切换、不做社区模式库与评分、不做 DFA 状态最小化与全量字符类转换、不做浏览器明暗主题与正则生成。
+
+**为什么**：三个项目各自解决了正则工具的一个高频痛点，但前提不同。RegExr 强在边写边学，靠悬停详情和内置 Reference 降低记忆负担；grex 用 DFA 最小化从样例反推最短正则，代价是结果仍常需手工优化；regex-tester-with-explainer 把重点放在「读懂别人写的正则」——逐段编号解释，单文件离线。QA Toolkit 的正则测试已有匹配明细、分组、替换 Diff、收藏、代码生成、示例反推和风险提示，唯独缺「这段表达式到底在说什么」。三者的精华都能在已有纯 Python 栈上落地，不需要引入浏览器引擎或 Rust 库。
+
+**实现方式与取舍**：
+
+1. **详解是纯字符串扫描，不编译表达式**。`explain_regex_pattern()` 手写 tokenizer，把锚点、字符类、量词（含惰性）、分组、环视、分支、通配符、转义、反向引用、内联开关逐段拆开，每段给中文说明与提示。关键取舍：不调用 `re.compile`，因此非法/不完整表达式（`[abc`、孤立反斜杠）也能解释且不抛异常，UI 明确写「能解释不等于能编译通过」。这让「读别人贴来的残缺正则」成为可用场景，同时避免把解析建立在引擎错误之上。
+2. **悬停详情用 `title` 属性，速查走折叠区**。借鉴 RegExr 的「roll over for details」，每个 token 渲染成按类别着色的 `<code title="...">`，说明先经 `html.escape` 再进 `unsafe_allow_html`；表格逐段列出类别/说明/提示，语法速查与引擎差异分别折叠。类别着色只依赖本地映射表，不引入前端依赖；所有动态文本转义，不因加详解打开 XSS 口子。
+3. **引擎差异写进界面，不假装通用**。详解以 Python `re` / PCRE 为主，页内「引擎差异」折叠区直接列出 JS `(?<name>...)` 与 Python `(?P<name>...)`、Go 不支持后顾、反斜杠在代码字符串需双写等差异；工具内说明再强调一遍「执行仍以当前引擎为准」。这是 regex-tester-with-explainer 诚实边界的延续——解释归解释，执行归执行。
+4. **示例反推只借重复量化，不搬 DFA**。`_build_repetition_pattern()` 找能完整覆盖输入的最短重复单元且长度至少 4，`ababab` → `(?:ab){3}`，接进 `generate_regex_from_examples()` 的单值分支，失败则退回字面量转义。多示例仍以既有字符类泛化为主，避免改变已锁的输出。DFA 最小化和 `\d/\w` 全量转换会放大「生成结果匹配范围超出样例」的风险（grex 自己也强调要人工复核），与「本地确定性、生成即可复核」冲突，明确不做。
+
+**验证**：全量 1182 passed（本轮新增 6 条：`tests/test_regex_tools.py` 的 5 条锁逐 token 类别/惰性量词/环视与内联开关/非法输入健壮性/速查结构/重复子串量化，`tests/test_regex_tester_page.py` 的 2 条 AppTest 锁详解 tab 的输入→解析→带回测试页→运行全链路与空输入无异常）。浏览器级 E2E 另验：12 个悬停徽标、`title` 中文详情、逐段表格、语法速查与引擎差异折叠区、交互按钮均正常，无 JS 异常。文档同步四语工具内说明（新增第五模块与详解边界）、MANUAL、README 中英（对照表 31→34、顶层 11→14、能力表与路线图）、DESIGN、SCREENSHOTS 中英与贡献/安全文档。跨章节回归锁沿用第 47 节那套，并加入本节 needle。

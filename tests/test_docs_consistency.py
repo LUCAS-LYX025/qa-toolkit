@@ -39,6 +39,9 @@ BENCHMARK_PROJECTS = {
     "WinMerge": "WinMerge/winmerge",
     "Text-Statistics": "DaveChild/Text-Statistics",
     "text-count": "sen-ltd/text-count",
+    "RegExr": "gskinner/regexr",
+    "grex": "pemistahl/grex",
+    "regex-tester-with-explainer": "0xelitesystem/regex-tester-with-explainer",
 }
 
 
@@ -97,6 +100,7 @@ def test_roadmap_records_this_round(readme):
             "v1.7.1", "对标 lnav / Graylog / Loki", "对标 Superset / Metabase / Redash", "全局文档同步",
             "v1.7.2", "对标 delta", "对标 difftastic", "对标 WinMerge", "ZIP 文件对比",
             "对标 Text-Statistics", "对标 text-count", "英文可读性评分", "平假名/片假名", "社交渠道字数检查",
+            "对标 RegExr", "grex", "regex-tester-with-explainer", "逐 token", "重复子串量化",
         )
     else:
         needles = (
@@ -109,6 +113,7 @@ def test_roadmap_records_this_round(readme):
             "v1.7.1", "lnav / Graylog / Loki inspired", "Superset / Metabase / Redash inspired", "Global docs sync",
             "v1.7.2", "delta inspired", "difftastic inspired", "WinMerge inspired", "ZIP file comparison",
             "Text-Statistics inspired", "text-count inspired", "English readability scores", "hiragana/katakana", "social platform",
+            "RegExr", "grex", "regex-tester-with-explainer inspired", "token-by-token", "Repeated-substring quantification",
         )
     for needle in needles:
         assert needle in roadmap, f"{readme} 路线图缺「{needle}」"
@@ -134,6 +139,8 @@ def test_capability_table_and_tool_row_cover_new_features(readme):
         "gzip-zip import" if readme == "README.en.md" else "gzip/zip 导入",
         "field X-Ray" if readme == "README.en.md" else "字段 X-Ray",
         "AST",
+        "语法速查" if readme == "README.md" else "syntax cheat sheet",
+        "逐 token" if readme == "README.md" else "token-by-token",
     ):
         assert needle.lower() in text.lower(), f"{readme} 缺能力描述「{needle}」"
 
@@ -337,10 +344,11 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             zh_readme,
             (
                 "News · v1.7.1", "releases/tag/v1.7.1", "预览 · v1.7.2",
-                "最近新增的 11 个对照项目", "完整对照表（31 个项目）", "展开查看完整对照表（31 个项目）",
+                "最近新增的 14 个对照项目", "完整对照表（34 个项目）", "展开查看完整对照表（34 个项目）",
                 "✅ 已完成 | 对标 Superset / Metabase / Redash",
                 "🔄 待合入 | 对标 delta", "ZIP 文件对比",
                 "对标 Text-Statistics", "对标 text-count", "英文可读性评分",
+                "对标 RegExr", "逐 token", "表达式详解",
             ),
             ("预览 · v1.7.1", "最近新增的 9 个对照项目", "（29 个项目）"),
         ),
@@ -349,10 +357,11 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             en_readme,
             (
                 "News · v1.7.1", "releases/tag/v1.7.1", "Preview · v1.7.2",
-                "11 most recently added", "full comparison table (31 projects)", "31 projects",
+                "14 most recently added", "full comparison table (34 projects)", "34 projects",
                 "✅ Shipped | Superset / Metabase / Redash inspired",
                 "🔄 Pending merge | delta inspired", "ZIP file comparison",
                 "Text-Statistics inspired", "text-count inspired", "English readability scores",
+                "RegExr inspired", "token-by-token", "Expression explained",
             ),
             ("Preview · v1.7.1", "9 most recently added", "29 projects"),
         ),
@@ -367,6 +376,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
         ".gz / .zip", "标签分面", "字段 X-Ray", "AST 白名单", "全局过滤",
         "结构差异", "ZIP 文件对比", "行内词级高亮", "跳转到差异组",
         "英文可读性", "平假名 / 片假名", "可读性与发布检查", "六个渠道上限",
+        "表达式详解", "逐段", "悬停", "引擎差异",
     ):
         assert needle in manual, f"MANUAL 缺平台对标能力「{needle}」"
 
@@ -374,14 +384,15 @@ def test_global_docs_cover_platform_parity_and_honest_status():
     for needle in (
         "## 46. 对标 delta / difftastic / WinMerge",
         "## 47. 对标 Text-Statistics / text-count",
-        "ZIP 文件对比", "tree-sitter", "ReDoS", "1173 passed",
+        "## 48. 对标 RegExr / grex / regex-tester-with-explainer",
+        "ZIP 文件对比", "tree-sitter", "ReDoS", "1182 passed",
         "Gunning Fog", "Dale-Chall", "同音异义词", "平台按字节权重的精算",
     ):
         assert needle in design, f"DESIGN 缺本轮取舍「{needle}」"
 
     for name, needles in (
-        ("docs/SCREENSHOTS.zh-CN.md", ("结构差异", "文件对比", "行内词级高亮", "没有录进动图", "可读性与渠道", "三档时长")),
-        ("docs/SCREENSHOTS.md", ("Structural diff", "File compare", "inline word highlight", "not recorded", "Readability & channels", "three time tiers")),
+        ("docs/SCREENSHOTS.zh-CN.md", ("结构差异", "文件对比", "行内词级高亮", "没有录进动图", "可读性与渠道", "三档时长", "表达式详解", "逐 token")),
+        ("docs/SCREENSHOTS.md", ("Structural diff", "File compare", "inline word highlight", "not recorded", "Readability & channels", "three time tiers", "Expression explained", "token-by-token")),
         ("SECURITY.md", ("200 KB", "path traversal", "escape all dynamic text", "syllable counting", "platform guarantee")),
         ("docs/security.zh-CN.md", ("200 KB", "路径穿越", "转义所有动态文本", "音节统计", "平台承诺")),
     ):
