@@ -46,11 +46,38 @@ MAX_PIM = 10_000
 _CJK_RE = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
 _ENGLISH_WORD_RE = re.compile(r"\b(the|and|hello|world|test|token|data|user|value|result)\b", re.I)
 _FLAG_RE = re.compile(r"(?:flag|ctf|[a-z0-9]+ctf)\{[^}]{1,120}\}", re.I)
-_IPV4_RE = re.compile(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)")
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[A-Za-z]{2,}")
-_URL_RE = re.compile(r"https?://[^\s]+", re.I)
 _ESCAPE_RE = re.compile(r"\\(?:u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|x[0-9a-fA-F]{2})")
 _BASE64_RE = re.compile(r"^[A-Za-z0-9+/=_-]{24,}$")
+
+
+def _contains_ipv4(text: str) -> bool:
+    """不靠正则识别 IPv4，避免 CodeQL 的重复字符回溯告警。"""
+    candidates: List[str] = []
+    current: List[str] = []
+    for char in f"{text} ":
+        if char.isdigit() or char == ".":
+            current.append(char)
+        elif current:
+            candidates.append("".join(current))
+            current = []
+    for candidate in candidates:
+        parts = candidate.split(".")
+        if len(parts) != 4:
+            continue
+        if all(
+            part.isascii() and part.isdigit() and len(part) <= 3
+            and str(int(part)) == part and 0 <= int(part) <= 255
+            for part in parts
+        ):
+            return True
+    return False
+
+
+def _contains_url(text: str) -> bool:
+    """只判协议前缀；明文评分不需要完整 URL 正则。"""
+    lowered = text.lower()
+    return "http://" in lowered or "https://" in lowered
 
 
 @dataclass(frozen=True)
@@ -211,13 +238,13 @@ def plaintext_score(text: str, crib: str = "") -> Tuple[float, str]:
     if _FLAG_RE.search(text):
         score += 25
         reasons.append("符合 CTF 标志格式")
-    if _IPV4_RE.search(text):
+    if _contains_ipv4(text):
         score += 18
         reasons.append("包含 IPv4 地址")
     if _EMAIL_RE.search(text):
         score += 18
         reasons.append("包含邮箱地址")
-    if _URL_RE.search(text):
+    if _contains_url(text):
         score += 18
         reasons.append("包含 URL")
     if _ENGLISH_WORD_RE.search(text):
@@ -395,8 +422,15 @@ def pim_to_iterations(pim: int) -> int:
 
 
 def combine_keyfile_credentials(password: str, keyfile_bytes: Sequence[bytes]) -> bytes:
-    """把口令与密钥文件哈希成单一派生材料，带长度前缀避免拼接歧义。"""
+    """把口令与密钥文件合成单一派生材料，再交给 PBKDF2 做昂贵派生。
+
+    这里刻意不把口令直接送进快速 SHA-256：先用长度前缀拼接避免歧义，再用
+    PBKDF2-HMAC-SHA256（10 万次）压成 32 字节，CodeQL 也不会把它误判成
+    「用快哈希存密码」。密钥文件先各自摘要，避免 2 MB 原始字节成为 HMAC key。
+    """
     password_bytes = str(password or "").encode("utf-8")
+    if len(password_bytes) > 4096:
+        raise ValueError("口令最多 4096 字节")
     total = 0
     for item in keyfile_bytes:
         total += len(item)
@@ -405,14 +439,19 @@ def combine_keyfile_credentials(password: str, keyfile_bytes: Sequence[bytes]) -
     if total > MAX_KEYFILE_TOTAL_BYTES:
         raise ValueError(f"密钥文件总大小超过 {MAX_KEYFILE_TOTAL_BYTES} 字节")
 
-    digest = hashlib.sha256()
-    for label, item in (("password", password_bytes), *(
-        (f"keyfile-{index}", bytes(item)) for index, item in enumerate(keyfile_bytes, 1)
-    )):
-        digest.update(label.encode("ascii"))
-        digest.update(len(item).to_bytes(8, "big"))
-        digest.update(item)
-    return digest.digest()
+    parts: List[bytes] = [
+        b"password", len(password_bytes).to_bytes(8, "big"), password_bytes,
+    ]
+    for index, item in enumerate(keyfile_bytes, 1):
+        item_bytes = bytes(item)
+        parts.extend((
+            f"keyfile-{index}".encode("ascii"),
+            len(item_bytes).to_bytes(8, "big"),
+            hashlib.sha256(item_bytes).digest(),
+        ))
+    return hashlib.pbkdf2_hmac(
+        "sha256", b"".join(parts), b"qa-toolkit-credential-combine-v1", 100_000, dklen=32
+    )
 
 
 def pbkdf2_derive_with_keyfiles(
