@@ -12,7 +12,7 @@ Include the affected version or commit, operating system, how you run the app (l
 
 ## How reports are handled
 
-After confirming impact, maintainers fix the issue on a private branch and run the relevant regressions — currently 1173 `pytest` cases plus browser end-to-end checks for key flows. Impact and upgrade guidance are published with the release once the fix ships. This policy does not promise a response deadline or long-term support for old versions.
+After confirming impact, maintainers fix the issue on a private branch and run the relevant regressions — currently 1182 `pytest` cases plus browser end-to-end checks for key flows. Impact and upgrade guidance are published with the release once the fix ships. This policy does not promise a response deadline or long-term support for old versions.
 
 ## Deployment guidance
 
@@ -38,5 +38,7 @@ Dependencies are managed in three layers (`requirements-core.txt` / `requirement
 On 2026-12-02 we handled 26 Dependabot alerts: 8 packages still in the lists were upgraded to the highest patched version for their advisory (`requests` / `urllib3` / `cryptography` / `pycryptodome` / `streamlit` / `pyarrow` / `pymysql` / `pytest`), and the 2 packages behind other alerts (`mysql-connector-python` / `tqdm`) had already been removed. `SECURITY_VERSION_FLOORS` in `tests/test_engineering_baseline.py` locks the minimum versions so a downgrade can't reintroduce a vulnerability; `.github/dependabot.yml` opens weekly PRs for dependencies and GitHub Actions.
 
 Every tool went through a dedicated audit covering correctness, security, robustness, usability and extensibility (ReDoS, timeout protection, Unicode correctness, sensitive-field masking and more). Findings and fixes are recorded in [QA_AUDIT_REPORT.md](QA_AUDIT_REPORT.md).
+
+The regex tester's "Expression explained" panel is a pure string scanner: it never calls `re.compile`, so malformed input cannot trigger regex backtracking and is described instead of raising. Every dynamic fragment (token text and hover detail) is HTML-escaped before being rendered with `unsafe_allow_html`, so a pasted expression cannot inject markup. Example-based generation keeps the same input caps and full-match validation as before; repeated-substring quantification only fires on a shortest unit that fully covers the input.
 
 Re-run dependency audits before each release; advisory data changes over time. Tests must pass in full before a tag is pushed.

@@ -56,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1173%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1182%20passed-blue)](#测试)
 
 </div>
 
@@ -294,7 +294,7 @@ flowchart LR
 | 📊 BI 数据分析工具 | 验数与数据可视化：全局过滤联动、计算指标、图表预设与多卡片仪表盘、字段 X-Ray、指标告警、质量诊断与报告导出 | 图表、Excel / CSV / HTML 报告 |
 | 🆚 文本对比工具 | 行级/词级差异、差异组导航与行内高亮、JSON 结构差异、ZIP 文件对比 | Unified Diff、结构差异表、文件清单 |
 | 🔢 字数统计工具 | 字符/单词/段落统计、词频、重复行诊断、英文可读性评分、日文假名分类、三档阅读时长、社交渠道字数检查 | 多格式导出 |
-| 🔣 正则测试工具 | 调表达式、看分组、生成多语言示例 | 匹配结果、代码片段 |
+| 🔣 正则测试工具 | 调表达式、看分组、逐段详解、生成多语言示例 | 匹配结果、token 详解、代码片段 |
 | 🕒 时间处理工具 | 时间戳转换、区间计算、日期推算 | 时间字符串 |
 | 🔐 加密/解密工具 | Base64、MD5、SHA、RSA、URL、HTML、Unicode、Hex | 结果文本 |
 | 🌐 IP/域名查询工具 | IP 归属、域名信息、URL 拆解，支持批量 | 表格 |
@@ -408,6 +408,7 @@ register_workflow(WorkflowSpec(
 | 仪表盘全局过滤联动 / 语义层计算指标（AST 白名单） | — | ◐ | — | ✓ |
 | 图表预设与多卡片仪表盘 / 字段 X-Ray / 指标告警 | ◐ | ◐ | — | ✓ |
 | 英文可读性评分 / 假名分列 / 社交渠道字数检查 | ◐ | ◐ | ✓ | ✓ |
+| 正则逐 token 大白话详解 / 悬停看详情 / 语法速查 | — | ◐ | — | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -419,7 +420,7 @@ register_workflow(WorkflowSpec(
 
 如果你正在用或听说过下面这些项目，这张表说明 QA Toolkit 和它们的关系——定位不同，各有所长。
 
-最近新增的 11 个对照项目：
+最近新增的 14 个对照项目：
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
 | --- | --- | --- | --- | --- |
@@ -434,11 +435,14 @@ register_workflow(WorkflowSpec(
 | [WinMerge](https://github.com/WinMerge/winmerge) | Windows 文件与文件夹对比/合并工具 | 低（安装包） | 目录级逐文件核对与合并 | ZIP 文件清单对比与受控忽略项被吸收进文本对比（不做目录树浏览与合并编辑） |
 | [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP 文本统计与可读性评分库（音节计数 + 多种年级公式） | 低（Composer） | 英文内容可读性体检 | Flesch / FK 年级 / Gunning Fog 三项评分与音节估算被吸收进字数统计（不做 Dale-Chall / Spache 词表、不做单复数转换） |
 | [text-count](https://github.com/sen-ltd/text-count) | 零依赖文本统计网页（假名分类 / 词频 / 渠道字数检查） | 低（静态页面） | 日文与多语文案发布前核对 | 平假名/片假名分列、三档阅读时长与六个渠道上限检查被吸收进字数统计（不做主题切换、不做平台字数权重精算） |
+| [RegExr](https://github.com/gskinner/regexr) | 在线正则学习/构建/测试工具（实时匹配 + 悬停看详情 + Reference 速查） | 低（网页） | 边写边学、查语法 | 悬停看每段含义与内置语法速查表被吸收进正则测试的「表达式详解」（不做社区模式库/双引擎切换） |
+| [grex](https://github.com/pemistahl/grex) | 从样例字符串生成正则（DFA 最小化 + 重复子串量化） | 低（CLI / Rust 库） | 由样本反推初始正则 | 重复子串量化（`ababab` → `(?:ab){3}`）思路被吸收进示例反推（不做 DFA 状态最小化、不做字符类全量转换） |
+| [regex-tester-with-explainer](https://github.com/0xelitesystem/regex-tester-with-explainer) | 正则测试 + token-by-token 大白话解释（单文件离线） | 低（静态页面） | 读懂他人写的正则 | 逐段中文解释、类别着色与引擎差异提示被吸收进「表达式详解」（不做浏览器多主题、不生成正则） |
 
 <details>
-<summary>展开查看完整对照表（31 个项目）与选择指南</summary>
+<summary>展开查看完整对照表（34 个项目）与选择指南</summary>
 
-**完整对照表**（按类别分组，共 31 个项目）
+**完整对照表**（按类别分组，共 34 个项目）
 
 > 接口调试与流量
 
@@ -519,6 +523,14 @@ register_workflow(WorkflowSpec(
 | --- | --- | --- | --- | --- |
 | [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP 文本统计与可读性评分库（音节计数 + 多种年级公式） | 低（Composer） | 英文内容可读性体检 | Flesch / FK 年级 / Gunning Fog 三项评分与音节估算被吸收进字数统计（不做 Dale-Chall / Spache 词表、不做单复数转换） |
 | [text-count](https://github.com/sen-ltd/text-count) | 零依赖文本统计网页（假名分类 / 词频 / 渠道字数检查） | 低（静态页面） | 日文与多语文案发布前核对 | 平假名/片假名分列、三档阅读时长与六个渠道上限检查被吸收进字数统计（不做主题切换、不做平台字数权重精算） |
+
+> 正则与文本理解
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [RegExr](https://github.com/gskinner/regexr) | 在线正则学习/构建/测试工具（实时匹配 + 悬停看详情 + Reference 速查） | 低（网页） | 边写边学、查语法 | 悬停看每段含义与内置语法速查表被吸收进正则测试的「表达式详解」（不做社区模式库/双引擎切换） |
+| [grex](https://github.com/pemistahl/grex) | 从样例字符串生成正则（DFA 最小化 + 重复子串量化） | 低（CLI / Rust 库） | 由样本反推初始正则 | 重复子串量化（`ababab` → `(?:ab){3}`）思路被吸收进示例反推（不做 DFA 状态最小化、不做字符类全量转换） |
+| [regex-tester-with-explainer](https://github.com/0xelitesystem/regex-tester-with-explainer) | 正则测试 + token-by-token 大白话解释（单文件离线） | 低（静态页面） | 读懂他人写的正则 | 逐段中文解释、类别着色与引擎差异提示被吸收进「表达式详解」（不做浏览器多主题、不生成正则） |
 
 > 本工具
 
@@ -685,7 +697,8 @@ flowchart TB
 | ✅ 已完成 | 全局文档同步：中英 README 对标表/怎么选/能力表/路线图、DESIGN、MANUAL、演示与贡献/安全文档 |
 | 🔄 待合入 | 对标 Text-Statistics：Flesch / FK 年级 / Gunning Fog 英文可读性评分与音节规则估算 |
 | 🔄 待合入 | 对标 text-count：平假名/片假名分列、朗读/常规/快速三档时长、六个社交渠道字数检查 |
-| ✅ 已完成 | 字数统计专项回归：14 条新单测 + 1 个 E2E 文件，全量 pytest 1173 通过 |
+| 🔄 待合入 | 对标 RegExr / grex / regex-tester-with-explainer：正则逐 token 大白话详解、悬停看详情、语法速查、重复子串量化 |
+| ✅ 已完成 | 字数统计专项回归：14 条新单测 + 1 个 E2E 文件，全量 pytest 1182 通过 |
 
 ### v1.7.1 · 2026-12-05
 
@@ -812,7 +825,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1173 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1182 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |

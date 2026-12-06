@@ -9,7 +9,9 @@ from qa_toolkit.utils.regex_tools import (
     build_replacement_diff,
     build_regex_code,
     detect_regex_risks,
+    explain_regex_pattern,
     generate_regex_from_examples,
+    get_regex_quick_reference,
     highlight_regex_matches,
     parse_example_items,
     suggest_field_patterns,
@@ -105,3 +107,51 @@ def test_suggest_field_patterns_handles_json_and_query_style_text():
 
     assert trace_suggestions[0]["sample_values"][0] == "trace-1001"
     assert any(item["pattern"].startswith("(?:^|[?&])token=") for item in token_suggestions)
+
+
+def test_explain_regex_pattern_breaks_down_kinds_and_lazy_quantifier():
+    result = explain_regex_pattern(r"^order=(?P<id>ORD-\d{6})\s+[A-Za-z]+?$")
+
+    kinds = [item["kind"] for item in result["tokens"]]
+    assert "anchor" in kinds and "group" in kinds and "class" in kinds
+    assert "charclass" in kinds and "quantifier" in kinds and "literal" in kinds
+    assert result["token_count"] == len(result["tokens"])
+    assert [item["index"] for item in result["tokens"]] == list(range(1, result["token_count"] + 1))
+
+    named = next(item for item in result["tokens"] if item["kind"] == "group" and "id" in item["token"])
+    assert "命名捕获组" in named["description"]
+    lazy = next(item for item in result["tokens"] if item["kind"] == "quantifier" and item["token"] == "+?")
+    assert "惰性" in lazy["description"]
+
+
+def test_explain_regex_pattern_covers_lookaround_alternation_and_flags():
+    result = explain_regex_pattern(r"(?<=user=)\w+|(?i:abc)")
+
+    kinds = [item["kind"] for item in result["tokens"]]
+    assert "lookaround" in kinds
+    assert "alternation" in kinds
+    assert "class" in kinds
+    assert any(item["kind"] == "flag" for item in result["tokens"])
+
+
+def test_explain_regex_pattern_is_robust_on_invalid_or_empty_input():
+    for invalid in ("[abc", r"(a+)+", "\\", "a{2,3}?", "", "(?<name>x)y"):
+        result = explain_regex_pattern(invalid)
+        assert result["token_count"] == len(result["tokens"])
+        assert all("description" in item for item in result["tokens"])
+    unclosed = explain_regex_pattern("[abc")
+    assert "未闭合" in unclosed["tokens"][0]["description"]
+
+
+def test_get_regex_quick_reference_is_non_empty_and_structured():
+    reference = get_regex_quick_reference()
+    assert reference
+    assert all({"syntax", "meaning"} <= set(item) for item in reference)
+
+
+def test_generate_regex_from_examples_quantifies_repeated_substring():
+    pattern = generate_regex_from_examples("", "ababab")
+    assert pattern == r"(?:ab){3}"
+    assert re.fullmatch(pattern, "ababab")
+    # 普通字面量不受影响
+    assert generate_regex_from_examples("", "abc") == "abc"

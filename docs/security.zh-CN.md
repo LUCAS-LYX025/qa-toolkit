@@ -12,7 +12,7 @@
 
 ## 处理方式
 
-维护者确认影响后，在私密分支修复，并运行相关回归——目前是 1173 条 `pytest` 用例，加上关键流程的浏览器端到端检查。修复随正式版本发布后，再公开影响范围和升级说明。本文档不承诺响应时限，也不承诺旧版本的长期支持。
+维护者确认影响后，在私密分支修复，并运行相关回归——目前是 1182 条 `pytest` 用例，加上关键流程的浏览器端到端检查。修复随正式版本发布后，再公开影响范围和升级说明。本文档不承诺响应时限，也不承诺旧版本的长期支持。
 
 ## 部署建议
 
@@ -38,5 +38,7 @@
 2026-12-02 处理了 26 条 Dependabot 告警：8 个仍在清单里的包升到各自告警的最高 patched 版本（`requests` / `urllib3` / `cryptography` / `pycryptodome` / `streamlit` / `pyarrow` / `pymysql` / `pytest`），另 2 个告警对应的包（`mysql-connector-python` / `tqdm`）此前已从清单移除。`tests/test_engineering_baseline.py` 的 `SECURITY_VERSION_FLOORS` 锁住版本下限，防止降级重新引入漏洞；`.github/dependabot.yml` 每周自动为依赖与 GitHub Actions 升级开 PR。
 
 每个工具都做过独立审计，覆盖正确性、安全、健壮性、易用性与拓展性（ReDoS、超时保护、Unicode 正确性、敏感字段脱敏等）。发现的问题与修复记录见 [QA_AUDIT_REPORT.md](../QA_AUDIT_REPORT.md)。
+
+正则测试的「表达式详解」面板是纯字符串扫描器：不调用 `re.compile`，因此非法输入不会触发正则回溯，只会被逐段描述而不抛异常。所有动态片段（token 文本与悬停说明）在 `unsafe_allow_html` 渲染前都做了 HTML 转义，粘贴的表达式无法注入标记。示例反推沿用原有的输入上限与全匹配校验；重复子串量化只对能完整覆盖输入的最短重复单元生效。
 
 每次发版前重新运行依赖审计（通告数据会随时间变化），并确保全部测试通过后才打 tag。

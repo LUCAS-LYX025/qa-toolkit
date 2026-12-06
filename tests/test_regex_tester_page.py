@@ -122,3 +122,42 @@ def test_regex_tester_import_and_clear_buttons_do_not_raise() -> None:
     _assert_no_exceptions(app)
     assert app.session_state["regex_tool_examples_source"] == ""
     assert app.session_state["regex_tool_examples_input"] == ""
+
+
+def test_regex_tester_explain_tab_end_to_end() -> None:
+    """E2E：输入表达式→逐段解析→带回测试页→运行，全程无异常。"""
+    app = _build_app().run()
+    _assert_no_exceptions(app)
+
+    # tab5 的详情页输入非法表达式也能解析，不抛异常
+    app.text_input(key="regex_tool_explain_pattern").set_value(r"^order=(?P<id>ORD-\d{6})\s+[A-Za-z]+?$").run()
+    _assert_no_exceptions(app)
+    explained = app.session_state["regex_tool_explain_result"]
+    assert explained is not None and explained["token_count"] >= 6
+    kinds = {item["kind"] for item in explained["tokens"]}
+    assert {"anchor", "group", "class", "quantifier", "charclass"} <= kinds
+
+    # 带回测试页并跑一次，确认详解与执行链路一致
+    app.button(key="regex_tool_explain_apply").click().run()
+    _assert_no_exceptions(app)
+    assert app.session_state["regex_tool_pattern"] == r"^order=(?P<id>ORD-\d{6})\s+[A-Za-z]+?$"
+    app.text_area(key="regex_tool_text").set_value("order=ORD-123456 abc").run()
+    app.button(key="regex_tool_run").click().run()
+    _assert_no_exceptions(app)
+    assert app.session_state["regex_tool_test_result"]["match_count"] == 1
+
+
+def test_regex_tester_explain_from_test_button_and_empty_input() -> None:
+    """E2E：带入测试页表达式按钮 + 空输入不报错。"""
+    app = _build_app().run()
+    _assert_no_exceptions(app)
+
+    app.text_input(key="regex_tool_pattern").set_value(r"\d{3}-\d{4}").run()
+    app.button(key="regex_tool_explain_from_test").click().run()
+    _assert_no_exceptions(app)
+    assert app.session_state["regex_tool_explain_pattern"] == r"\d{3}-\d{4}"
+    assert app.session_state["regex_tool_explain_result"]["token_count"] >= 3
+
+    app.text_input(key="regex_tool_explain_pattern").set_value("").run()
+    _assert_no_exceptions(app)
+    assert app.session_state["regex_tool_explain_result"] is None
