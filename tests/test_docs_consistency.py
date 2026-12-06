@@ -42,6 +42,9 @@ BENCHMARK_PROJECTS = {
     "RegExr": "gskinner/regexr",
     "grex": "pemistahl/grex",
     "regex-tester-with-explainer": "0xelitesystem/regex-tester-with-explainer",
+    "CyberChef": "gchq/CyberChef",
+    "Ciphey": "Ciphey/Ciphey",
+    "VeraCrypt": "veracrypt/VeraCrypt",
 }
 
 
@@ -95,8 +98,8 @@ def test_full_comparison_count_matches_actual_rows(readme):
         if re.match(r"\|\s*\[[^\]]+\]\(https://github\.com/[^)]+\)", line)
     ]
     assert len(top_rows) == 5, f"{readme} 短表应只展示 5 个项目，实际 {len(top_rows)} 行"
-    assert "regex-tester-with-explainer" in top_rows[0], f"{readme} 短表首行应是最新项目"
-    assert "Text-Statistics" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目"
+    assert "CyberChef" in top_rows[0], f"{readme} 短表首行应是最新项目"
+    assert "grex" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目"
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
@@ -137,6 +140,7 @@ def test_roadmap_records_this_round(readme):
             "v1.7.2", "对标 delta", "对标 difftastic", "对标 WinMerge", "ZIP 文件对比",
             "对标 Text-Statistics", "对标 text-count", "英文可读性评分", "平假名/片假名", "社交渠道字数检查",
             "对标 RegExr", "grex", "regex-tester-with-explainer", "逐 token", "重复子串量化",
+            "对标 CyberChef", "对标 Ciphey", "对标 VeraCrypt", "Auto Bake", "密钥文件", "PIM",
         )
     else:
         needles = (
@@ -150,6 +154,7 @@ def test_roadmap_records_this_round(readme):
             "v1.7.2", "delta inspired", "difftastic inspired", "WinMerge inspired", "ZIP file comparison",
             "Text-Statistics inspired", "text-count inspired", "English readability scores", "hiragana/katakana", "social platform",
             "RegExr", "grex", "regex-tester-with-explainer inspired", "token-by-token", "Repeated-substring quantification",
+            "CyberChef inspired", "Ciphey inspired", "VeraCrypt inspired", "Auto Bake", "keyfile", "PIM",
         )
     for needle in needles:
         assert needle in roadmap, f"{readme} 路线图缺「{needle}」"
@@ -177,6 +182,9 @@ def test_capability_table_and_tool_row_cover_new_features(readme):
         "AST",
         "语法速查" if readme == "README.md" else "syntax cheat sheet",
         "逐 token" if readme == "README.md" else "token-by-token",
+        "线索子串" if readme == "README.md" else "crib substring",
+        "Auto Bake",
+        "PIM" if readme == "README.md" else "PIM-to-iteration",
     ):
         assert needle.lower() in text.lower(), f"{readme} 缺能力描述「{needle}」"
 
@@ -380,11 +388,12 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             zh_readme,
             (
                 "News · v1.7.1", "releases/tag/v1.7.1", "预览 · v1.7.2",
-                "最近新增的 5 个对照项目", "完整对照表（34 个项目）", "展开查看完整对照表（34 个项目）",
+                "最近新增的 5 个对照项目", "完整对照表（37 个项目）", "展开查看完整对照表（37 个项目）",
                 "✅ 已完成 | 对标 Superset / Metabase / Redash",
                 "🔄 待合入 | 对标 delta", "ZIP 文件对比",
                 "对标 Text-Statistics", "对标 text-count", "英文可读性评分",
                 "对标 RegExr", "逐 token", "表达式详解",
+                "对标 CyberChef", "对标 Ciphey", "对标 VeraCrypt", "Auto Bake", "密钥文件", "PIM",
             ),
             ("预览 · v1.7.1", "最近新增的 14 个对照项目", "最近新增的 9 个对照项目", "（29 个项目）"),
         ),
@@ -393,11 +402,12 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             en_readme,
             (
                 "News · v1.7.1", "releases/tag/v1.7.1", "Preview · v1.7.2",
-                "The 5 most recently added", "full comparison table (34 projects)", "34 projects",
+                "The 5 most recently added", "full comparison table (37 projects)", "37 projects",
                 "✅ Shipped | Superset / Metabase / Redash inspired",
                 "🔄 Pending merge | delta inspired", "ZIP file comparison",
                 "Text-Statistics inspired", "text-count inspired", "English readability scores",
                 "RegExr inspired", "token-by-token", "Expression explained",
+                "CyberChef inspired", "Ciphey inspired", "VeraCrypt inspired", "Auto Bake", "keyfile", "PIM",
             ),
             ("Preview · v1.7.1", "14 most recently added", "9 most recently added", "29 projects"),
         ),
@@ -413,6 +423,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
         "结构差异", "ZIP 文件对比", "行内词级高亮", "跳转到差异组",
         "英文可读性", "平假名 / 片假名", "可读性与发布检查", "六个渠道上限",
         "表达式详解", "逐段", "悬停", "引擎差异",
+        "智能解码", "配方流水线", "Auto Bake", "PIM", "密钥文件", "线索子串", "人工复核", "不兼容 VeraCrypt",
     ):
         assert needle in manual, f"MANUAL 缺平台对标能力「{needle}」"
 
@@ -421,16 +432,18 @@ def test_global_docs_cover_platform_parity_and_honest_status():
         "## 46. 对标 delta / difftastic / WinMerge",
         "## 47. 对标 Text-Statistics / text-count",
         "## 48. 对标 RegExr / grex / regex-tester-with-explainer",
-        "ZIP 文件对比", "tree-sitter", "ReDoS", "1184 passed",
+        "## 49. 对标 CyberChef / Ciphey / VeraCrypt",
+        "ZIP 文件对比", "tree-sitter", "ReDoS", "1203 passed",
+        "Auto Bake", "线索子串", "不兼容 VeraCrypt", "20,000 字符",
         "Gunning Fog", "Dale-Chall", "同音异义词", "平台按字节权重的精算",
     ):
         assert needle in design, f"DESIGN 缺本轮取舍「{needle}」"
 
     for name, needles in (
-        ("docs/SCREENSHOTS.zh-CN.md", ("结构差异", "文件对比", "行内词级高亮", "没有录进动图", "可读性与渠道", "三档时长", "表达式详解", "逐 token")),
-        ("docs/SCREENSHOTS.md", ("Structural diff", "File compare", "inline word highlight", "not recorded", "Readability & channels", "three time tiers", "Expression explained", "token-by-token")),
-        ("SECURITY.md", ("200 KB", "path traversal", "escape all dynamic text", "syllable counting", "platform guarantee")),
-        ("docs/security.zh-CN.md", ("200 KB", "路径穿越", "转义所有动态文本", "音节统计", "平台承诺")),
+        ("docs/SCREENSHOTS.zh-CN.md", ("结构差异", "文件对比", "行内词级高亮", "没有录进动图", "可读性与渠道", "三档时长", "表达式详解", "逐 token", "智能解码", "配方流水线", "Auto Bake", "PIM", "密钥文件")),
+        ("docs/SCREENSHOTS.md", ("Structural diff", "File compare", "inline word highlight", "not recorded", "Readability & channels", "three time tiers", "Expression explained", "token-by-token", "Smart decode", "recipe pipeline", "Auto Bake", "PIM", "keyfile")),
+        ("SECURITY.md", ("200 KB", "path traversal", "escape all dynamic text", "syllable counting", "platform guarantee", "not compatible with VeraCrypt", "ReDoS", "keyfile")),
+        ("docs/security.zh-CN.md", ("200 KB", "路径穿越", "转义所有动态文本", "音节统计", "平台承诺", "不兼容 VeraCrypt", "ReDoS", "密钥文件")),
     ):
         text = _read(name)
         for needle in needles:

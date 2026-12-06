@@ -36,6 +36,17 @@ from qa_toolkit.utils.crypto_tools import (
     symmetric_decrypt,
     symmetric_encrypt,
 )
+from qa_toolkit.utils.crypto_workbench import (
+    MAX_AUTO_DECODE_DEPTH,
+    MAX_RECIPE_STEPS,
+    RECIPE_OPERATIONS,
+    auto_decode,
+    deserialize_recipe,
+    pbkdf2_derive_with_keyfiles,
+    pim_to_iterations,
+    run_recipe,
+    serialize_recipe,
+)
 
 DEFAULT_STATE = {
     "crypto_output_text": "",
@@ -46,6 +57,15 @@ DEFAULT_STATE = {
     "crypto_rsa_private_key": "",
     "crypto_rsa_show_private": False,
     "crypto_sym_mode": "CBC",
+    "crypto_auto_bake": False,
+    "crypto_auto_direction": "编码",
+    "crypto_encoder_search": "",
+    "crypto_auto_decode_result": {},
+    "crypto_recipe_operations": ["Base64 编码", "ROT13"],
+    "crypto_recipe_result": [],
+    "crypto_recipe_json": "",
+    "crypto_pbkdf2_iteration_mode": "手动迭代次数",
+    "crypto_pbkdf2_pim": 10,
 }
 
 
@@ -68,6 +88,7 @@ def _current_signature(source: str) -> str:
             "tool": state.get("crypto_encoder_tool"),
             "text": state.get("crypto_encoder_input"),
             "encoding": state.get("crypto_encoder_encoding"),
+            "direction": state.get("crypto_auto_direction"),
         }
     elif source == "digest":
         payload = {
@@ -91,9 +112,15 @@ def _current_signature(source: str) -> str:
             "salt": state.get("crypto_pbkdf2_salt"),
             "salt_format": state.get("crypto_pbkdf2_salt_format"),
             "iterations": state.get("crypto_pbkdf2_iterations"),
+            "iteration_mode": state.get("crypto_pbkdf2_iteration_mode"),
+            "pim": state.get("crypto_pbkdf2_pim"),
             "length": state.get("crypto_pbkdf2_length"),
             "algorithm": state.get("crypto_pbkdf2_algorithm"),
             "output": state.get("crypto_pbkdf2_output"),
+            "keyfiles": [
+                (getattr(item, "name", ""), getattr(item, "size", 0))
+                for item in (state.get("crypto_pbkdf2_keyfiles") or [])
+            ],
         }
     elif source == "symmetric":
         payload = {
@@ -115,6 +142,12 @@ def _current_signature(source: str) -> str:
             "private": state.get("crypto_rsa_private_key"),
             "passphrase": state.get("crypto_rsa_passphrase"),
             "format": state.get("crypto_rsa_format"),
+        }
+    elif source == "recipe":
+        payload = {
+            "source": source,
+            "input": state.get("crypto_recipe_input"),
+            "operations": state.get("crypto_recipe_operations"),
         }
     else:
         payload = {"source": source}
@@ -155,32 +188,81 @@ def _render_output_panel(source: str) -> None:
     )
 
 
+def _maybe_auto_run(source: str, label: str, runner) -> None:
+    """借鉴 CyberChef 的 Auto Bake：开启后输入变化即刷新结果。"""
+    if not st.session_state.get("crypto_auto_bake"):
+        return
+    if (
+        st.session_state.crypto_output_source == source
+        and st.session_state.crypto_output_signature == _current_signature(source)
+    ):
+        return
+    runner(label)
+
+
+def _encoder_result(tool_name: str, direction: str, text: str, encoding: str) -> str:
+    encoder = get_encoders()[tool_name]
+    if direction == "编码":
+        return encoder.encode(text, encoding)
+    return encoder.decode(text, encoding)
+
+
 def _render_encoder_tab() -> None:
     st.markdown("### 编码 / 解码")
     encoders = get_encoders()
-    tool_name = st.selectbox("选择工具", list(encoders.keys()), key="crypto_encoder_tool")
-    encoding_label = st.selectbox("字符编码", list(get_text_encodings().keys()), key="crypto_encoder_encoding")
+    search = st.text_input("搜索编码操作", key="crypto_encoder_search",
+                           placeholder="输入名称或用途关键字，例如 Base64、JWT")
+    keyword = str(search or "").strip().lower()
+    options = [
+        name for name, spec in encoders.items()
+        if not keyword or keyword in name.lower() or keyword in spec.description.lower()
+    ]
+    if not options:
+        render_info_feedback("没有匹配的编码操作，请换个关键字。", title="无匹配结果")
+        return
+    if st.session_state.get("crypto_encoder_tool") not in options:
+        st.session_state.crypto_encoder_tool = options[0]
+
+    tool_col, direction_col, encoding_col = st.columns(3)
+    with tool_col:
+        tool_name = st.selectbox("选择工具", options, key="crypto_encoder_tool")
+    with direction_col:
+        direction = st.selectbox("自动运行方向", ["编码", "解码"], key="crypto_auto_direction")
+    with encoding_col:
+        st.selectbox("字符编码", list(get_text_encodings().keys()), key="crypto_encoder_encoding")
+
     input_text = st.text_area("输入内容", height=180, key="crypto_encoder_input")
+    st.checkbox(
+        "自动运行（借鉴 CyberChef Auto Bake，输入变化后刷新结果）",
+        key="crypto_auto_bake",
+    )
+
+    def run(label: str, *, allow_empty: bool = False) -> None:
+        if not input_text and not allow_empty:
+            return
+        try:
+            result = _encoder_result(tool_name, direction, input_text, _codec("crypto_encoder_encoding"))
+            _set_output("encoder", label, result)
+        except Exception as exc:
+            render_error_feedback(format_crypto_error(exc, label))
 
     col1, col2 = st.columns(2)
     with col1:
         if primary_action_button("开始编码", key="crypto_encode"):
-            try:
-                result = encoders[tool_name].encode(input_text, _codec("crypto_encoder_encoding"))
-                _set_output("encoder", f"{tool_name} 编码结果", result)
-            except Exception as exc:
-                render_error_feedback(format_crypto_error(exc, f"{tool_name} 编码"))
+            run(f"{tool_name} 编码结果", allow_empty=True)
     with col2:
         if secondary_action_button("开始解码", key="crypto_decode"):
-            try:
-                result = encoders[tool_name].decode(input_text, _codec("crypto_encoder_encoding"))
-                _set_output("encoder", f"{tool_name} 解码结果", result)
-            except Exception as exc:
-                render_error_feedback(format_crypto_error(exc, f"{tool_name} 解码"))
+            run(f"{tool_name} 解码结果", allow_empty=True)
 
+    _maybe_auto_run(
+        "encoder",
+        f"{tool_name} {direction}结果",
+        run,
+    )
     st.caption(
         f"Base64 解码兼容换行与 URL-safe 字符；URL 解码会把 `+` 还原为空格。"
-        f"当前注册编码器：{len(encoders)} 种。"
+        f"当前匹配编码器：{len(options)} / {len(encoders)} 种；"
+        "自动运行只用于编码/解码与摘要/HMAC，RSA 和密钥派生仍需手动触发。"
     )
     _render_output_panel("encoder")
 
@@ -198,7 +280,9 @@ def _render_hash_tab() -> None:
                 "安全场景请选择 SHA256 及以上，或使用 PBKDF2 派生。",
                 title="算法安全性提示",
             )
-        if primary_action_button("生成摘要", key="crypto_digest_button"):
+        def run_digest(label: str, *, allow_empty: bool = False) -> None:
+            if not input_text and not allow_empty:
+                return
             try:
                 digest_value = digest_text(
                     input_text, algorithm, encoding=_codec("crypto_digest_encoding")
@@ -218,9 +302,13 @@ def _render_hash_tab() -> None:
                         ),
                     )
                 else:
-                    _set_output("digest", f"{algorithm} 摘要结果", digest_value)
+                    _set_output("digest", label, digest_value)
             except Exception as exc:
                 render_error_feedback(format_crypto_error(exc, f"{algorithm} 摘要生成"))
+
+        if primary_action_button("生成摘要", key="crypto_digest_button"):
+            run_digest(f"{algorithm} 摘要结果", allow_empty=True)
+        _maybe_auto_run("digest", f"{algorithm} 摘要结果", run_digest)
         _render_output_panel("digest")
 
     with hmac_subtab:
@@ -228,15 +316,21 @@ def _render_hash_tab() -> None:
         key_text = st.text_input("HMAC 密钥", key="crypto_hmac_key", type="password")
         algorithm = st.selectbox("HMAC 算法", list(get_hash_algorithms().keys()), key="crypto_hmac_algorithm")
         encoding = st.selectbox("字符编码", list(get_text_encodings().keys()), key="crypto_hmac_encoding")
-        if primary_action_button("生成 HMAC", key="crypto_hmac_button"):
+        def run_hmac(label: str, *, allow_empty: bool = False) -> None:
+            if not input_text and not allow_empty:
+                return
             try:
                 result = hmac_text(
                     input_text, key_text, algorithm,
                     encoding=_codec("crypto_hmac_encoding"),
                 )
-                _set_output("hmac", f"HMAC-{algorithm} 结果", result)
+                _set_output("hmac", label, result)
             except Exception as exc:
                 render_error_feedback(format_crypto_error(exc, "HMAC 生成"))
+
+        if primary_action_button("生成 HMAC", key="crypto_hmac_button"):
+            run_hmac(f"HMAC-{algorithm} 结果", allow_empty=True)
+        _maybe_auto_run("hmac", f"HMAC-{algorithm} 结果", run_hmac)
         _render_output_panel("hmac")
 
     with pbkdf2_subtab:
@@ -247,10 +341,25 @@ def _render_hash_tab() -> None:
             salt_format = st.selectbox(
                 "盐值格式", ["text", "hex", "base64"], key="crypto_pbkdf2_salt_format"
             )
-            iterations = st.number_input(
-                "迭代次数", min_value=1, max_value=MAX_PBKDF2_ITERATIONS,
-                value=10000, key="crypto_pbkdf2_iterations",
+            iteration_mode = st.selectbox(
+                "迭代方式", ["手动迭代次数", "PIM 换算"],
+                key="crypto_pbkdf2_iteration_mode",
             )
+            if iteration_mode == "PIM 换算":
+                pim = st.number_input(
+                    "PIM（个人迭代乘数）", min_value=1, max_value=10_000,
+                    value=10, key="crypto_pbkdf2_pim",
+                )
+                iterations = pim_to_iterations(pim)
+                st.caption(
+                    f"按非系统卷公式换算：15000 + PIM × 1000 = {iterations} 次。"
+                    "PIM 忘了等同于密码丢失，请与口令一起保管。"
+                )
+            else:
+                iterations = st.number_input(
+                    "迭代次数", min_value=1, max_value=MAX_PBKDF2_ITERATIONS,
+                    value=10000, key="crypto_pbkdf2_iterations",
+                )
         with col2:
             key_length = st.number_input(
                 "导出长度(字节)", min_value=16, max_value=128, value=32,
@@ -258,16 +367,44 @@ def _render_hash_tab() -> None:
             )
             algorithm = st.selectbox("KDF 算法", ["SHA1", "SHA256", "SHA384", "SHA512"], key="crypto_pbkdf2_algorithm")
             output_format = st.selectbox("输出格式", ["hex", "base64"], key="crypto_pbkdf2_output")
-        st.caption(f"迭代次数上限 {MAX_PBKDF2_ITERATIONS}，避免误填超大值导致页面无响应。")
+            keyfiles = st.file_uploader(
+                "密钥文件（可选，最多 3 个）", accept_multiple_files=True,
+                key="crypto_pbkdf2_keyfiles",
+            )
+            if keyfiles:
+                if len(keyfiles) > 3:
+                    render_error_feedback("密钥文件最多 3 个，请重新选择。")
+                else:
+                    st.caption(
+                        "已选密钥文件：" + "、".join(
+                            f"{item.name}（{item.size} 字节）" for item in keyfiles
+                        )
+                    )
+        st.caption(
+            f"迭代次数上限 {MAX_PBKDF2_ITERATIONS}。密钥文件与 PIM 借鉴 VeraCrypt 的认证因子思路，"
+            "仅用于本地派生测试，不兼容、不生成也不读取 VeraCrypt 容器。"
+        )
         if primary_action_button("生成派生密钥", key="crypto_pbkdf2_button"):
             try:
-                result = pbkdf2_derive(
-                    password, salt, iterations, key_length, algorithm, output_format,
-                    salt_format=salt_format,
-                )
+                if keyfiles and len(keyfiles) > 3:
+                    raise ValueError("密钥文件最多 3 个")
+                keyfile_bytes = []
+                for item in keyfiles or []:
+                    item.seek(0)
+                    keyfile_bytes.append(item.read())
+                if keyfile_bytes:
+                    result = pbkdf2_derive_with_keyfiles(
+                        password, salt, iterations, key_length, algorithm, output_format,
+                        salt_format=salt_format, keyfile_bytes=keyfile_bytes,
+                    )
+                else:
+                    result = pbkdf2_derive(
+                        password, salt, iterations, key_length, algorithm, output_format,
+                        salt_format=salt_format,
+                    )
                 label = (
                     f"PBKDF2 派生结果（{algorithm} / 盐格式 {salt_format} / "
-                    f"{iterations} 次 / {key_length} 字节）"
+                    f"{iterations} 次 / {key_length} 字节 / 密钥文件 {len(keyfile_bytes)} 个）"
                 )
                 _set_output("pbkdf2", label, result)
             except Exception as exc:
@@ -451,6 +588,126 @@ def _render_rsa_tab() -> None:
     _render_output_panel("rsa")
 
 
+def _render_auto_decode_tab() -> None:
+    st.markdown("### 智能解码（Magic / 自动链路）")
+    st.caption(
+        "借鉴 CyberChef Magic 的自动识别与 Ciphey 的明文判定：不知道套了几层编码时，"
+        "自动尝试 Base64 / Hex / URL / HTML / Unicode / ROT13 / Atbash / 反转的组合。"
+    )
+    input_text = st.text_area("待自动解码内容", height=170, key="crypto_auto_decode_input")
+    crib = st.text_input(
+        "线索子串（可选）", key="crypto_auto_decode_crib",
+        placeholder="例如 flag{ 或 QA-TOOLKIT，命中后才接受候选",
+    )
+    depth = st.number_input(
+        "最大解码深度", min_value=1, max_value=MAX_AUTO_DECODE_DEPTH,
+        value=3, key="crypto_auto_decode_depth",
+    )
+    if primary_action_button("自动识别并解码", key="crypto_auto_decode_button"):
+        try:
+            result = auto_decode(input_text, crib=crib, max_depth=depth)
+            payload = result.to_dict()
+            payload["signature"] = build_crypto_signature({
+                "input": input_text, "crib": crib, "depth": depth,
+            })
+            st.session_state.crypto_auto_decode_result = payload
+        except Exception as exc:
+            st.session_state.crypto_auto_decode_result = {}
+            render_error_feedback(format_crypto_error(exc, "自动解码"))
+
+    result = st.session_state.get("crypto_auto_decode_result") or {}
+    if not result:
+        return
+    expected = build_crypto_signature({"input": input_text, "crib": crib, "depth": depth})
+    if result.get("signature") != expected:
+        render_info_feedback("输入已变更，请重新点击「自动识别并解码」。", title="结果已过期")
+        return
+
+    st.markdown("#### 解码结果")
+    st.caption(
+        f"判定：{result['verdict']} · 可信度 {result['score']}/100 · "
+        f"尝试 {result['attempts']} 次 · {result['reason']}"
+    )
+    st.code(result["text"])
+    action_download_button(
+        "导出自动解码结果",
+        data=result["text"].encode("utf-8"),
+        file_name=build_output_filename("auto_decode", result["verdict"]),
+        mime="text/plain",
+    )
+    if result["steps"]:
+        st.markdown("#### 解码链")
+        for index, step in enumerate(result["steps"], 1):
+            st.markdown(f"**第 {index} 步：{step['operation']}**")
+            st.caption(step["detail"])
+            st.code(step["output"])
+    st.caption(
+        "明文判定是启发式规则，短文本、非英文和近似密钥都可能误判；"
+        "结果请人工复核，不要当作安全证明。"
+    )
+
+
+def _render_recipe_tab() -> None:
+    st.markdown("### 配方流水线（CyberChef 风格）")
+    st.caption("按顺序串起多步操作，每一步的中间结果都会保留，便于定位是哪一层出错。")
+    input_text = st.text_area("配方输入", height=140, key="crypto_recipe_input")
+    operations = st.multiselect(
+        "配方步骤（按顺序执行）", list(RECIPE_OPERATIONS.keys()),
+        key="crypto_recipe_operations",
+    )
+    run_col, export_col, import_col = st.columns(3)
+    with run_col:
+        if primary_action_button("运行配方", key="crypto_recipe_run"):
+            try:
+                steps = run_recipe(input_text, operations)
+                st.session_state.crypto_recipe_result = [step.to_dict() for step in steps]
+                _set_output(
+                    "recipe",
+                    f"配方结果（{' → '.join(operations)}）",
+                    steps[-1].output,
+                )
+            except Exception as exc:
+                render_error_feedback(format_crypto_error(exc, "配方运行"))
+    with export_col:
+        if secondary_action_button("导出配方 JSON", key="crypto_recipe_export"):
+            try:
+                st.session_state.crypto_recipe_json = serialize_recipe(operations)
+            except Exception as exc:
+                render_error_feedback(format_crypto_error(exc, "配方导出"))
+    with import_col:
+        if secondary_action_button("导入配方", key="crypto_recipe_import"):
+            try:
+                st.session_state.crypto_recipe_operations = deserialize_recipe(
+                    st.session_state.get("crypto_recipe_json", "")
+                )
+                st.rerun()
+            except Exception as exc:
+                render_error_feedback(format_crypto_error(exc, "配方导入"))
+
+    st.text_area(
+        "配方 JSON（可复制分享，也可粘贴后点导入）", height=120,
+        key="crypto_recipe_json",
+    )
+    st.caption(f"最多 {MAX_RECIPE_STEPS} 步；所有计算都在本机完成，不上传配方或输入。")
+
+    steps = st.session_state.get("crypto_recipe_result") or []
+    if not steps:
+        return
+    signature = _current_signature("recipe")
+    if (
+        st.session_state.crypto_output_source != "recipe"
+        or st.session_state.crypto_output_signature != signature
+    ):
+        render_info_feedback("输入或配方已变更，请重新点击「运行配方」。", title="结果已过期")
+        return
+    st.markdown("#### 中间结果")
+    for index, step in enumerate(steps, 1):
+        st.markdown(f"**第 {index} 步：{step['operation']}**")
+        st.caption(step["detail"])
+        st.code(step["output"])
+    _render_output_panel("recipe")
+
+
 def render_crypto_tools_page() -> None:
     _ensure_defaults()
 
@@ -458,23 +715,31 @@ def render_crypto_tools_page() -> None:
     render_tool_page_hero(
         "🔐",
         "加密 / 解密工具集",
-        "统一处理编码转换、摘要派生、对称加解密和 RSA 密钥操作，适合接口联调、签名排查和测试数据加工。",
-        tags=["编码转换", "PBKDF2", "AES / DES / 3DES", "RSA"],
+        "统一处理编码转换、自动解码链、摘要派生、对称加解密和 RSA 密钥操作，适合接口联调、签名排查和测试数据加工；全部在本机计算。",
+        tags=["自动解码", "配方流水线", "PIM + 密钥文件", "AES / DES / 3DES", "RSA"],
         accent="#b45309",
     )
     render_tool_tips(
         "使用建议",
         [
-            "摘要和编码工具适合做签名校验、回调验签和接口参数排查。",
+            "不知道套了几层编码时先用「智能解码」；有固定步骤时用「配方流水线」留存中间结果。",
+            "摘要和编码工具适合做签名校验、回调验签和接口参数排查，可开启自动运行。",
             "对称加解密优先确认密钥长度、模式和 IV 格式，错误大多出在这三个参数。",
+            "PBKDF2 的 PIM 与密钥文件只是认证因子组合，不兼容 VeraCrypt 容器；PIM 忘了等同于密码丢失。",
             "RSA 更适合短文本和密钥封装，长文本建议先做对称加密。",
         ],
     )
 
-    encoder_tab, hash_tab, symmetric_tab, rsa_tab = st.tabs(["编码转换", "摘要与派生", "对称加解密", "RSA 工具"])
+    encoder_tab, auto_decode_tab, recipe_tab, hash_tab, symmetric_tab, rsa_tab = st.tabs(
+        ["编码转换", "智能解码", "配方流水线", "摘要与派生", "对称加解密", "RSA 工具"]
+    )
 
     with encoder_tab:
         _render_encoder_tab()
+    with auto_decode_tab:
+        _render_auto_decode_tab()
+    with recipe_tab:
+        _render_recipe_tab()
     with hash_tab:
         _render_hash_tab()
     with symmetric_tab:

@@ -26,7 +26,7 @@
 
 > **📢 News · v1.7.1**: Log analysis borrows from lnav / Graylog / Loki — format detection, gzip/zip import, level histograms, label facets, saved condition presets and alert thresholds. BI analysis borrows from Superset / Metabase / Redash — dashboard-wide filters, AST-allowlisted calculated metrics, saved charts and multi-card dashboards, field X-Ray and metric alerts. Both sets are merged, with 1,137 pytest cases and 105 E2E cases across 25 files passing. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.1).
 >
-> **🔎 Preview · v1.7.2**: Text comparison borrows from delta / difftastic / WinMerge — change-group navigation with inline word highlights, JSON structural diffs and ZIP file comparison with strict safety limits. Word counter borrows from Text-Statistics / text-count — English readability scores, Japanese kana breakdown, three reading-speed tiers and social channel character checks. Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
+> **🔎 Preview · v1.7.2**: Text comparison borrows from delta / difftastic / WinMerge — change-group navigation with inline word highlights, JSON structural diffs and ZIP file comparison with strict safety limits. Word counter borrows from Text-Statistics / text-count — English readability scores, Japanese kana breakdown, three reading-speed tiers and social channel character checks. Crypto tools borrow from CyberChef / Ciphey / VeraCrypt — automatic decode chains, recipe pipelines, Auto Bake and PIM/keyfile derivation. Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
 <img src="docs/images/demo-navigate-en.webp" alt="QA Toolkit demo: browse all 17 tools and switch into one" width="100%" />
 
@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1184%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1203%20passed-blue)](#tests)
 
 </div>
 
@@ -296,7 +296,7 @@ Switch tools from the sidebar. Every tool page has its own docs; four pages — 
 | 🔢 Word counter | Character / word / paragraph counts, word frequency, duplicate-line diagnosis, English readability scores, Japanese kana breakdown, three reading-speed tiers, social channel character checks | Multiple export formats |
 | 🔣 Regex tester | Tune expressions, inspect groups, explain token-by-token, generate examples in several languages | Matches, token explanations, code snippets |
 | 🕒 Time processor | Timestamp conversion, interval calculation, date arithmetic | Time strings |
-| 🔐 Crypto tools | Base64, MD5, SHA, RSA, URL, HTML, Unicode, Hex | Result text |
+| 🔐 Crypto tools | Base64, MD5, SHA, RSA, URL, HTML, Unicode, Hex; automatic decode chains and recipe pipelines, Auto Bake, PIM/keyfile derivation | Result text, decode chain, recipe intermediates |
 | 🌐 IP/domain lookup | IP ownership, domain info, URL parsing, bulk support | Tables |
 | 🖼️ Image processor | Format conversion, resize, crop, rotate, watermark | Image files |
 
@@ -409,6 +409,9 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Saved charts and multi-card dashboards / field X-Ray / metric alerts | ◐ | ◐ | — | ✓ |
 | English readability scores / kana breakdown / social channel character checks | ◐ | ◐ | ✓ | ✓ |
 | Regex token-by-token plain-English explanation / hover details / syntax cheat sheet | — | ◐ | — | ✓ |
+| Automatic decode chains / plaintext confidence / crib substring | ◐ | — | — | ✓ |
+| Auto Bake / operation search / step-by-step recipes with intermediates | ◐ | ✓ | — | ✓ |
+| Keyfile + PIM-to-iteration KDF drills | ◐ | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -424,14 +427,14 @@ The 5 most recently added comparison projects:
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
 | --- | --- | --- | --- | --- |
+| [CyberChef](https://github.com/gchq/CyberChef) | Browser-based crypto and encoding workbench (recipes, Auto Bake, Magic detection) | Low (web / single file) | Peeling apart unknown encoding chains | Auto Bake, operation search, step-by-step recipes and intermediate results informed the crypto tools (no 2 GB files, breakpoints or URL sharing) |
+| [Ciphey](https://github.com/Ciphey/Ciphey) | Automatic multi-layer decoder/cracker (decoder-chain search + plaintext checks) | Mid (CLI) | Finding the plaintext when the cipher is unknown | Bounded-depth auto decode, heuristic plaintext scoring and a crib substring informed "Smart decode" (no Brainfuck execution, no hash cracking) |
+| [VeraCrypt](https://github.com/veracrypt/VeraCrypt) | Open-source disk encryption (keyfiles + PIM iterations + hidden volumes) | Mid (installer) | Strong cross-platform encrypted volumes | Keyfile authentication factors and PIM-to-iteration conversion informed PBKDF2 (no VeraCrypt container read/write, no hidden-volume claim) |
 | [regex-tester-with-explainer](https://github.com/0xelitesystem/regex-tester-with-explainer) | Regex tester + token-by-token plain-English explanation (single offline file) | Low (static page) | Understand someone else's regex | Plain-language per-token breakdown, color coding and engine-difference notes informed "Expression explained" (no browser themes, no regex generation) |
 | [grex](https://github.com/pemistahl/grex) | Generate regexes from sample strings (DFA minimization + repetition quantification) | Low (CLI / Rust lib) | Derive a starting regex from samples | Repeated-substring quantification (`ababab` -> `(?:ab){3}`) informed example-based generation (no DFA state minimization, no full character-class conversion) |
-| [RegExr](https://github.com/gskinner/regexr) | Online regex learning / building / testing tool (live match + hover details + reference sheet) | Low (web) | Learn while writing, look up syntax | Hover-per-token details and the built-in syntax reference informed the regex tester's "Expression explained" tab (no community pattern library, no dual-engine switching) |
-| [text-count](https://github.com/sen-ltd/text-count) | Zero-dependency text statistics page (kana breakdown / word frequency / platform limits) | Low (static page) | Checking multilingual copy before publishing | Hiragana and katakana breakdown, three reading-speed tiers and six platform character limits informed the word counter (no theme switcher, no platform-specific weighting) |
-| [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP text statistics and readability library (syllable counting plus grade formulas) | Low (Composer) | Checking readability of English content | Flesch / FK grade / Gunning Fog scores with rule-based syllable estimates informed the word counter (no Dale-Chall / Spache word lists, no pluralisation) |
-<summary>Show the full comparison table (34 projects) and how to choose</summary>
+<summary>Show the full comparison table (37 projects) and how to choose</summary>
 
-**Full comparison table** (grouped by category, 34 projects)
+**Full comparison table** (grouped by category, 37 projects)
 
 > API debugging & traffic
 
@@ -481,6 +484,14 @@ The 5 most recently added comparison projects:
 | [audiocraft](https://github.com/facebookresearch/audiocraft) | Audio generation models (MusicGen, etc.) | High (GPU + weights) | Audio / music generation | One-doc-per-model, install pitfalls up front, and split code/weight licensing informed our docs (audio generation is out of scope) |
 | [distilabel](https://github.com/argilla-io/distilabel) | Synthetic data + AI feedback pipelines | Mid (LLM providers needed) | Preference datasets, LLM eval sets | LLM eval export formats (Alpaca / ShareGPT / JSONL) and the use-case wall were adopted; the LLM pipeline itself is out of scope |
 | [easy-dataset](https://github.com/ConardLi/easy-dataset) | LLM dataset annotation tool | Low-Mid (desktop/NPM/Docker) | Dataset curation and labeling | Badge wall / News / demo video slots and scenario-grouped feature tables were adopted in the README (desktop packaging is out of scope) |
+
+> Crypto and encoding
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [CyberChef](https://github.com/gchq/CyberChef) | Browser-based crypto/encoding workbench (recipes, Auto Bake, Magic detection) | Low (web / single file) | Peeling apart unknown encoding chains | Auto Bake, operation search, step-by-step recipes and intermediate results informed the crypto tools (no 2 GB files, breakpoints or URL sharing) |
+| [Ciphey](https://github.com/Ciphey/Ciphey) | Automatic multi-layer decoder (decoder-chain search + plaintext checks) | Mid (CLI) | Finding plaintext when the cipher is unknown | Bounded-depth auto decode, heuristic plaintext scoring and a crib substring informed "Smart decode" (no Brainfuck execution, no hash cracking) |
+| [VeraCrypt](https://github.com/veracrypt/VeraCrypt) | Open-source disk encryption (keyfiles + PIM iterations + hidden volumes) | Mid (installer) | Strong cross-platform encrypted volumes | Keyfile authentication factors and PIM-to-iteration conversion informed PBKDF2 (no container read/write, no hidden-volume claim) |
 
 > Text comparison
 
@@ -554,6 +565,9 @@ The 5 most recently added comparison projects:
 - Need to compare a whole folder and merge files → WinMerge is the complete tool; here you get a ZIP text-file manifest with strict size and path limits
 - Need readability grade formulas for English content → Text-Statistics covers more formulas; here you get Flesch / FK / Gunning Fog with rule-based syllable estimates, with explicit fallback for Chinese/Japanese
 - Need per-platform exact character counting or a theme switcher → text-count style pages fit better; here you get kana breakdown, three reading-speed tiers and six local estimates, never a platform guarantee
+- Want to drag operations, set breakpoints and share recipe URLs in a browser → CyberChef is more complete; here you get Auto Bake, operation search and step intermediates with input kept locally
+- Want to crack hashes or run Brainfuck from the command line → Ciphey is the right tool; here you get bounded encoding-chain detection that always asks for human review
+- Need to create or mount real encrypted or hidden volumes → use VeraCrypt; here the keyfile and PIM ideas only drive local KDF parameter drills
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
 
 We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.
@@ -688,6 +702,10 @@ Listed newest version first; the 3 most recent versions are expanded by default,
 | 🔄 Pending merge | text-count inspired: hiragana/katakana breakdown, three reading-speed tiers, six social platform character checks |
 | 🔄 Pending merge | RegExr inspired: hover details and syntax cheat sheet · grex inspired: Repeated-substring quantification · regex-tester-with-explainer inspired: token-by-token plain-English explanation |
 | ✅ Shipped | Word counter regression: 14 new unit tests plus one E2E file, full pytest suite 1184 passing |
+| 🔄 Pending merge | CyberChef inspired: Auto Bake, operation search, recipe pipelines with step intermediates, input kept locally |
+| 🔄 Pending merge | Ciphey inspired: bounded-depth auto decode, plaintext confidence scoring and a crib substring, with mandatory human review |
+| 🔄 Pending merge | VeraCrypt inspired: keyfile authentication factors and PIM-to-iteration conversion for PBKDF2 (no container compatibility) |
+| 🔄 Pending merge | Crypto regression: new unit tests and E2E for auto decode, recipes, Auto Bake and PIM switching, plus four-locale docs sync |
 
 ### v1.7.1 · 2026-12-05
 
@@ -814,7 +832,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1184 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1203 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
