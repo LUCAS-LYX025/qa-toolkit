@@ -364,18 +364,21 @@ This page walks through all 17 tools of QA Toolkit using **real screenshots and 
 
 ### 5.3 Word counter
 
-**What it does**: Character, word and paragraph counts, word-frequency analysis and duplicate-line diagnosis. Useful for writing docs, proofreading copy and spotting repeated content.
+**What it does**: Character, word and paragraph counts, word-frequency analysis, duplicate-line diagnosis, English readability scores and social channel character checks. Useful for writing docs, proofreading copy, spotting repeated content and sizing copy before publishing.
 
 **How to use it**:
 
 1. Paste text or upload a file.
 2. Read the core metrics: total characters, characters without spaces, words, lines, paragraphs.
 3. For detail, look at top-N word frequencies and the duplicate-line list.
-4. Export the result in the format you need.
+4. Open the "Readability & channels" tab for three English scores, three reading-speed tiers and six platform allowances.
+5. Export the result in the format you need.
 
-**What to look at**: Duplicate-line diagnosis is the most useful part — copy-pasted repeated paragraphs are hard to spot by eye, and here they're listed in one go.
+**What to look at**: Duplicate-line diagnosis is the most useful part — copy-pasted repeated paragraphs are hard to spot by eye, and here they're listed in one go. In the channel table watch the "remaining" column, not just "OK": X and SMS weigh CJK characters more heavily, so the allowance here is only an estimate.
 
 ![Word counter: stats and details after loading a sample](images/demo-word-counter.webp)
+
+> The animation stops at "stats and details after loading a sample". The new "Readability & channels" tab is not recorded: load the sample and open that tab to see the three English scores, three time tiers and six platform allowances.
 
 <details>
 <summary>Static screenshot: word counter</summary>
