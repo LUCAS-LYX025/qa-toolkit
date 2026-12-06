@@ -26,7 +26,7 @@
 
 > **📢 News · v1.7.1**：日志分析对标 lnav / Graylog / Loki——格式识别、gzip/zip 导入、级别直方图、标签分面、条件预设与阈值告警；BI 数据分析对标 Superset / Metabase / Redash——全局过滤联动、AST 白名单计算指标、图表预设与多卡片仪表盘、字段 X-Ray、指标告警。两组改进均已合入，1137 条 pytest 与 25 个文件的 105 条 E2E 全绿。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.1)。
 >
-> **🔎 预览 · v1.7.2**：文本对比对标 delta / difftastic / WinMerge——差异组导航与行内词级高亮、JSON 结构差异、ZIP 文件对比与安全上限；字数统计对标 Text-Statistics / text-count——英文可读性评分、日文假名分类、三档阅读时长与社交渠道字数检查。操作说明见 [MANUAL.md](MANUAL.md)，界面与功能演示见 [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md)。
+> **🔎 预览 · v1.7.2**：文本对比对标 delta / difftastic / WinMerge——差异组导航与行内词级高亮、JSON 结构差异、ZIP 文件对比与安全上限；字数统计对标 Text-Statistics / text-count——英文可读性评分、日文假名分类、三档阅读时长与社交渠道字数检查；JSON 工具对标 json_repair / json-formatter / JSONify——有界容错修复并列出修复动作、结构统计与搜索、对比选项与差异筛选、实时查询。操作说明见 [MANUAL.md](MANUAL.md)，界面与功能演示见 [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md)。
 
 <img src="docs/images/demo-navigate.webp" alt="QA Toolkit 操作演示：浏览 17 个工具并切换到其中一个" width="100%" />
 
@@ -56,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1184%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1196%20passed-blue)](#测试)
 
 </div>
 
@@ -409,6 +409,10 @@ register_workflow(WorkflowSpec(
 | 图表预设与多卡片仪表盘 / 字段 X-Ray / 指标告警 | ◐ | ◐ | — | ✓ |
 | 英文可读性评分 / 假名分列 / 社交渠道字数检查 | ◐ | ◐ | ✓ | ✓ |
 | 正则逐 token 大白话详解 / 悬停看详情 / 语法速查 | — | ◐ | — | ✓ |
+| 坏 JSON 有界容错修复 + 修复动作逐条列出 | ◐ | ◐ | ✓ | ✓ |
+| JSON 结构统计 / 树视图 / 子串搜索 | ◐ | ◐ | ✓ | ✓ |
+| JSON 对比忽略空格/大小写/数组顺序 + 差异筛选 | ◐ | ◐ | — | ✓ |
+| JSONPath 实时查询（输入变化即执行） | ◐ | ◐ | ✓ | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -424,14 +428,14 @@ register_workflow(WorkflowSpec(
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
 | --- | --- | --- | --- | --- |
+| [json_repair](https://github.com/mangiucugna/json_repair) | 修复 LLM/日志里的坏 JSON（严格快路径 + 启发式补引号/括号/注释） | 低（Python 库） | 模型输出或手工粘贴的坏 JSON 兜底 | 严格解析优先、修复动作逐条列出、20 万字符与 12 步上限被吸收进「容错修复」（不做 schema 引导修复、不保证语义等价） |
+| [json-formatter](https://github.com/koniz-dev/json-formatter) | 本地网页 JSON 格式化器（校验 / 树视图 / 搜索 / 统计） | 低（静态页面） | 快速看结构和找字段 | 结构统计、树形视图与子串搜索被吸收进解析结果；不做 URL 加载和快捷键，保持本地优先 |
+| [JSONify](https://github.com/andy-zhangtao/JSONify) | macOS 原生 JSON 工具（格式化 / 对比 / JSONPath） | 低（dmg） | 桌面端三合一 JSON 处理 | 忽略空格/大小写/数组顺序、仅比较结构、差异统计与筛选、实时查询被吸收进对比与查询页（不做原生 UI 与历史记录） |
 | [regex-tester-with-explainer](https://github.com/0xelitesystem/regex-tester-with-explainer) | 正则测试 + token-by-token 大白话解释（单文件离线） | 低（静态页面） | 读懂他人写的正则 | 逐段中文解释、类别着色与引擎差异提示被吸收进「表达式详解」（不做浏览器多主题、不生成正则） |
 | [grex](https://github.com/pemistahl/grex) | 从样例字符串生成正则（DFA 最小化 + 重复子串量化） | 低（CLI / Rust 库） | 由样本反推初始正则 | 重复子串量化（`ababab` → `(?:ab){3}`）思路被吸收进示例反推（不做 DFA 状态最小化、不做字符类全量转换） |
-| [RegExr](https://github.com/gskinner/regexr) | 在线正则学习/构建/测试工具（实时匹配 + 悬停看详情 + Reference 速查） | 低（网页） | 边写边学、查语法 | 悬停看每段含义与内置语法速查表被吸收进正则测试的「表达式详解」（不做社区模式库/双引擎切换） |
-| [text-count](https://github.com/sen-ltd/text-count) | 零依赖文本统计网页（假名分类 / 词频 / 渠道字数检查） | 低（静态页面） | 日文与多语文案发布前核对 | 平假名/片假名分列、三档阅读时长与六个渠道上限检查被吸收进字数统计（不做主题切换、不做平台字数权重精算） |
-| [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP 文本统计与可读性评分库（音节计数 + 多种年级公式） | 低（Composer） | 英文内容可读性体检 | Flesch / FK 年级 / Gunning Fog 三项评分与音节估算被吸收进字数统计（不做 Dale-Chall / Spache 词表、不做单复数转换） |
-<summary>展开查看完整对照表（34 个项目）与选择指南</summary>
+<summary>展开查看完整对照表（37 个项目）与选择指南</summary>
 
-**完整对照表**（按类别分组，共 34 个项目）
+**完整对照表**（按类别分组，共 37 个项目）
 
 > 接口调试与流量
 
@@ -513,6 +517,14 @@ register_workflow(WorkflowSpec(
 | [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP 文本统计与可读性评分库（音节计数 + 多种年级公式） | 低（Composer） | 英文内容可读性体检 | Flesch / FK 年级 / Gunning Fog 三项评分与音节估算被吸收进字数统计（不做 Dale-Chall / Spache 词表、不做单复数转换） |
 | [text-count](https://github.com/sen-ltd/text-count) | 零依赖文本统计网页（假名分类 / 词频 / 渠道字数检查） | 低（静态页面） | 日文与多语文案发布前核对 | 平假名/片假名分列、三档阅读时长与六个渠道上限检查被吸收进字数统计（不做主题切换、不做平台字数权重精算） |
 
+> JSON 处理
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [json_repair](https://github.com/mangiucugna/json_repair) | 修复坏 JSON 的 Python 库（严格快路径 + 启发式补全） | 低（pip） | 模型输出与手工粘贴的坏 JSON 兜底 | 严格解析优先、修复动作可审计、20 万字符与 12 步上限被吸收进「容错修复」（不做 schema 引导修复，也不保证语义等价） |
+| [json-formatter](https://github.com/koniz-dev/json-formatter) | 纯前端 JSON 格式化器（校验 / 树视图 / 搜索 / 统计） | 低（静态页面） | 快速看结构与找字段 | 结构统计、树形视图与子串搜索被吸收进解析结果（不做 URL 加载与快捷键，保持本地优先） |
+| [JSONify](https://github.com/andy-zhangtao/JSONify) | macOS 原生 JSON 工具（格式化 / 对比 / JSONPath） | 低（dmg） | 桌面端三合一 JSON 处理 | 忽略空格/大小写/数组顺序、仅比较结构、差异筛选与实时查询被吸收进对比与查询页（不做原生 UI 与历史记录） |
+
 > 正则与文本理解
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
@@ -554,6 +566,9 @@ register_workflow(WorkflowSpec(
 - 要比整个目录的文件清单并做合并 → WinMerge 更完整；这里只做 ZIP 内文本文件清单对比，带体积与路径安全上限
 - 要给英文内容算可读性年级 → Text-Statistics 的年级公式更全；这里只做 Flesch / FK / Gunning Fog 三项与规则音节估算，中文/日文会明确回退
 - 要按平台精算文案字数或做主题切换 → text-count 这类网页更贴合；这里只做假名分列、三档阅读时长与六个渠道的本地粗算，不替平台承诺
+- 模型返回了带注释、单引号或截断的 JSON，想看清它到底改了什么 → json_repair 这类库更专业；这里只做有界启发式修复并逐条列出动作，人工复核不可省
+- 只想快速看结构、搜字段和统计 → json-formatter 这类网页更轻；这里把统计、树视图与搜索塞进解析结果，数据仍不出本机
+- 要在桌面端做格式化、对比、JSONPath 三合一 → JSONify 更完整；这里借它的对比选项、差异筛选和实时查询，不做原生应用与历史记录
 - 需要「需求 → 用例 → 执行 → 报告 → 签字」一条龙、数据不出本机 → 这种场景才轮到 QA Toolkit
 
 这些项目里好的设计我们尽量吸收（取舍记录在 `DESIGN.md`），但边界也清楚：QA Toolkit 不做多租户、不做托管 Mock、不做重型脚本引擎——单机工具的确定性和低门槛优先。
@@ -687,6 +702,10 @@ flowchart TB
 | 🔄 待合入 | 对标 Text-Statistics：Flesch / FK 年级 / Gunning Fog 英文可读性评分与音节规则估算 |
 | 🔄 待合入 | 对标 text-count：平假名/片假名分列、朗读/常规/快速三档时长、六个社交渠道字数检查 |
 | 🔄 待合入 | 对标 RegExr / grex / regex-tester-with-explainer：正则逐 token 大白话详解、悬停看详情、语法速查、重复子串量化 |
+| 🔄 待合入 | 对标 json_repair：严格快路径 + 有界容错修复（注释/单引号/尾逗号/截断括号），修复动作逐条列出 |
+| 🔄 待合入 | 对标 json-formatter：结构统计、树形视图、子串搜索、本地 UTF-8 文件上传与缩进选项 |
+| 🔄 待合入 | 对标 JSONify：忽略空格/大小写/数组顺序、仅比较结构、差异统计筛选与 JSONPath 实时查询 |
+| ✅ 已完成 | JSON 工具专项回归：10 条新单测 + 1 个 E2E 文件，全量 pytest 1196 通过 |
 | ✅ 已完成 | 字数统计专项回归：14 条新单测 + 1 个 E2E 文件，全量 pytest 1184 通过 |
 
 ### v1.7.1 · 2026-12-05
@@ -814,11 +833,11 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1184 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1196 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
-| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（27 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
+| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（28 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
 | 完整操作手册 | [MANUAL.md](MANUAL.md) |
 
 </details>

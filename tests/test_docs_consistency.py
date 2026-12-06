@@ -42,6 +42,9 @@ BENCHMARK_PROJECTS = {
     "RegExr": "gskinner/regexr",
     "grex": "pemistahl/grex",
     "regex-tester-with-explainer": "0xelitesystem/regex-tester-with-explainer",
+    "json_repair": "mangiucugna/json_repair",
+    "json-formatter": "koniz-dev/json-formatter",
+    "JSONify": "andy-zhangtao/JSONify",
 }
 
 
@@ -95,8 +98,8 @@ def test_full_comparison_count_matches_actual_rows(readme):
         if re.match(r"\|\s*\[[^\]]+\]\(https://github\.com/[^)]+\)", line)
     ]
     assert len(top_rows) == 5, f"{readme} 短表应只展示 5 个项目，实际 {len(top_rows)} 行"
-    assert "regex-tester-with-explainer" in top_rows[0], f"{readme} 短表首行应是最新项目"
-    assert "Text-Statistics" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目"
+    assert "json_repair" in top_rows[0], f"{readme} 短表首行应是最新项目"
+    assert "grex" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目"
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
@@ -137,6 +140,8 @@ def test_roadmap_records_this_round(readme):
             "v1.7.2", "对标 delta", "对标 difftastic", "对标 WinMerge", "ZIP 文件对比",
             "对标 Text-Statistics", "对标 text-count", "英文可读性评分", "平假名/片假名", "社交渠道字数检查",
             "对标 RegExr", "grex", "regex-tester-with-explainer", "逐 token", "重复子串量化",
+            "对标 json_repair", "容错修复", "对标 json-formatter", "结构统计", "树形视图",
+            "对标 JSONify", "差异统计筛选", "实时查询", "全量 pytest 1196 通过",
         )
     else:
         needles = (
@@ -150,6 +155,8 @@ def test_roadmap_records_this_round(readme):
             "v1.7.2", "delta inspired", "difftastic inspired", "WinMerge inspired", "ZIP file comparison",
             "Text-Statistics inspired", "text-count inspired", "English readability scores", "hiragana/katakana", "social platform",
             "RegExr", "grex", "regex-tester-with-explainer inspired", "token-by-token", "Repeated-substring quantification",
+            "json_repair inspired", "bounded repair", "json-formatter inspired", "structure stats", "tree view",
+            "JSONify inspired", "diff buckets", "live JSONPath queries", "full pytest suite 1196 passing",
         )
     for needle in needles:
         assert needle in roadmap, f"{readme} 路线图缺「{needle}」"
@@ -177,6 +184,10 @@ def test_capability_table_and_tool_row_cover_new_features(readme):
         "AST",
         "语法速查" if readme == "README.md" else "syntax cheat sheet",
         "逐 token" if readme == "README.md" else "token-by-token",
+        "容错修复" if readme == "README.md" else "Bounded JSON repair",
+        "子串搜索" if readme == "README.md" else "substring search",
+        "差异筛选" if readme == "README.md" else "diff filtering",
+        "实时查询" if readme == "README.md" else "Live JSONPath queries",
     ):
         assert needle.lower() in text.lower(), f"{readme} 缺能力描述「{needle}」"
 
@@ -360,13 +371,13 @@ def test_deep_docs_have_both_languages_and_entry_points():
 def test_contributing_records_browser_regression_scale():
     """E2E 文件数从 20 涨到 27 后，两份贡献文档都漏改过，这里锁住口径。"""
     for name, current, stale in (
-        ("CONTRIBUTING.md", "27 test files", "26 test files"),
-        ("docs/contributing.zh-CN.md", "27 个用例文件", "26 个用例文件"),
-        ("README.md", "27 个用例文件", "26 个用例文件"),
-        ("README.en.md", "27 test files", "26 test files"),
+        ("CONTRIBUTING.md", "28 test files", "27 test files"),
+        ("docs/contributing.zh-CN.md", "28 个用例文件", "27 个用例文件"),
+        ("README.md", "28 个用例文件", "27 个用例文件"),
+        ("README.en.md", "28 test files", "27 test files"),
     ):
         text = _read(name)
-        assert current in text, f"{name} 的 E2E 文件数没同步到 27"
+        assert current in text, f"{name} 的 E2E 文件数没同步到 28"
         assert stale not in text, f"{name} 仍残留旧文件数「{stale}」"
 
 
@@ -380,11 +391,12 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             zh_readme,
             (
                 "News · v1.7.1", "releases/tag/v1.7.1", "预览 · v1.7.2",
-                "最近新增的 5 个对照项目", "完整对照表（34 个项目）", "展开查看完整对照表（34 个项目）",
+                "最近新增的 5 个对照项目", "完整对照表（37 个项目）", "展开查看完整对照表（37 个项目）",
                 "✅ 已完成 | 对标 Superset / Metabase / Redash",
                 "🔄 待合入 | 对标 delta", "ZIP 文件对比",
                 "对标 Text-Statistics", "对标 text-count", "英文可读性评分",
                 "对标 RegExr", "逐 token", "表达式详解",
+                "对标 json_repair", "容错修复", "json-formatter", "子串搜索", "JSONify", "实时查询",
             ),
             ("预览 · v1.7.1", "最近新增的 14 个对照项目", "最近新增的 9 个对照项目", "（29 个项目）"),
         ),
@@ -393,11 +405,12 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             en_readme,
             (
                 "News · v1.7.1", "releases/tag/v1.7.1", "Preview · v1.7.2",
-                "The 5 most recently added", "full comparison table (34 projects)", "34 projects",
+                "The 5 most recently added", "full comparison table (37 projects)", "37 projects",
                 "✅ Shipped | Superset / Metabase / Redash inspired",
                 "🔄 Pending merge | delta inspired", "ZIP file comparison",
                 "Text-Statistics inspired", "text-count inspired", "English readability scores",
                 "RegExr inspired", "token-by-token", "Expression explained",
+                "json_repair", "bounded repair", "json-formatter", "substring search", "JSONify", "live queries",
             ),
             ("Preview · v1.7.1", "14 most recently added", "9 most recently added", "29 projects"),
         ),
@@ -413,6 +426,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
         "结构差异", "ZIP 文件对比", "行内词级高亮", "跳转到差异组",
         "英文可读性", "平假名 / 片假名", "可读性与发布检查", "六个渠道上限",
         "表达式详解", "逐段", "悬停", "引擎差异",
+        "容错修复", "修复动作", "结构统计", "子串搜索", "忽略数组顺序", "仅比较结构", "实时查询",
     ):
         assert needle in manual, f"MANUAL 缺平台对标能力「{needle}」"
 
@@ -421,16 +435,18 @@ def test_global_docs_cover_platform_parity_and_honest_status():
         "## 46. 对标 delta / difftastic / WinMerge",
         "## 47. 对标 Text-Statistics / text-count",
         "## 48. 对标 RegExr / grex / regex-tester-with-explainer",
-        "ZIP 文件对比", "tree-sitter", "ReDoS", "1184 passed",
+        "## 49. 对标 json_repair / json-formatter / JSONify",
+        "ZIP 文件对比", "tree-sitter", "ReDoS", "1184 passed", "1196 passed",
         "Gunning Fog", "Dale-Chall", "同音异义词", "平台按字节权重的精算",
+        "严格快路径", "多重集匹配", "URL 加载", "人工复核",
     ):
         assert needle in design, f"DESIGN 缺本轮取舍「{needle}」"
 
     for name, needles in (
-        ("docs/SCREENSHOTS.zh-CN.md", ("结构差异", "文件对比", "行内词级高亮", "没有录进动图", "可读性与渠道", "三档时长", "表达式详解", "逐 token")),
-        ("docs/SCREENSHOTS.md", ("Structural diff", "File compare", "inline word highlight", "not recorded", "Readability & channels", "three time tiers", "Expression explained", "token-by-token")),
-        ("SECURITY.md", ("200 KB", "path traversal", "escape all dynamic text", "syllable counting", "platform guarantee")),
-        ("docs/security.zh-CN.md", ("200 KB", "路径穿越", "转义所有动态文本", "音节统计", "平台承诺")),
+        ("docs/SCREENSHOTS.zh-CN.md", ("结构差异", "文件对比", "行内词级高亮", "没有录进动图", "可读性与渠道", "三档时长", "表达式详解", "逐 token", "容错修复", "结构统计", "差异筛选", "实时查询")),
+        ("docs/SCREENSHOTS.md", ("Structural diff", "File compare", "inline word highlight", "not recorded", "Readability & channels", "three time tiers", "Expression explained", "token-by-token", "Repair JSON", "structure stats", "diff filter", "Live query")),
+        ("SECURITY.md", ("200 KB", "path traversal", "escape all dynamic text", "syllable counting", "platform guarantee", "200,000 characters", "multiset", "no URL loading")),
+        ("docs/security.zh-CN.md", ("200 KB", "路径穿越", "转义所有动态文本", "音节统计", "平台承诺", "20 万字符", "多重集", "不做 URL 加载")),
     ):
         text = _read(name)
         for needle in needles:

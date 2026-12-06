@@ -18,8 +18,30 @@ MAX_TRAVERSAL_DEPTH = 200
 MAX_STRUCTURE_NODES = 20_000
 MAX_JSONPATH_RESULTS = 10_000
 MAX_DIFF_FRAGMENT = 120
+MAX_SEARCH_RESULTS = 100
+MAX_SEARCH_NODES = 20_000
 
 _NUMBER_TYPES = (int, float)
+
+
+@dataclass(frozen=True)
+class ComparisonOptions:
+    """对标 JSONify 的可选对比维度；默认保持旧行为不变。"""
+
+    numeric_equivalent: bool = True
+    ignore_string_whitespace: bool = False
+    ignore_case: bool = False
+    ignore_array_order: bool = False
+    structure_only: bool = False
+
+
+@dataclass(frozen=True)
+class JsonSearchHit:
+    """对标 json-formatter 的搜索结果：路径 + 命中位置 + 原值。"""
+
+    path: str
+    value: Any
+    matched_in: str
 
 
 class JsonParseError(ValueError):
@@ -223,6 +245,77 @@ def _is_number(value: Any) -> bool:
     return isinstance(value, _NUMBER_TYPES) and not isinstance(value, bool)
 
 
+def _normalized_string(value: str, options: ComparisonOptions) -> str:
+    text = str(value)
+    if options.ignore_string_whitespace:
+        text = text.strip()
+    if options.ignore_case:
+        text = text.casefold()
+    return text
+
+
+def _canonical_value(value: Any, options: ComparisonOptions, depth: int = 0) -> str:
+    """数组顺序无关比较用的规范化键；只做纯字符串处理，不执行输入。"""
+    if depth > MAX_TRAVERSAL_DEPTH:
+        return "<depth-limit>"
+    if isinstance(value, dict):
+        items = sorted(
+            ((str(key), _canonical_value(item, options, depth + 1)) for key, item in value.items()),
+            key=lambda pair: pair[0],
+        )
+        return "{" + ",".join(f"{json.dumps(key)}:{item}" for key, item in items) + "}"
+    if isinstance(value, list):
+        return "[" + ",".join(_canonical_value(item, options, depth + 1) for item in value) + "]"
+    if options.structure_only:
+        return "scalar"
+    if isinstance(value, str):
+        return "s:" + json.dumps(_normalized_string(value, options), ensure_ascii=False)
+    if isinstance(value, bool):
+        return "b:" + ("true" if value else "false")
+    if value is None:
+        return "z:null"
+    if _is_number(value):
+        if options.numeric_equivalent:
+            return "n:" + format(float(value), ".17g")
+        return "n:" + repr(value)
+    return "x:" + repr(value)
+
+
+def _compare_unordered_arrays(
+    left: List[Any],
+    right: List[Any],
+    path: str,
+    options: ComparisonOptions,
+    stats: ComparisonStats,
+) -> List[str]:
+    """按规范化键做多重集匹配，避免 O(n^2) 两两比较。"""
+    differences: List[str] = []
+    if len(left) != len(right):
+        differences.append(f"数组长度不同: {path or '$'} ({len(left)} vs {len(right)})")
+        stats.differences_count += 1
+    buckets: Dict[str, List[int]] = {}
+    for index, item in enumerate(right):
+        buckets.setdefault(_canonical_value(item, options), []).append(index)
+    for index, item in enumerate(left):
+        key = _canonical_value(item, options)
+        bucket = buckets.get(key)
+        if bucket:
+            bucket.pop(0)
+            continue
+        differences.append(
+            f"数组元素缺失于 JSON2: {path}[{index}] (`{_safe_fragment(item)}`)"
+        )
+        stats.differences_count += 1
+    for key, bucket in buckets.items():
+        for index in bucket:
+            # 用右数组里该 key 的首个出现位置给出稳定路径。
+            differences.append(
+                f"数组元素缺失于 JSON1: {path}[{index}] (`{key[:MAX_DIFF_FRAGMENT]}`)"
+            )
+            stats.differences_count += 1
+    return differences
+
+
 def compare_json_values(
     obj1: Any,
     obj2: Any,
@@ -230,11 +323,27 @@ def compare_json_values(
     path: str = "",
     numeric_equivalent: bool = True,
     max_depth: int = MAX_TRAVERSAL_DEPTH,
+    ignore_string_whitespace: bool = False,
+    ignore_case: bool = False,
+    ignore_array_order: bool = False,
+    structure_only: bool = False,
+    _options: Optional[ComparisonOptions] = None,
     _visited: Optional[set] = None,
     _depth: int = 0,
     _stats: Optional[ComparisonStats] = None,
 ) -> Tuple[List[str], ComparisonStats]:
-    """稳定顺序地比较两个 JSON 值，返回差异列表与统计。"""
+    """稳定顺序地比较两个 JSON 值，返回差异列表与统计。
+
+    新增选项默认关闭，旧调用方与历史行为保持不变；``structure_only`` 会忽略
+    标量的值与类型，只比较对象/数组/标量的形状。
+    """
+    options = _options or ComparisonOptions(
+        numeric_equivalent=numeric_equivalent,
+        ignore_string_whitespace=ignore_string_whitespace,
+        ignore_case=ignore_case,
+        ignore_array_order=ignore_array_order,
+        structure_only=structure_only,
+    )
     stats = _stats if _stats is not None else ComparisonStats()
     visited = set() if _visited is None else _visited
     differences: List[str] = []
@@ -244,7 +353,9 @@ def compare_json_values(
     stats.keys_compared += 1
     kind1, kind2 = _value_kind(obj1), _value_kind(obj2)
     same_kind = kind1 == kind2
-    if numeric_equivalent and {kind1, kind2} == {"number", "number"}:
+    if options.numeric_equivalent and {kind1, kind2} == {"number", "number"}:
+        same_kind = True
+    if options.structure_only and kind1 not in ("dict", "list") and kind2 not in ("dict", "list"):
         same_kind = True
 
     if not same_kind:
@@ -271,25 +382,33 @@ def compare_json_values(
             else:
                 child, _ = compare_json_values(
                     obj1[key], obj2[key], path=new_path,
-                    numeric_equivalent=numeric_equivalent, max_depth=max_depth,
+                    max_depth=max_depth, _options=options,
                     _visited=visited, _depth=_depth + 1, _stats=stats,
                 )
                 differences.extend(child)
     elif isinstance(obj1, list):
-        if len(obj1) != len(obj2):
-            differences.append(f"数组长度不同: {path or '$'} ({len(obj1)} vs {len(obj2)})")
-            stats.differences_count += 1
-        for index, (left, right) in enumerate(zip(obj1, obj2)):
-            child, _ = compare_json_values(
-                left, right, path=f"{path}[{index}]",
-                numeric_equivalent=numeric_equivalent, max_depth=max_depth,
-                _visited=visited, _depth=_depth + 1, _stats=stats,
-            )
-            differences.extend(child)
+        if options.ignore_array_order:
+            differences.extend(_compare_unordered_arrays(obj1, obj2, path, options, stats))
+        else:
+            if len(obj1) != len(obj2):
+                differences.append(f"数组长度不同: {path or '$'} ({len(obj1)} vs {len(obj2)})")
+                stats.differences_count += 1
+            for index, (left, right) in enumerate(zip(obj1, obj2)):
+                child, _ = compare_json_values(
+                    left, right, path=f"{path}[{index}]",
+                    max_depth=max_depth, _options=options,
+                    _visited=visited, _depth=_depth + 1, _stats=stats,
+                )
+                differences.extend(child)
     else:
-        equal = obj1 == obj2
-        if _is_number(obj1) and _is_number(obj2) and numeric_equivalent:
+        if options.structure_only:
+            equal = True
+        elif isinstance(obj1, str) and isinstance(obj2, str):
+            equal = _normalized_string(obj1, options) == _normalized_string(obj2, options)
+        elif _is_number(obj1) and _is_number(obj2) and options.numeric_equivalent:
             equal = float(obj1) == float(obj2)
+        else:
+            equal = obj1 == obj2
         if not equal:
             differences.append(
                 f"值不同: {path or '$'} (`{_safe_fragment(obj1)}` vs `{_safe_fragment(obj2)}`)"
@@ -706,6 +825,57 @@ def execute_jsonpath(
 def format_jsonpath_result(values: Sequence[Any]) -> str:
     """JSONPath 结果导出为合法 JSON 数组。"""
     return serialize_json(list(values), indent=2)
+
+
+def _child_path(path: str, key: Any) -> str:
+    if isinstance(key, int):
+        return f"{path}[{key}]"
+    if isinstance(key, str) and key.isidentifier():
+        return f"{path}.{key}" if path else key
+    return f"{path}[{json.dumps(str(key), ensure_ascii=False)}]"
+
+
+def search_json_values(
+    value: Any,
+    query: str,
+    *,
+    max_results: int = MAX_SEARCH_RESULTS,
+    max_nodes: int = MAX_SEARCH_NODES,
+) -> Tuple[List[JsonSearchHit], bool]:
+    """按键名或标量文本做子串搜索，迭代遍历并带节点/结果上限。"""
+    needle = str(query or "").strip().lower()
+    if not needle:
+        return [], False
+    hits: List[JsonSearchHit] = []
+    stack: List[Tuple[Any, str]] = [(value, "$")]
+    visited: set = set()
+    nodes = 0
+    truncated = False
+    while stack:
+        if nodes >= max_nodes or len(hits) >= max_results:
+            truncated = True
+            break
+        current, path = stack.pop()
+        nodes += 1
+        if isinstance(current, (dict, list)):
+            if id(current) in visited:
+                continue
+            visited.add(id(current))
+            if isinstance(current, dict):
+                items = list(current.items())
+            else:
+                items = list(enumerate(current))
+            for key, item in reversed(items):
+                child_path = _child_path(path, key)
+                if isinstance(current, dict) and needle in str(key).lower():
+                    hits.append(JsonSearchHit(child_path, item, "key"))
+                    if len(hits) >= max_results:
+                        break
+                stack.append((item, child_path))
+            continue
+        if needle in str(current).lower():
+            hits.append(JsonSearchHit(path, current, "value"))
+    return hits, truncated
 
 
 def build_input_signature(*parts: Any) -> str:

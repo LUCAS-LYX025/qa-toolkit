@@ -26,7 +26,7 @@
 
 > **📢 News · v1.7.1**: Log analysis borrows from lnav / Graylog / Loki — format detection, gzip/zip import, level histograms, label facets, saved condition presets and alert thresholds. BI analysis borrows from Superset / Metabase / Redash — dashboard-wide filters, AST-allowlisted calculated metrics, saved charts and multi-card dashboards, field X-Ray and metric alerts. Both sets are merged, with 1,137 pytest cases and 105 E2E cases across 25 files passing. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.1).
 >
-> **🔎 Preview · v1.7.2**: Text comparison borrows from delta / difftastic / WinMerge — change-group navigation with inline word highlights, JSON structural diffs and ZIP file comparison with strict safety limits. Word counter borrows from Text-Statistics / text-count — English readability scores, Japanese kana breakdown, three reading-speed tiers and social channel character checks. Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
+> **🔎 Preview · v1.7.2**: Text comparison borrows from delta / difftastic / WinMerge — change-group navigation with inline word highlights, JSON structural diffs and ZIP file comparison with strict safety limits. Word counter borrows from Text-Statistics / text-count — English readability scores, Japanese kana breakdown, three reading-speed tiers and social channel character checks. JSON tools borrow from json_repair / json-formatter / JSONify — bounded repair with an audit trail, structure stats and search, comparison options with diff filtering, and live queries. Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
 <img src="docs/images/demo-navigate-en.webp" alt="QA Toolkit demo: browse all 17 tools and switch into one" width="100%" />
 
@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1184%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1196%20passed-blue)](#tests)
 
 </div>
 
@@ -409,6 +409,10 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Saved charts and multi-card dashboards / field X-Ray / metric alerts | ◐ | ◐ | — | ✓ |
 | English readability scores / kana breakdown / social channel character checks | ◐ | ◐ | ✓ | ✓ |
 | Regex token-by-token plain-English explanation / hover details / syntax cheat sheet | — | ◐ | — | ✓ |
+| Bounded JSON repair with an itemized action trail | ◐ | ◐ | ✓ | ✓ |
+| JSON structure stats / tree view / substring search | ◐ | ◐ | ✓ | ✓ |
+| JSON compare ignoring whitespace / case / array order with diff filtering | ◐ | ◐ | — | ✓ |
+| Live JSONPath queries (run as input changes) | ◐ | ◐ | ✓ | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -424,14 +428,14 @@ The 5 most recently added comparison projects:
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
 | --- | --- | --- | --- | --- |
+| [json_repair](https://github.com/mangiucugna/json_repair) | Repairs malformed JSON from LLMs and logs (strict fast path + bounded heuristics) | Low (Python library) | Fallback for model output or hand-pasted broken JSON | Strict-first parsing, an itemized repair trail and 200K-character / 12-step caps informed "Repair JSON" (no schema-guided repair, no semantic-equivalence promise) |
+| [json-formatter](https://github.com/koniz-dev/json-formatter) | Local JSON formatter page (validation / tree view / search / statistics) | Low (static page) | Inspect structure and find fields quickly | Structure stats, tree view and substring search informed the parse result; no URL loading or keyboard shortcuts, keeping it local-first |
+| [JSONify](https://github.com/andy-zhangtao/JSONify) | Native macOS JSON tool (format / compare / JSONPath) | Low (dmg) | Three-in-one JSON work on a desktop | Ignore whitespace / case / array order, structure-only mode, diff buckets and live queries informed the compare and query tabs (no native UI or session history) |
 | [regex-tester-with-explainer](https://github.com/0xelitesystem/regex-tester-with-explainer) | Regex tester + token-by-token plain-English explanation (single offline file) | Low (static page) | Understand someone else's regex | Plain-language per-token breakdown, color coding and engine-difference notes informed "Expression explained" (no browser themes, no regex generation) |
 | [grex](https://github.com/pemistahl/grex) | Generate regexes from sample strings (DFA minimization + repetition quantification) | Low (CLI / Rust lib) | Derive a starting regex from samples | Repeated-substring quantification (`ababab` -> `(?:ab){3}`) informed example-based generation (no DFA state minimization, no full character-class conversion) |
-| [RegExr](https://github.com/gskinner/regexr) | Online regex learning / building / testing tool (live match + hover details + reference sheet) | Low (web) | Learn while writing, look up syntax | Hover-per-token details and the built-in syntax reference informed the regex tester's "Expression explained" tab (no community pattern library, no dual-engine switching) |
-| [text-count](https://github.com/sen-ltd/text-count) | Zero-dependency text statistics page (kana breakdown / word frequency / platform limits) | Low (static page) | Checking multilingual copy before publishing | Hiragana and katakana breakdown, three reading-speed tiers and six platform character limits informed the word counter (no theme switcher, no platform-specific weighting) |
-| [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP text statistics and readability library (syllable counting plus grade formulas) | Low (Composer) | Checking readability of English content | Flesch / FK grade / Gunning Fog scores with rule-based syllable estimates informed the word counter (no Dale-Chall / Spache word lists, no pluralisation) |
-<summary>Show the full comparison table (34 projects) and how to choose</summary>
+<summary>Show the full comparison table (37 projects) and how to choose</summary>
 
-**Full comparison table** (grouped by category, 34 projects)
+**Full comparison table** (grouped by category, 37 projects)
 
 > API debugging & traffic
 
@@ -513,6 +517,14 @@ The 5 most recently added comparison projects:
 | [Text-Statistics](https://github.com/DaveChild/Text-Statistics) | PHP text statistics and readability library (syllable counting plus grade formulas) | Low (Composer) | Checking readability of English content | Flesch / FK grade / Gunning Fog scores with rule-based syllable estimates informed the word counter (no Dale-Chall / Spache word lists, no pluralisation) |
 | [text-count](https://github.com/sen-ltd/text-count) | Zero-dependency text statistics page (kana breakdown / word frequency / platform limits) | Low (static page) | Checking multilingual copy before publishing | Hiragana and katakana breakdown, three reading-speed tiers and six platform character limits informed the word counter (no theme switcher, no platform-specific weighting) |
 
+> JSON processing
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [json_repair](https://github.com/mangiucugna/json_repair) | Python library that repairs broken JSON (strict fast path plus bounded heuristics) | Low (pip) | Fallback for model output and hand-pasted JSON | Strict-first parsing, an auditable repair trail and 200K-character / 12-step caps informed "Repair JSON" (no schema-guided repair, no semantic-equivalence promise) |
+| [json-formatter](https://github.com/koniz-dev/json-formatter) | Browser JSON formatter (validation / tree view / search / statistics) | Low (static page) | Inspect structure and find fields quickly | Structure stats, tree view and substring search informed the parse result (no URL loading or keyboard shortcuts, keeping it local-first) |
+| [JSONify](https://github.com/andy-zhangtao/JSONify) | Native macOS JSON tool (format / compare / JSONPath) | Low (dmg) | Three-in-one JSON work on a desktop | Ignore whitespace / case / array order, structure-only mode, diff filtering and live queries informed compare and query tabs (no native UI or session history) |
+
 > Regex and text understanding
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
@@ -554,6 +566,9 @@ The 5 most recently added comparison projects:
 - Need to compare a whole folder and merge files → WinMerge is the complete tool; here you get a ZIP text-file manifest with strict size and path limits
 - Need readability grade formulas for English content → Text-Statistics covers more formulas; here you get Flesch / FK / Gunning Fog with rule-based syllable estimates, with explicit fallback for Chinese/Japanese
 - Need per-platform exact character counting or a theme switcher → text-count style pages fit better; here you get kana breakdown, three reading-speed tiers and six local estimates, never a platform guarantee
+- A model returned JSON with comments, single quotes or a truncated tail, and you need to see exactly what was changed → json_repair is more specialized; here you get bounded heuristics with an itemized repair trail, and human review stays mandatory
+- Just want to inspect structure, search fields and see stats → json-formatter is lighter; here the same ideas live inside the parse result, with data staying local
+- Want format, compare and JSONPath in one desktop app → JSONify is more complete; here you get its comparison options, diff filtering and live queries, without a native shell or session history
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
 
 We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.
@@ -687,6 +702,10 @@ Listed newest version first; the 3 most recent versions are expanded by default,
 | 🔄 Pending merge | Text-Statistics inspired: Flesch / FK grade / Gunning Fog English readability scores with rule-based syllable estimates |
 | 🔄 Pending merge | text-count inspired: hiragana/katakana breakdown, three reading-speed tiers, six social platform character checks |
 | 🔄 Pending merge | RegExr inspired: hover details and syntax cheat sheet · grex inspired: Repeated-substring quantification · regex-tester-with-explainer inspired: token-by-token plain-English explanation |
+| 🔄 Pending merge | json_repair inspired: strict fast path plus bounded repair (comments / single quotes / trailing commas / truncated brackets) with an itemized action trail |
+| 🔄 Pending merge | json-formatter inspired: structure stats, tree view, substring search, local UTF-8 file upload and indent options |
+| 🔄 Pending merge | JSONify inspired: ignore whitespace / case / array order, structure-only mode, diff buckets and live JSONPath queries |
+| ✅ Shipped | JSON tool regression: 10 new unit tests plus one E2E file, full pytest suite 1196 passing |
 | ✅ Shipped | Word counter regression: 14 new unit tests plus one E2E file, full pytest suite 1184 passing |
 
 ### v1.7.1 · 2026-12-05
@@ -814,11 +833,11 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1184 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1196 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
-| Browser E2E regression | Maintained in a separate local E2E project (27 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
+| Browser E2E regression | Maintained in a separate local E2E project (28 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
 | Full manual | [MANUAL.md](MANUAL.md) |
 
 </details>
