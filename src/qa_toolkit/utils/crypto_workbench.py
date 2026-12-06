@@ -45,8 +45,6 @@ MAX_PIM = 10_000
 
 _CJK_RE = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
 _ENGLISH_WORD_RE = re.compile(r"\b(the|and|hello|world|test|token|data|user|value|result)\b", re.I)
-_FLAG_RE = re.compile(r"(?:flag|ctf|[a-z0-9]+ctf)\{[^}]{1,120}\}", re.I)
-_EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+\.[A-Za-z]{2,}")
 _ESCAPE_RE = re.compile(r"\\(?:u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|x[0-9a-fA-F]{2})")
 _BASE64_RE = re.compile(r"^[A-Za-z0-9+/=_-]{24,}$")
 
@@ -78,6 +76,39 @@ def _contains_url(text: str) -> bool:
     """只判协议前缀；明文评分不需要完整 URL 正则。"""
     lowered = text.lower()
     return "http://" in lowered or "https://" in lowered
+
+
+def _contains_flag(text: str) -> bool:
+    """识别 flag{...} / xxxCTF{...}，用字符串切片代替贪婪正则。"""
+    lowered = text.lower()
+    for marker in ("flag{", "ctf{"):
+        start = lowered.find(marker)
+        while start >= 0:
+            opening = start + len(marker)
+            closing = text.find("}", opening, opening + 121)
+            if closing >= 0:
+                return True
+            start = lowered.find(marker, opening)
+    return False
+
+
+def _contains_email(text: str) -> bool:
+    """轻量邮箱形态检查，避免面向用户输入的回溯正则。"""
+    for token in text.split():
+        token = token.strip(".,;:!?)(\"'<>[]{}")
+        if "@" not in token:
+            continue
+        local, _, domain = token.partition("@")
+        if not local or "." not in domain:
+            continue
+        tld = domain.rsplit(".", 1)[1]
+        if not 2 <= len(tld) <= 10 or not tld.isalpha():
+            continue
+        if all(char.isalnum() or char in ".+-_" for char in local) and all(
+            char.isalnum() or char in ".-" for char in domain
+        ):
+            return True
+    return False
 
 
 @dataclass(frozen=True)
@@ -235,13 +266,13 @@ def plaintext_score(text: str, crib: str = "") -> Tuple[float, str]:
             reasons.append("可解析为 JSON")
         except (ValueError, TypeError):
             score -= 8
-    if _FLAG_RE.search(text):
+    if _contains_flag(text):
         score += 25
         reasons.append("符合 CTF 标志格式")
     if _contains_ipv4(text):
         score += 18
         reasons.append("包含 IPv4 地址")
-    if _EMAIL_RE.search(text):
+    if _contains_email(text):
         score += 18
         reasons.append("包含邮箱地址")
     if _contains_url(text):
