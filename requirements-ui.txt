@@ -14,8 +14,9 @@ Pillow>=9.0.0
 plotly==7.2.0
 openpyxl==3.1.5
 pytesseract==0.3.13
+# reportlab 5.x 要求 pillow>=13，与 streamlit 1.65 的 pillow<13 硬冲突；锁在 4.x 最高版。
 reportlab==4.5.1
 croniter==7.0.0
 holidays==0.107
-openai==3.60.0
+openai==3.63.0
 pymysql==1.2.4

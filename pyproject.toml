@@ -27,12 +27,13 @@ dependencies = [
     "PyYAML==6.0.4",
     "jsonschema==4.26.0",
     "regex>=2023.12.25",
-    "cryptography==50.0.2",
-    "faker==40.63.0",
+    "cryptography==51.0.0",
+    "faker==40.69.0",
+    # dateutil 3.x 无兼容的 holidays 版本（0.107~0.109 要 <3，0.110 要 >=4）；锁在 2.9。
     "python-dateutil==2.9.0.post0",
     "pytz==2026.6",
     "beautifulsoup4==4.15.0",
-    "pycryptodome==4.6.0",
+    "pycryptodome==4.7.0",
     "urllib3==2.8.0",
 ]
 
@@ -48,10 +49,11 @@ ui = [
     "plotly==7.2.0",
     "openpyxl==3.1.5",
     "pytesseract==0.3.13",
+    # reportlab 5.x 要求 pillow>=13，与 streamlit 1.65 的 pillow<13 硬冲突；锁在 4.x 最高版。
     "reportlab==4.5.1",
     "croniter==7.0.0",
     "holidays==0.107",
-    "openai==3.60.0",
+    "openai==3.63.0",
     "pymysql==1.2.4",
 ]
 dev = ["pytest==9.2.0"]
