@@ -33,7 +33,7 @@ The app runs at `http://localhost:8501`. Some tools need extra system packages (
 ### Checks
 
 ```bash
-pytest                                  # full suite (~1218 cases)
+pytest                                  # full suite (~1220 cases)
 pytest tests/test_data_generator.py -v  # a single file
 ```
 
@@ -43,7 +43,7 @@ If pytest fails with `FileExistsError` on a `pytest-of-*` temp directory, pass a
 pytest --basetemp=/tmp/qa-pytest-<your-name>
 ```
 
-Browser end-to-end regressions use a separate Playwright project maintained locally by the maintainers (28 test files); it is not included in this repository. The E2E app must be launched with the repository `.venv` (Streamlit 1.65 is pinned in `pyproject.toml`): with an older system Python/Streamlit, selectbox selectors such as `input[aria-label="导出数据源"]` silently match no nodes and look like product regressions. Public contributors use the full `pytest` suite as the acceptance gate. If an E2E scenario needs verification, describe it in an Issue and the maintainers will run it.
+Browser end-to-end regressions use a separate Playwright project maintained locally by the maintainers (29 test files); it is not included in this repository. The E2E app must be launched with the repository `.venv` (Streamlit 1.65 is pinned in `pyproject.toml`): with an older system Python/Streamlit, selectbox selectors such as `input[aria-label="导出数据源"]` silently match no nodes and look like product regressions. Public contributors use the full `pytest` suite as the acceptance gate. If an E2E scenario needs verification, describe it in an Issue and the maintainers will run it.
 
 ### Where things live
 

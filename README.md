@@ -24,7 +24,7 @@
 
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
-> **📢 News · v1.7.2**：文本对比对标 delta / difftastic / WinMerge——差异组导航与行内词级高亮、JSON 结构差异、ZIP 文件对比与安全上限；字数统计对标 Text-Statistics / text-count——英文可读性评分、日文假名分类、三档阅读时长与社交渠道字数检查；正则工具对标 RegExr / grex / regex-tester-with-explainer——逐 token 表达式详解、悬停详情与语法速查、重复子串量化；加密工具对标 CyberChef / Ciphey / VeraCrypt——自动解码链、配方流水线、Auto Bake、PIM 与密钥文件派生；JSON 工具对标 json_repair / json-formatter / JSONify——有界容错修复并列出修复动作、结构统计与搜索、对比选项与差异筛选、实时查询。五组改进均已合入。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.2)。
+> **📢 News · v1.7.3**：补齐发布——v1.7.2 的 tag 早于 #620 / #621 合并，本版把加密工具（CyberChef / Ciphey / VeraCrypt 的自动解码链、配方流水线、Auto Bake、PIM 与密钥文件派生）和 JSON 工具（json_repair / json-formatter / JSONify 的有界容错修复、结构统计与搜索、对比选项与差异筛选、实时查询）正式纳入发布版本；同时收进依赖升级、文档全局一致性检查，以及首页展示优化（对照表只常驻 5 项、路线图只展开最新版、架构概览补齐 CLI 与 TypeScript 报告渲染层）。加上 v1.7.2 已有的文本对比 / 字数统计 / 正则三组对标，五组改进现在全部随版本发布。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.3)。
 >
 > 操作说明见 [MANUAL.md](MANUAL.md)，界面与功能演示见 [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md)。
 
@@ -56,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1218%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1220%20passed-blue)](#测试)
 
 </div>
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.2`（CLI 版对应 `v1.7.2-cli`）。本地构建两个目标：
+浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.3`（CLI 版对应 `v1.7.3-cli`）。本地构建两个目标：
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -606,12 +606,15 @@ register_workflow(WorkflowSpec(
 | 提示词要反复调 | 提示词放 YAML，改配置即生效、不发包不重启；关键设计取舍见 [DESIGN.md](DESIGN.md) |
 | 绩效结果好不好、比上轮差在哪 | 缺陷绩效健康分（0–100 + 四档分层）+ 基线快照对比；只有一轮数据时不臆测趋势 |
 | 报告交付外部怕泄密、对方又没原始目录 | `--anonymize` 把用例名/ID 换稳定别名（映射单独存），归档 zip 用 `report-from-zip` 直接反向渲染成离线 HTML |
+| CI 里不想起整套界面 | 独立 `cli.py` 命令行入口复用同一套执行内核，一条命令跑集合并产出 JUnit / 报告，不引入第二套引擎 |
+| 外部同事没装任何环境也要看报告 | 报告查看器用零依赖 TypeScript 构建成单文件 HTML 随包发布，浏览器直接打开，用户无需装 Node 或 Python |
 | 配置改了怕升级被覆盖 | 分层配置（内置默认 + 用户覆盖），写入前自动备份、权限收紧 |
 
 ```mermaid
 flowchart TB
   subgraph Entry[入口]
-    A[streamlit_app.py]
+    A[streamlit_app.py 界面入口]
+    A2[cli.py 命令行入口]
   end
   subgraph UI[界面层]
     B[工具页面 ui/pages]
@@ -622,6 +625,11 @@ flowchart TB
     E[工具核心 tools]
     F[接口自动化/性能/安全]
     G[验收与审计 core]
+    R[报告渲染 reporting]
+  end
+  subgraph Viewer[离线报告查看器]
+    V1[web/report-viewer TypeScript 源码]
+    V2[随包发布的 report_viewer.html]
   end
   subgraph Out[产物层]
     H[CSV/Excel/JSON/报告]
@@ -629,12 +637,17 @@ flowchart TB
   end
   A --> B --> E --> H
   A --> C
+  A2 --> F
+  A2 --> R
   D --> B
   D --> C
   F --> H
+  R --> V1 --> V2 --> H
   E --> G --> I
   H --> I
 ```
+
+> 报告查看器是零 npm 依赖的 TypeScript 渲染层（`web/report-viewer/`），用 Node 内置的类型剥离能力构建，产物 `report_viewer.html` 随 Python 包发布，Python 侧只做数据内联，用户无需安装 Node。详见 [架构审视](docs/architecture-review.zh-CN.md)。
 
 <details>
 <summary>使用边界</summary>
@@ -705,7 +718,19 @@ flowchart TB
 
 ## 路线图
 
-按版本倒序排列，最近 3 个版本默认展开，更早版本折叠在下方。每个版本标注发布日期。
+按版本倒序排列，仅当前最新版本默认展开，更早版本与后续计划折叠在下方。每个版本标注发布日期。
+
+### v1.7.3 · 2026-12-07
+
+| 状态 | 事项 |
+| --- | --- |
+| ✅ 已完成 | 补齐发布：v1.7.2 的 tag 早于 #620 / #621 合并，本次把加密工具（CyberChef / Ciphey / VeraCrypt）与 JSON 工具（json_repair / json-formatter / JSONify）正式纳入发布版本 |
+| ✅ 已完成 | 依赖升级（#623）、CI 组件升级（#622）、README 全局一致性检查（#625）：对照表折叠标签修复、数量口径与四语说明同步 |
+| ✅ 已完成 | 首页展示优化：对照表只常驻最近 5 个项目、完整表与「怎么选」默认收起；路线图只展开当前最新版，其余版本与后续计划折叠；架构概览补齐独立 CLI 与 TypeScript 报告渲染层 |
+| ✅ 已完成 | 发布口径修正：News 与路线图统一指向 v1.7.3，如实标注 v1.7.2 的发布范围 |
+
+<details>
+<summary>展开查看更早版本与后续计划（v1.7.2 → v1.0.0，共 13 个版本）</summary>
 
 ### v1.7.2 · 2026-12-06
 
@@ -721,7 +746,7 @@ flowchart TB
 | ✅ 已完成 | 对标 json_repair：严格快路径 + 有界容错修复（注释/单引号/尾逗号/截断括号），修复动作逐条列出 |
 | ✅ 已完成 | 对标 json-formatter：结构统计、树形视图、子串搜索、本地 UTF-8 文件上传与缩进选项 |
 | ✅ 已完成 | 对标 JSONify：忽略空格/大小写/数组顺序、仅比较结构、差异统计筛选与 JSONPath 实时查询 |
-| ✅ 已完成 | JSON 工具专项回归：10 条新单测 + 1 个 E2E 文件，全量 pytest 1218 通过 |
+| ✅ 已完成 | JSON 工具专项回归：10 条新单测 + 1 个 E2E 文件，全量 pytest 1220 通过 |
 | ✅ 已完成 | 字数统计专项回归：14 条新单测 + 1 个 E2E 文件，全量 pytest 1184 通过 |
 | ✅ 已完成 | 对标 CyberChef：Auto Bake 自动运行、操作搜索、配方流水线与每一步中间结果，输入留在本机 |
 | ✅ 已完成 | 对标 Ciphey：有限深度自动解码链、明文可信度评分与线索子串约束，结果强制人工复核 |
@@ -744,9 +769,6 @@ flowchart TB
 | ✅ 已完成 | UI 工程判断 6 项改进：响应式三级断点、无障碍焦点环与 skip link、`html lang` 随语言同步、禅道适配器 core-only 解耦、反馈文案诚实化、版本面板与单一版本来源 |
 | ✅ 已完成 | 内核整理三项：生成脚本运行时外置为真实模块、跨页 `session_state` typed store 门面、可取消/流式的子进程执行句柄 |
 | ✅ 已完成 | 依赖升级：Streamlit 1.65 / pandas 2.3 / NumPy 2.2 / Plotly 7（#603） |
-
-<details>
-<summary>展开查看更早版本（v1.6.0 → v1.0.0，共 10 个）</summary>
 
 ### v1.6.0 · 2026-12-04
 
@@ -826,14 +848,14 @@ flowchart TB
 | ✅ 已完成 | 首屏性能优化与云端定时保活 |
 | ✅ 已完成 | 浏览器端端到端回归框架 |
 
-</details>
-
 ### 进行中 / 计划中
 
 | 状态 | 事项 |
 | --- | --- |
 | 🔄 进行中 | 更多工具页的浏览器回归覆盖 |
 | 📋 计划中 | 更多语言与工具（欢迎在 Issues 提需求） |
+
+</details>
 
 ## 社区
 
@@ -854,11 +876,11 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1218 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1220 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
-| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（28 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
+| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（29 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
 | 完整操作手册 | [MANUAL.md](MANUAL.md) |
 
 </details>
