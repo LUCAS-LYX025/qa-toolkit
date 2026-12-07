@@ -24,9 +24,9 @@
 
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
-> **📢 News · v1.7.1**：日志分析对标 lnav / Graylog / Loki——格式识别、gzip/zip 导入、级别直方图、标签分面、条件预设与阈值告警；BI 数据分析对标 Superset / Metabase / Redash——全局过滤联动、AST 白名单计算指标、图表预设与多卡片仪表盘、字段 X-Ray、指标告警。两组改进均已合入，1137 条 pytest 与 25 个文件的 105 条 E2E 全绿。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.1)。
+> **📢 News · v1.7.2**：文本对比对标 delta / difftastic / WinMerge——差异组导航与行内词级高亮、JSON 结构差异、ZIP 文件对比与安全上限；字数统计对标 Text-Statistics / text-count——英文可读性评分、日文假名分类、三档阅读时长与社交渠道字数检查；正则工具对标 RegExr / grex / regex-tester-with-explainer——逐 token 表达式详解、悬停详情与语法速查、重复子串量化；加密工具对标 CyberChef / Ciphey / VeraCrypt——自动解码链、配方流水线、Auto Bake、PIM 与密钥文件派生。四组改进均已合入，1184 条 pytest 与 27 个文件的 E2E 全绿。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.2)。
 >
-> **🔎 预览 · v1.7.2**：文本对比对标 delta / difftastic / WinMerge——差异组导航与行内词级高亮、JSON 结构差异、ZIP 文件对比与安全上限；字数统计对标 Text-Statistics / text-count——英文可读性评分、日文假名分类、三档阅读时长与社交渠道字数检查；加密工具对标 CyberChef / Ciphey / VeraCrypt——自动解码链、配方流水线、Auto Bake、PIM 与密钥文件派生。操作说明见 [MANUAL.md](MANUAL.md)，界面与功能演示见 [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md)。
+> 操作说明见 [MANUAL.md](MANUAL.md)，界面与功能演示见 [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md)。
 
 <img src="docs/images/demo-navigate.webp" alt="QA Toolkit 操作演示：浏览 17 个工具并切换到其中一个" width="100%" />
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.1`（CLI 版对应 `v1.7.1-cli`）。本地构建两个目标：
+浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.2`（CLI 版对应 `v1.7.2-cli`）。本地构建两个目标：
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -690,22 +690,22 @@ flowchart TB
 
 按版本倒序排列，最近 3 个版本默认展开，更早版本折叠在下方。每个版本标注发布日期。
 
-### v1.7.2 · 2026-12-06（进行中）
+### v1.7.2 · 2026-12-06
 
 | 状态 | 事项 |
 | --- | --- |
-| 🔄 待合入 | 对标 delta：差异组上一组/下一组导航、并排行号与上下文、行内词级高亮、语法高亮选择 |
-| 🔄 待合入 | 对标 difftastic：JSON 按路径结构差异、对象键顺序忽略、解析失败/超预算回退行级 diff |
-| 🔄 待合入 | 对标 WinMerge：ZIP 文件对比与文件清单、glob 过滤、路径与解压体积安全上限 |
+| ✅ 已完成 | 对标 delta：差异组上一组/下一组导航、并排行号与上下文、行内词级高亮、语法高亮选择 |
+| ✅ 已完成 | 对标 difftastic：JSON 按路径结构差异、对象键顺序忽略、解析失败/超预算回退行级 diff |
+| ✅ 已完成 | 对标 WinMerge：ZIP 文件对比与文件清单、glob 过滤、路径与解压体积安全上限 |
 | ✅ 已完成 | 全局文档同步：中英 README 对标表/怎么选/能力表/路线图、DESIGN、MANUAL、演示与贡献/安全文档 |
-| 🔄 待合入 | 对标 Text-Statistics：Flesch / FK 年级 / Gunning Fog 英文可读性评分与音节规则估算 |
-| 🔄 待合入 | 对标 text-count：平假名/片假名分列、朗读/常规/快速三档时长、六个社交渠道字数检查 |
-| 🔄 待合入 | 对标 RegExr / grex / regex-tester-with-explainer：正则逐 token 大白话详解、悬停看详情、语法速查、重复子串量化 |
+| ✅ 已完成 | 对标 Text-Statistics：Flesch / FK 年级 / Gunning Fog 英文可读性评分与音节规则估算 |
+| ✅ 已完成 | 对标 text-count：平假名/片假名分列、朗读/常规/快速三档时长、六个社交渠道字数检查 |
+| ✅ 已完成 | 对标 RegExr / grex / regex-tester-with-explainer：正则逐 token 大白话详解、悬停看详情、语法速查、重复子串量化 |
 | ✅ 已完成 | 字数统计专项回归：14 条新单测 + 1 个 E2E 文件，全量 pytest 1184 通过 |
-| 🔄 待合入 | 对标 CyberChef：Auto Bake 自动运行、操作搜索、配方流水线与每一步中间结果，输入留在本机 |
-| 🔄 待合入 | 对标 Ciphey：有限深度自动解码链、明文可信度评分与线索子串约束，结果强制人工复核 |
-| 🔄 待合入 | 对标 VeraCrypt：PBKDF2 的密钥文件认证因子与 PIM 换算迭代次数（不兼容容器格式） |
-| 🔄 待合入 | 加密工具专项回归：新单测 + E2E 覆盖自动解码、配方、Auto Bake 与 PIM 切换，文档四语同步 |
+| ✅ 已完成 | 对标 CyberChef：Auto Bake 自动运行、操作搜索、配方流水线与每一步中间结果，输入留在本机 |
+| ✅ 已完成 | 对标 Ciphey：有限深度自动解码链、明文可信度评分与线索子串约束，结果强制人工复核 |
+| ✅ 已完成 | 对标 VeraCrypt：PBKDF2 的密钥文件认证因子与 PIM 换算迭代次数（不兼容容器格式） |
+| ✅ 已完成 | 加密工具专项回归：新单测 + E2E 覆盖自动解码、配方、Auto Bake 与 PIM 切换，文档四语同步 |
 
 ### v1.7.1 · 2026-12-05
 
