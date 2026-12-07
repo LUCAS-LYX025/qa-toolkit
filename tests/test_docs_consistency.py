@@ -131,25 +131,52 @@ def test_language_switch_faq_mentions_collapsed_sidebar():
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
-def test_roadmap_expands_three_versions(readme):
-    """路线图默认展开最近 3 个版本，v1.6.0 及更早折叠；说明文字要与折叠区一致。"""
+def test_roadmap_expands_only_latest_version(readme):
+    """路线图默认只展开当前最新版本，其余版本与后续计划折叠；说明文字要与折叠区一致。"""
     text = _read(readme)
     if readme == "README.md":
-        assert "最近 3 个版本默认展开" in text
-        assert "最近 4 个版本默认展开" not in text
-        summary = "展开查看更早版本（v1.6.0 → v1.0.0，共 10 个）"
+        assert "仅当前最新版本默认展开" in text
+        assert "最近 3 个版本默认展开" not in text
+        summary = "展开查看更早版本与后续计划（v1.7.2 → v1.0.0，共 13 个版本）"
+        planned = "### 进行中 / 计划中"
     else:
-        assert "the 3 most recent versions are expanded" in text
-        assert "the 4 most recent versions" not in text
-        summary = "Show earlier versions (v1.6.0 → v1.0.0, 10 total)"
-    assert summary in text, f"{readme} 折叠区标题未同步到 v1.6.0 起"
+        assert "only the current latest version is expanded by default" in text
+        assert "the 3 most recent versions are expanded" not in text
+        summary = "Show earlier versions and the roadmap ahead (v1.7.2 → v1.0.0, 13 versions)"
+        planned = "### In progress / Planned"
+    assert summary in text, f"{readme} 折叠区标题未同步到 v1.7.2 起"
     roadmap = text.split("## 路线图" if readme == "README.md" else "## Roadmap", 1)[1].split("\n## ", 1)[0]
     visible = roadmap.split("<details>", 1)[0]
-    for version in ("v1.7.2", "v1.7.1", "v1.7.0"):
-        assert version in visible, f"{readme} 默认展开区缺 {version}"
-    for version in ("v1.6.0", "v1.5.3"):
-        assert version not in visible, f"{readme} {version} 应折叠"
-        assert version in roadmap, f"{readme} 折叠区缺 {version}"
+    assert "### v1.7.3" in visible, f"{readme} 默认展开区缺当前最新版 v1.7.3"
+    # 按版本标题判断，不用裸版本号：v1.7.3 条目正文会如实提到 v1.7.2 的发布范围。
+    for version in ("v1.7.2", "v1.7.1", "v1.7.0", "v1.6.0", "v1.5.3"):
+        assert f"### {version}" not in visible, f"{readme} {version} 版本段应折叠"
+        assert f"### {version}" in roadmap, f"{readme} 折叠区缺 {version} 版本段"
+    assert planned not in visible, f"{readme} 后续计划也应折叠"
+    assert planned in roadmap, f"{readme} 折叠区缺后续计划小节"
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
+def test_comparison_table_collapses_full_table_and_guide(readme):
+    """对照表短表常驻，完整表与「怎么选」必须包在同一组 <details> 内默认收起。
+
+    曾经短表后的 <summary> 缺了 <details> 开标签，浏览器把完整表全部展开，
+    这里锁住折叠结构，避免只改文案不改标签导致的回归。
+    """
+    text = _read(readme)
+    head = "### 对照知名开源项目" if readme == "README.md" else "### Compared with well-known open-source projects"
+    section = text.split(head, 1)[1].split("\n## ", 1)[0]
+    short_head = "最近新增的 5 个对照项目" if readme == "README.md" else "The 5 most recently added"
+    full_summary = "展开查看完整对照表" if readme == "README.md" else "Show the full comparison table"
+    guide_head = "**怎么选**" if readme == "README.md" else "**How to choose"
+    assert "<details>" in section, f"{readme} 对照表缺 <details> 开标签，完整表会全部展开"
+    assert "</details>" in section, f"{readme} 对照表缺 </details> 闭合标签"
+    open_tag = section.index("<details>")
+    close_tag = section.index("</details>")
+    assert section.index(short_head) < open_tag, f"{readme} 短表应在折叠区之外"
+    assert full_summary in section[open_tag:close_tag], f"{readme} 完整表 summary 应在折叠区内"
+    assert guide_head in section[open_tag:close_tag], f"{readme}「怎么选」应一起折叠"
+    assert section.count("<details>") == section.count("</details>") == 1, f"{readme} 对照表折叠标签应成对且只有一组"
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
@@ -169,7 +196,7 @@ def test_roadmap_records_this_round(readme):
             "对标 Text-Statistics", "对标 text-count", "英文可读性评分", "平假名/片假名", "社交渠道字数检查",
             "对标 RegExr", "grex", "regex-tester-with-explainer", "逐 token", "重复子串量化",
             "对标 json_repair", "容错修复", "对标 json-formatter", "结构统计", "树形视图",
-            "对标 JSONify", "差异统计筛选", "实时查询", "全量 pytest 1218 通过",
+            "对标 JSONify", "差异统计筛选", "实时查询", "全量 pytest 1220 通过",
             "对标 CyberChef", "对标 Ciphey", "对标 VeraCrypt", "Auto Bake", "密钥文件", "PIM",
             "依赖升级（#623）", "reportlab 锁 4.5.1", "python-dateutil 锁 2.9",
         )
@@ -186,7 +213,7 @@ def test_roadmap_records_this_round(readme):
             "Text-Statistics inspired", "text-count inspired", "English readability scores", "hiragana/katakana", "social platform",
             "RegExr", "grex", "regex-tester-with-explainer inspired", "token-by-token", "Repeated-substring quantification",
             "json_repair inspired", "bounded repair", "json-formatter inspired", "structure stats", "tree view",
-            "JSONify inspired", "diff buckets", "live JSONPath queries", "full pytest suite 1218 passing",
+            "JSONify inspired", "diff buckets", "live JSONPath queries", "full pytest suite 1220 passing",
             "CyberChef inspired", "Ciphey inspired", "VeraCrypt inspired", "Auto Bake", "keyfile", "PIM",
             "Dependency updates (#623)", "reportlab pinned to 4.5.1", "python-dateutil pinned to 2.9",
         )
@@ -315,8 +342,8 @@ def test_demo_doc_points_to_manual_for_new_features(doc):
 def test_news_banner_refers_to_latest_release(readme):
     """News 条长期停在 v1.5.1，读者会以为后面没再发布；锁住最新版本。"""
     text = _read(readme)
-    assert "News · v1.7.2" in text, f"{readme} 的 News 还停在旧版本"
-    assert "releases/tag/v1.7.2" in text, f"{readme} 的 News 缺最新 Release 链接"
+    assert "News · v1.7.3" in text, f"{readme} 的 News 还停在旧版本"
+    assert "releases/tag/v1.7.3" in text, f"{readme} 的 News 缺最新 Release 链接"
     assert "releases/tag/v1.5.1" not in text, f"{readme} 仍残留旧版 News 链接"
 
 
@@ -406,13 +433,13 @@ def test_deep_docs_have_both_languages_and_entry_points():
 def test_contributing_records_browser_regression_scale():
     """E2E 文件数从 20 涨到 27 后，两份贡献文档都漏改过，这里锁住口径。"""
     for name, current, stale in (
-        ("CONTRIBUTING.md", "28 test files", "27 test files"),
-        ("docs/contributing.zh-CN.md", "28 个用例文件", "27 个用例文件"),
-        ("README.md", "28 个用例文件", "27 个用例文件"),
-        ("README.en.md", "28 test files", "27 test files"),
+        ("CONTRIBUTING.md", "29 test files", "28 test files"),
+        ("docs/contributing.zh-CN.md", "29 个用例文件", "28 个用例文件"),
+        ("README.md", "29 个用例文件", "28 个用例文件"),
+        ("README.en.md", "29 test files", "28 test files"),
     ):
         text = _read(name)
-        assert current in text, f"{name} 的 E2E 文件数没同步到 28"
+        assert current in text, f"{name} 的 E2E 文件数没同步到 29"
         assert stale not in text, f"{name} 仍残留旧文件数「{stale}」"
 
 
@@ -425,7 +452,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             "README.md",
             zh_readme,
             (
-                "News · v1.7.2", "releases/tag/v1.7.2",
+                "News · v1.7.3", "releases/tag/v1.7.3",
                 "最近新增的 5 个对照项目", "完整对照表（40 个项目）", "展开查看完整对照表（40 个项目）",
                 "✅ 已完成 | 对标 Superset / Metabase / Redash",
                 "✅ 已完成 | 对标 delta", "ZIP 文件对比",
@@ -434,13 +461,13 @@ def test_global_docs_cover_platform_parity_and_honest_status():
                 "对标 json_repair", "容错修复", "json-formatter", "子串搜索", "JSONify", "实时查询",
                 "对标 CyberChef", "对标 Ciphey", "对标 VeraCrypt", "Auto Bake", "密钥文件", "PIM",
             ),
-            ("预览 · v1.7.1", "预览 · v1.7.2", "🔄 待合入", "最近新增的 14 个对照项目", "最近新增的 9 个对照项目", "（29 个项目）"),
+            ("预览 · v1.7.1", "预览 · v1.7.2", "News · v1.7.2", "🔄 待合入", "最近新增的 14 个对照项目", "最近新增的 9 个对照项目", "（29 个项目）"),
         ),
         (
             "README.en.md",
             en_readme,
             (
-                "News · v1.7.2", "releases/tag/v1.7.2",
+                "News · v1.7.3", "releases/tag/v1.7.3",
                 "The 5 most recently added", "full comparison table (40 projects)", "40 projects",
                 "✅ Shipped | Superset / Metabase / Redash inspired",
                 "✅ Shipped | delta inspired", "ZIP file comparison",
@@ -449,7 +476,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
                 "json_repair", "bounded repair", "json-formatter", "substring search", "JSONify", "live queries",
                 "CyberChef inspired", "Ciphey inspired", "VeraCrypt inspired", "Auto Bake", "keyfile", "PIM",
             ),
-            ("Preview · v1.7.1", "Preview · v1.7.2", "🔄 Pending merge", "14 most recently added", "9 most recently added", "29 projects"),
+            ("Preview · v1.7.1", "Preview · v1.7.2", "News · v1.7.2", "🔄 Pending merge", "14 most recently added", "9 most recently added", "29 projects"),
         ),
     ):
         for needle in needles:
@@ -475,7 +502,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
         "## 48. 对标 RegExr / grex / regex-tester-with-explainer",
         "## 49. 对标 CyberChef / Ciphey / VeraCrypt",
         "## 50. 对标 json_repair / json-formatter / JSONify",
-        "ZIP 文件对比", "tree-sitter", "ReDoS", "1218 passed",
+        "ZIP 文件对比", "tree-sitter", "ReDoS", "1220 passed",
         "Auto Bake", "线索子串", "不兼容 VeraCrypt", "20,000 字符",
         "容错修复", "实时查询", "20 万字符",
         "Gunning Fog", "Dale-Chall", "同音异义词", "平台按字节权重的精算",

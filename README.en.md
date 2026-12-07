@@ -24,7 +24,7 @@
 
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
 
-> **📢 News · v1.7.2**: Text comparison borrows from delta / difftastic / WinMerge — change-group navigation with inline word highlights, JSON structural diffs and ZIP file comparison with strict safety limits. Word counter borrows from Text-Statistics / text-count — English readability scores, Japanese kana breakdown, three reading-speed tiers and social channel character checks. Regex tester borrows from RegExr / grex / regex-tester-with-explainer — token-by-token plain-English explanation, hover details with a syntax cheat sheet and repeated-substring quantification. Crypto tools borrow from CyberChef / Ciphey / VeraCrypt — automatic decode chains, recipe pipelines, Auto Bake and PIM/keyfile derivation. JSON tools borrow from json_repair / json-formatter / JSONify — bounded repair with an itemized trail, structure stats and search, comparison options with diff filtering and live queries. All five sets are merged. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.2).
+> **📢 News · v1.7.3**: Completion release — the v1.7.2 tag predates #620 / #621, so this version formally ships the crypto tools (automatic decode chains, recipe pipelines, Auto Bake and PIM/keyfile derivation from CyberChef / Ciphey / VeraCrypt) and the JSON tools (bounded repair, structure stats and search, comparison options with diff filtering and live queries from json_repair / json-formatter / JSONify). It also brings the dependency bumps, a global docs consistency pass, and homepage display polish (only 5 comparison projects visible, roadmap expanded to the latest version only, architecture overview updated with the CLI and TypeScript report viewer). Together with the three parity sets already in v1.7.2, all five now ship in a release. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.3).
 >
 > Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1218%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1220%20passed-blue)](#tests)
 
 </div>
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.2` (the CLI image uses `v1.7.2-cli`). Build both targets locally:
+Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.3` (the CLI image uses `v1.7.3-cli`). Build both targets locally:
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -606,12 +606,15 @@ We adopt good designs from these projects where they fit (trade-offs recorded in
 | Prompts need frequent tuning | Prompts live in YAML — edit and it takes effect without a rebuild; key design trade-offs in [DESIGN.md](DESIGN.md) |
 | Wondering if defect performance improved | Outcome-based health score (0–100 + four bands) plus baseline snapshot comparison; no trend guesswork from a single run |
 | Sharing reports externally without leaking names or needing the original folder | `--anonymize` swaps case names/IDs for stable aliases (mapping kept separate); `report-from-zip` reverse-renders the archive into offline HTML |
+| Running in CI without launching the whole UI | A standalone `cli.py` reuses the same execution core to run a collection and emit JUnit / reports in one command — no second engine |
+| Sharing a report with someone who has nothing installed | The viewer builds into a single dependency-free HTML file shipped with the package; it opens in a browser with no Node or Python needed |
 | Config edits surviving upgrades | Layered settings (built-in defaults + user override), backed up before write with tightened permissions |
 
 ```mermaid
 flowchart TB
   subgraph Entry[Entry]
-    A[streamlit_app.py]
+    A[streamlit_app.py UI entry]
+    A2[cli.py command-line entry]
   end
   subgraph UI[UI layer]
     B[Tool pages ui/pages]
@@ -622,6 +625,11 @@ flowchart TB
     E[Tool cores tools]
     F[API automation/performance/security]
     G[Verification and audit core]
+    R[Report rendering reporting]
+  end
+  subgraph Viewer[Offline report viewer]
+    V1[web/report-viewer TypeScript source]
+    V2[report_viewer.html shipped with the package]
   end
   subgraph Out[Output layer]
     H[CSV/Excel/JSON/reports]
@@ -629,12 +637,17 @@ flowchart TB
   end
   A --> B --> E --> H
   A --> C
+  A2 --> F
+  A2 --> R
   D --> B
   D --> C
   F --> H
+  R --> V1 --> V2 --> H
   E --> G --> I
   H --> I
 ```
+
+> The report viewer is a dependency-free TypeScript rendering layer (`web/report-viewer/`) built with Node's built-in TypeScript stripping. Its `report_viewer.html` artifact ships inside the Python package, and the Python side only inlines data — end users never install Node. See the [architecture review](docs/architecture-review.zh-CN.md).
 
 <details>
 <summary>Usage boundaries</summary>
@@ -705,7 +718,19 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 
 ## Roadmap
 
-Listed newest version first; the 3 most recent versions are expanded by default, older ones are collapsed below. Each version shows its release date.
+Listed newest version first; only the current latest version is expanded by default, while older versions and the roadmap ahead are collapsed below. Each version shows its release date.
+
+### v1.7.3 · 2026-12-07
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | Completion release: the v1.7.2 tag predates #620 / #621, so this version formally ships the crypto tools (CyberChef / Ciphey / VeraCrypt) and JSON tools (json_repair / json-formatter / JSONify) |
+| ✅ Shipped | Dependency bumps (#623), CI action bump (#622), global README consistency pass (#625): fixed comparison-table collapse tags, synced counts and four-language docs |
+| ✅ Shipped | Homepage display polish: only the 5 newest comparison projects stay visible, the full table and "how to choose" are collapsed; the roadmap expands only the latest version; the architecture overview now shows the standalone CLI and TypeScript report viewer |
+| ✅ Shipped | Release messaging fix: News and roadmap now point to v1.7.3, with an honest note about what v1.7.2 actually shipped |
+
+<details>
+<summary>Show earlier versions and the roadmap ahead (v1.7.2 → v1.0.0, 13 versions)</summary>
 
 ### v1.7.2 · 2026-12-06
 
@@ -721,7 +746,7 @@ Listed newest version first; the 3 most recent versions are expanded by default,
 | ✅ Shipped | json_repair inspired: strict fast path plus bounded repair (comments / single quotes / trailing commas / truncated brackets) with an itemized action trail |
 | ✅ Shipped | json-formatter inspired: structure stats, tree view, substring search, local UTF-8 file upload and indent options |
 | ✅ Shipped | JSONify inspired: ignore whitespace / case / array order, structure-only mode, diff buckets and live JSONPath queries |
-| ✅ Shipped | JSON tool regression: 10 new unit tests plus one E2E file, full pytest suite 1218 passing |
+| ✅ Shipped | JSON tool regression: 10 new unit tests plus one E2E file, full pytest suite 1220 passing |
 | ✅ Shipped | Word counter regression: 14 new unit tests plus one E2E file, full pytest suite 1184 passing |
 | ✅ Shipped | CyberChef inspired: Auto Bake, operation search, recipe pipelines with step intermediates, input kept locally |
 | ✅ Shipped | Ciphey inspired: bounded-depth auto decode, plaintext confidence scoring and a crib substring, with mandatory human review |
@@ -744,9 +769,6 @@ Listed newest version first; the 3 most recent versions are expanded by default,
 | ✅ Shipped | Six UI engineering fixes: three-tier responsive breakpoints, focus ring and skip link, `html lang` synced to UI language, core-only decoupled Zentao adapters, honest feedback copy, version panel with single source of truth |
 | ✅ Shipped | Three core refactors: generated-script runtime extracted to a real module, typed store facade for cross-page `session_state`, cancellable/streaming subprocess handle |
 | ✅ Shipped | Dependencies: Streamlit 1.65 / pandas 2.3 / NumPy 2.2 / Plotly 7 (#603) |
-
-<details>
-<summary>Show earlier versions (v1.6.0 → v1.0.0, 10 total)</summary>
 
 ### v1.6.0 · 2026-12-04
 
@@ -826,14 +848,14 @@ Listed newest version first; the 3 most recent versions are expanded by default,
 | ✅ Shipped | First-paint performance work and cloud keep-awake |
 | ✅ Shipped | Browser-based end-to-end regression framework |
 
-</details>
-
 ### In progress / Planned
 
 | Status | Item |
 | --- | --- |
 | 🔄 In progress | Browser regression coverage for more tool pages |
 | 📋 Planned | More languages and tools (requests welcome in Issues) |
+
+</details>
 
 ## Community
 
@@ -854,11 +876,11 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1218 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1220 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
-| Browser E2E regression | Maintained in a separate local E2E project (28 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
+| Browser E2E regression | Maintained in a separate local E2E project (29 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
 | Full manual | [MANUAL.md](MANUAL.md) |
 
 </details>
