@@ -487,4 +487,20 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 5. **密钥文件与 PIM 是派生参数演练，不是容器兼容**。口令和最多 3 个密钥文件用长度前缀拼接，避免「ab|c」与「a|bc」撞车；再用 PBKDF2-HMAC-SHA256（10 万次）压成派生材料。CodeQL 首轮把「口令直接进 SHA-256」判成高风险快哈希，改成 PBKDF2 后消除；IPv4/URL/CTF 标志/邮箱识别也从正则改成纯字符串扫描，顺手消掉四条回溯告警。PIM 按 `15000 + PIM × 1000` 换算迭代次数，并强制提示「PIM 忘了等同于密码丢失」。界面和四语说明都写明不兼容 VeraCrypt、不生成/读取容器、不提供隐藏卷——隐藏卷还涉及多快照攻击等不在本项目安全模型内的能力。
 6. **操作搜索是注册表过滤**。编码操作原本由 `get_encoders()` 注册，新增搜索框只在名称与描述里筛选，不改变注册顺序和现有 key；E2E 用「JWT」筛出 `Base64 (URL-safe)`，验证扩展点没有被 UI 改坏。
 
-**验证**：全量 1203 passed。新增 `tests/test_crypto_workbench.py` 12 条单测覆盖多层解码链、明文评分、线索约束、输入上限、配方中间结果、JSON 往返、PIM 公式、密钥文件长度前缀与 KDF 稳定性；另有 5 条 AppTest 页面锁覆盖智能解码、配方、搜索、Auto Bake 与 PIM 切换。浏览器级 E2E 另写 `28-crypto-benchmark.e2e.ts`，覆盖自动解码链、配方中间结果、Auto Bake 无点击刷新、PIM 公式与输入上限报错。文档同步四语工具内说明、MANUAL、README 中英（对照表 34→37、顶层回到 5 项、能力表与路线图）、DESIGN、SCREENSHOTS 中英与贡献/安全文档。跨章节回归锁沿用第 48 节那套，并加入本节 needle。
+**验证**：全量 1215 passed。新增 `tests/test_crypto_workbench.py` 12 条单测覆盖多层解码链、明文评分、线索约束、输入上限、配方中间结果、JSON 往返、PIM 公式、密钥文件长度前缀与 KDF 稳定性；另有 5 条 AppTest 页面锁覆盖智能解码、配方、搜索、Auto Bake 与 PIM 切换。浏览器级 E2E 另写 `28-crypto-benchmark.e2e.ts`，覆盖自动解码链、配方中间结果、Auto Bake 无点击刷新、PIM 公式与输入上限报错。文档同步四语工具内说明、MANUAL、README 中英（对照表 34→37、顶层回到 5 项、能力表与路线图）、DESIGN、SCREENSHOTS 中英与贡献/安全文档。跨章节回归锁沿用第 48 节那套，并加入本节 needle。
+
+## 50. 对标 json_repair / json-formatter / JSONify：把修复、可读性与比较表达搬进本地 JSON 页
+
+**决策**：本轮落地三项能力——json_repair 的「严格解析优先、失败才启发式修复并逐条记录动作」（解析页新增「容错修复」按钮）；json-formatter 的结构统计、树形视图与子串搜索（解析结果区）；JSONify 的对比选项、差异分桶筛选与 JSONPath 实时查询（对比页与查询页）。明确不引入 `json-repair` 依赖、不做 schema 引导修复、不做 URL 加载与浏览器快捷键、不做原生桌面壳与历史记录。
+
+**为什么**：三个项目覆盖 JSON 处理的三个不同痛点。json_repair 面向 LLM 输出里的坏 JSON，强在「先走标准库快路径，再按启发式补全」；json-formatter 解决的是「大 JSON 怎么看」，靠树视图、搜索和统计降低阅读成本；JSONify 把格式化、对比、JSONPath 放在一个 macOS 原生窗口里，比较选项和实时查询最值得借鉴。QA Toolkit 的 JSON 页已有解析、JSONL、JSONPath 与结构对比，缺的是坏输入兜底、结果可读性和「按业务口径比较」。三者都能在现有纯 Python + Streamlit 栈上落地，不需要新运行时。
+
+**实现方式与取舍**：
+
+1. **修复是纯字符扫描，不执行输入**。`json_repair.py` 依次做：剥离前后描述文字、去注释、单引号转双引号、给裸键补引号、Python 字面量归一、去尾逗号、补/修括号。每步只在原文变化时记录动作，`utf-8` 与 `json.dumps` 负责转义；修复完仍要过一次标准库解析。输入 20 万字符、12 步、1000 处编辑上限，防止大输入把页面卡死。与 json_repair 不同，不做 schema 引导修复也不承诺语义等价——结果页始终提示人工复核。
+2. **严格快路径优先**。合法 JSON 直接 `parse_json_text(strict=True)` 返回，不经过任何启发式变换，避免把本来正确的 `"a": 1` 改成 `"\"a\"": 1`。这是 json_repair README 里反复强调的 antipattern 规避：先严格解析，失败才 repair。
+3. **统计与搜索复用已有结构分析**。`analyze_json_structure_safe` 已有 200 层 / 2 万节点上限，本轮把节点数、键数、数组数、最大深度和 UTF-8 字节数直接展示；搜索按键名与标量文本做子串匹配，迭代遍历并限制 100 条命中 / 2 万节点。没有引入正则搜索，避免把用户查询变成 ReDoS 入口。
+4. **对比选项用规范化键做多重集匹配**。`ignore_array_order` 先把元素规范成带类型前缀的字符串，再用桶匹配，避免 O(n²) 两两比较；`structure_only` 把标量统一成 `scalar`，只比较对象/数组/标量的形状。字符串归一化只做 `strip` 与 `casefold`，不做 locale 排序或语言相关折叠。差异分桶按「仅 JSON1 有 / 仅 JSON2 有 / 值类型差异」统计，筛选只改展示，不改变已有差异报告口径。
+5. **实时查询是显式勾选，不是默认行为**。Streamlit 每次控件变化都会 rerun，默认实时会在 2M 字符输入上反复解析。JSONPath 的实时查询默认关闭，勾选后按输入签名判断是否需要重跑；解析页的实时语法校验同样只在 20 万字符以内执行。文件上传只接受本地 UTF-8 且 ≤ 20 万字符，明确不做 URL 加载以守住「数据不出本机」。
+
+**验证**：全量 1215 passed（本轮新增 12 条：`tests/test_json_parity.py` 的 10 条与 `tests/test_tool_docs_consistency.py` 的 2 条四语文档锁 覆盖严格快路径、注释/单引号/尾逗号/截断括号修复、超限与不可修复拒绝、对比选项、结构模式、搜索上限与 3 条 AppTest 页面锁）。浏览器级 E2E 新增 `29-json-parity.e2e.ts`，覆盖容错修复、对比选项与差异筛选、实时查询。文档同步中英 README（对照表 37→40、短表回到 5 项、怎么选、能力表、路线图、测试数与 E2E 文件数）、MANUAL、SECURITY、SCREENSHOTS、CONTRIBUTING 与四语工具内说明。

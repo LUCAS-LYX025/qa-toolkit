@@ -350,3 +350,34 @@ class TestWordCounterDocs:
             text = _text(_locale_docs(locale)["word_counter"])
             for needle in self.LOCALE_NEEDLES[locale]:
                 assert needle.lower() in text.lower(), f"{locale} 字数统计说明缺「{needle}」"
+
+
+class TestJsonDocs:
+    """json_repair / json-formatter / JSONify 对标后，源文与四语必须写清能力和边界。"""
+
+    SOURCE_NEEDLES = (
+        "容错修复", "修复动作", "人工复核", "20 万字符", "结构统计", "子串搜索",
+        "忽略数组顺序", "仅比较结构", "差异筛选", "实时查询", "默认关闭",
+    )
+    LOCALE_NEEDLES = {
+        "zh-CN": ("容错修复", "修复动作", "人工复核", "20 万字符", "结构统计", "子串搜索", "忽略数组顺序", "仅比较结构", "差异筛选", "实时查询", "默认关闭"),
+        "en-US": ("Repair JSON", "repair action", "human review", "200,000", "Structure stats", "substring search", "array order", "structure only", "diff filter", "Live query", "off by default"),
+        "zh-TW": ("容錯修復", "修復動作", "人工覆核", "20 萬字元", "結構統計", "子字串搜尋", "忽略陣列順序", "僅比較結構", "差異篩選", "即時查詢", "預設關閉"),
+        "ko-KR": ("복구", "복구 동작", "검토", "20만 자", "구조 통계", "부분 문자열 검색", "배열 순서 무시", "구조만 비교", "차이 필터", "실시간 쿼리", "기본 꺼짐"),
+    }
+
+    def test_source_mentions_new_capabilities_and_limits(self):
+        text = "\n".join(
+            _text(_source_docs()[name]) for name in ("json_parser", "json_comparison", "jsonpath_tool")
+        )
+        for needle in self.SOURCE_NEEDLES:
+            assert needle in text, f"源文 JSON 说明缺「{needle}」"
+
+    def test_every_locale_mentions_new_capabilities_and_limits(self):
+        for locale in LOCALES:
+            docs = _locale_docs(locale)
+            text = "\n".join(
+                _text(docs[name]) for name in ("json_parser", "json_comparison", "jsonpath_tool")
+            )
+            for needle in self.LOCALE_NEEDLES[locale]:
+                assert needle.lower() in text.lower(), f"{locale} JSON 说明缺「{needle}」"

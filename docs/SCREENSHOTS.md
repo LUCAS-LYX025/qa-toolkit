@@ -259,18 +259,21 @@ This page walks through all 17 tools of QA Toolkit using **real screenshots and 
 
 ### 4.2 JSON tools
 
-**What it does**: Formatting, validation, comparison and JSONPath extraction — four high-frequency actions on one page.
+**What it does**: Repair the broken JSON a model handed you, then format it, inspect structure, search fields, compare documents and run JSONPath queries — all in one page.
 
 **How to use it**:
 
-1. **Parse JSON** validates syntax; strict mode rejects NaN / Infinity; JSONL can be parsed line by line.
-2. **✨ Format** reflows with 2- or 4-space indentation, with optional key sorting and Chinese-to-`\uXXXX` conversion.
-3. To compare two documents, use **JSON data compare**; the numeric-equivalence switch treats `1` and `1.0` as equal.
-4. To get one field, use **JSONPath query**.
+1. Paste JSON into the parse tab. Syntax is checked locally as you edit; strict mode rejects NaN / Infinity, and JSONL can be parsed line by line.
+2. If parsing fails, click **🛠️ Repair JSON** and read the itemized repair trail before accepting it. Valid JSON takes the strict fast path and is never rewritten.
+3. **✨ Format** offers 2 / 3 / 4 spaces, Tab or compact output. The result area shows structure stats, a tree view and substring search. You can also upload a local UTF-8 file (up to 200,000 characters).
+4. In the compare tab, open **Comparison options** to ignore surrounding whitespace, case or array order, or to compare structure only. Use the diff filter to switch between "only in JSON1", "only in JSON2" and "value/type differences".
+5. In the query tab, enable **Live query** to run as the input or expression changes; otherwise click **Run query**.
 
-**What to look at**: Validation errors include line and column numbers; in the comparison view, additions and deletions are coloured separately.
+**What to look at**: The repair trail matters more than the final value — it is easy to miss a semantic change such as `True` becoming `true`. In comparison, watch the difference count and the three buckets; if differences remain after ignoring array order, an element is likely genuinely missing. With live queries, read the match count together with the expression.
 
 ![JSON tools: JSON pasted and parsed](images/demo-json-tools.webp)
+
+> The animation stops at "JSON pasted and parsed". Repair, structure stats and search, comparison options with filtering, and live queries are new this round and are not recorded yet; follow the numbered steps above in the tool.
 
 <details>
 <summary>Static screenshot: JSON tools</summary>
