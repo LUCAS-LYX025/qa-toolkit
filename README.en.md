@@ -24,9 +24,9 @@
 
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
 
-> **📢 News · v1.7.1**: Log analysis borrows from lnav / Graylog / Loki — format detection, gzip/zip import, level histograms, label facets, saved condition presets and alert thresholds. BI analysis borrows from Superset / Metabase / Redash — dashboard-wide filters, AST-allowlisted calculated metrics, saved charts and multi-card dashboards, field X-Ray and metric alerts. Both sets are merged, with 1,137 pytest cases and 105 E2E cases across 25 files passing. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.1).
+> **📢 News · v1.7.2**: Text comparison borrows from delta / difftastic / WinMerge — change-group navigation with inline word highlights, JSON structural diffs and ZIP file comparison with strict safety limits. Word counter borrows from Text-Statistics / text-count — English readability scores, Japanese kana breakdown, three reading-speed tiers and social channel character checks. Regex tester borrows from RegExr / grex / regex-tester-with-explainer — token-by-token plain-English explanation, hover details with a syntax cheat sheet and repeated-substring quantification. Crypto tools borrow from CyberChef / Ciphey / VeraCrypt — automatic decode chains, recipe pipelines, Auto Bake and PIM/keyfile derivation. JSON tools borrow from json_repair / json-formatter / JSONify — bounded repair with an itemized trail, structure stats and search, comparison options with diff filtering and live queries. All five sets are merged. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.2).
 >
-> **🔎 Preview · v1.7.2**: Text comparison borrows from delta / difftastic / WinMerge — change-group navigation with inline word highlights, JSON structural diffs and ZIP file comparison with strict safety limits. Word counter borrows from Text-Statistics / text-count — English readability scores, Japanese kana breakdown, three reading-speed tiers and social channel character checks. JSON tools borrow from json_repair / json-formatter / JSONify — bounded repair with an audit trail, structure stats and search, comparison options with diff filtering, and live queries. Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
+> Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
 <img src="docs/images/demo-navigate-en.webp" alt="QA Toolkit demo: browse all 17 tools and switch into one" width="100%" />
 
@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1196%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1215%20passed-blue)](#tests)
 
 </div>
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.1` (the CLI image uses `v1.7.1-cli`). Build both targets locally:
+Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.2` (the CLI image uses `v1.7.2-cli`). Build both targets locally:
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -296,7 +296,7 @@ Switch tools from the sidebar. Every tool page has its own docs; four pages — 
 | 🔢 Word counter | Character / word / paragraph counts, word frequency, duplicate-line diagnosis, English readability scores, Japanese kana breakdown, three reading-speed tiers, social channel character checks | Multiple export formats |
 | 🔣 Regex tester | Tune expressions, inspect groups, explain token-by-token, generate examples in several languages | Matches, token explanations, code snippets |
 | 🕒 Time processor | Timestamp conversion, interval calculation, date arithmetic | Time strings |
-| 🔐 Crypto tools | Base64, MD5, SHA, RSA, URL, HTML, Unicode, Hex | Result text |
+| 🔐 Crypto tools | Base64, MD5, SHA, RSA, URL, HTML, Unicode, Hex; automatic decode chains and recipe pipelines, Auto Bake, PIM/keyfile derivation | Result text, decode chain, recipe intermediates |
 | 🌐 IP/domain lookup | IP ownership, domain info, URL parsing, bulk support | Tables |
 | 🖼️ Image processor | Format conversion, resize, crop, rotate, watermark | Image files |
 
@@ -413,6 +413,9 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | JSON structure stats / tree view / substring search | ◐ | ◐ | ✓ | ✓ |
 | JSON compare ignoring whitespace / case / array order with diff filtering | ◐ | ◐ | — | ✓ |
 | Live JSONPath queries (run as input changes) | ◐ | ◐ | ✓ | ✓ |
+| Automatic decode chains / plaintext confidence / crib substring | ◐ | — | — | ✓ |
+| Auto Bake / operation search / step-by-step recipes with intermediates | ◐ | ✓ | — | ✓ |
+| Keyfile + PIM-to-iteration KDF drills | ◐ | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -431,11 +434,11 @@ The 5 most recently added comparison projects:
 | [json_repair](https://github.com/mangiucugna/json_repair) | Repairs malformed JSON from LLMs and logs (strict fast path + bounded heuristics) | Low (Python library) | Fallback for model output or hand-pasted broken JSON | Strict-first parsing, an itemized repair trail and 200K-character / 12-step caps informed "Repair JSON" (no schema-guided repair, no semantic-equivalence promise) |
 | [json-formatter](https://github.com/koniz-dev/json-formatter) | Local JSON formatter page (validation / tree view / search / statistics) | Low (static page) | Inspect structure and find fields quickly | Structure stats, tree view and substring search informed the parse result; no URL loading or keyboard shortcuts, keeping it local-first |
 | [JSONify](https://github.com/andy-zhangtao/JSONify) | Native macOS JSON tool (format / compare / JSONPath) | Low (dmg) | Three-in-one JSON work on a desktop | Ignore whitespace / case / array order, structure-only mode, diff buckets and live queries informed the compare and query tabs (no native UI or session history) |
-| [regex-tester-with-explainer](https://github.com/0xelitesystem/regex-tester-with-explainer) | Regex tester + token-by-token plain-English explanation (single offline file) | Low (static page) | Understand someone else's regex | Plain-language per-token breakdown, color coding and engine-difference notes informed "Expression explained" (no browser themes, no regex generation) |
-| [grex](https://github.com/pemistahl/grex) | Generate regexes from sample strings (DFA minimization + repetition quantification) | Low (CLI / Rust lib) | Derive a starting regex from samples | Repeated-substring quantification (`ababab` -> `(?:ab){3}`) informed example-based generation (no DFA state minimization, no full character-class conversion) |
-<summary>Show the full comparison table (37 projects) and how to choose</summary>
+| [CyberChef](https://github.com/gchq/CyberChef) | Browser-based crypto and encoding workbench (recipes, Auto Bake, Magic detection) | Low (web / single file) | Peeling apart unknown encoding chains | Auto Bake, operation search, step-by-step recipes and intermediate results informed the crypto tools (no 2 GB files, breakpoints or URL sharing) |
+| [Ciphey](https://github.com/Ciphey/Ciphey) | Automatic multi-layer decoder/cracker (decoder-chain search + plaintext checks) | Mid (CLI) | Finding the plaintext when the cipher is unknown | Bounded-depth auto decode, heuristic plaintext scoring and a crib substring informed "Smart decode" (no Brainfuck execution, no hash cracking) |
+<summary>Show the full comparison table (40 projects) and how to choose</summary>
 
-**Full comparison table** (grouped by category, 37 projects)
+**Full comparison table** (grouped by category, 40 projects)
 
 > API debugging & traffic
 
@@ -485,6 +488,14 @@ The 5 most recently added comparison projects:
 | [audiocraft](https://github.com/facebookresearch/audiocraft) | Audio generation models (MusicGen, etc.) | High (GPU + weights) | Audio / music generation | One-doc-per-model, install pitfalls up front, and split code/weight licensing informed our docs (audio generation is out of scope) |
 | [distilabel](https://github.com/argilla-io/distilabel) | Synthetic data + AI feedback pipelines | Mid (LLM providers needed) | Preference datasets, LLM eval sets | LLM eval export formats (Alpaca / ShareGPT / JSONL) and the use-case wall were adopted; the LLM pipeline itself is out of scope |
 | [easy-dataset](https://github.com/ConardLi/easy-dataset) | LLM dataset annotation tool | Low-Mid (desktop/NPM/Docker) | Dataset curation and labeling | Badge wall / News / demo video slots and scenario-grouped feature tables were adopted in the README (desktop packaging is out of scope) |
+
+> Crypto and encoding
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [CyberChef](https://github.com/gchq/CyberChef) | Browser-based crypto/encoding workbench (recipes, Auto Bake, Magic detection) | Low (web / single file) | Peeling apart unknown encoding chains | Auto Bake, operation search, step-by-step recipes and intermediate results informed the crypto tools (no 2 GB files, breakpoints or URL sharing) |
+| [Ciphey](https://github.com/Ciphey/Ciphey) | Automatic multi-layer decoder (decoder-chain search + plaintext checks) | Mid (CLI) | Finding plaintext when the cipher is unknown | Bounded-depth auto decode, heuristic plaintext scoring and a crib substring informed "Smart decode" (no Brainfuck execution, no hash cracking) |
+| [VeraCrypt](https://github.com/veracrypt/VeraCrypt) | Open-source disk encryption (keyfiles + PIM iterations + hidden volumes) | Mid (installer) | Strong cross-platform encrypted volumes | Keyfile authentication factors and PIM-to-iteration conversion informed PBKDF2 (no container read/write, no hidden-volume claim) |
 
 > Text comparison
 
@@ -569,6 +580,9 @@ The 5 most recently added comparison projects:
 - A model returned JSON with comments, single quotes or a truncated tail, and you need to see exactly what was changed → json_repair is more specialized; here you get bounded heuristics with an itemized repair trail, and human review stays mandatory
 - Just want to inspect structure, search fields and see stats → json-formatter is lighter; here the same ideas live inside the parse result, with data staying local
 - Want format, compare and JSONPath in one desktop app → JSONify is more complete; here you get its comparison options, diff filtering and live queries, without a native shell or session history
+- Want to drag operations, set breakpoints and share recipe URLs in a browser → CyberChef is more complete; here you get Auto Bake, operation search and step intermediates with input kept locally
+- Want to crack hashes or run Brainfuck from the command line → Ciphey is the right tool; here you get bounded encoding-chain detection that always asks for human review
+- Need to create or mount real encrypted or hidden volumes → use VeraCrypt; here the keyfile and PIM ideas only drive local KDF parameter drills
 - Need the full "requirements → cases → execution → report → sign-off" chain with data staying on your machine → that's where QA Toolkit fits
 
 We adopt good designs from these projects where they fit (trade-offs recorded in `DESIGN.md`), but the boundary is clear: no multi-tenancy, no hosted mocks, no heavyweight script engine — determinism and low friction of a single-machine tool come first.
@@ -691,22 +705,26 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 
 Listed newest version first; the 3 most recent versions are expanded by default, older ones are collapsed below. Each version shows its release date.
 
-### v1.7.2 · 2026-12-06 (in progress)
+### v1.7.2 · 2026-12-06
 
 | Status | Item |
 | --- | --- |
-| 🔄 Pending merge | delta inspired: previous/next change-group navigation, side-by-side line numbers and context, inline word highlights, syntax-highlight choice |
-| 🔄 Pending merge | difftastic inspired: JSON path-based structural diff, object key order ignored, fallback to line diff on parse failure or budget overrun |
-| 🔄 Pending merge | WinMerge inspired: ZIP file comparison and manifest, glob filter, path and decompression safety limits |
+| ✅ Shipped | delta inspired: previous/next change-group navigation, side-by-side line numbers and context, inline word highlights, syntax-highlight choice |
+| ✅ Shipped | difftastic inspired: JSON path-based structural diff, object key order ignored, fallback to line diff on parse failure or budget overrun |
+| ✅ Shipped | WinMerge inspired: ZIP file comparison and manifest, glob filter, path and decompression safety limits |
 | ✅ Shipped | Global docs sync: Chinese/English benchmark table, how-to-choose, capability table and roadmap, DESIGN, MANUAL, demos plus contributing/security docs |
-| 🔄 Pending merge | Text-Statistics inspired: Flesch / FK grade / Gunning Fog English readability scores with rule-based syllable estimates |
-| 🔄 Pending merge | text-count inspired: hiragana/katakana breakdown, three reading-speed tiers, six social platform character checks |
-| 🔄 Pending merge | RegExr inspired: hover details and syntax cheat sheet · grex inspired: Repeated-substring quantification · regex-tester-with-explainer inspired: token-by-token plain-English explanation |
-| 🔄 Pending merge | json_repair inspired: strict fast path plus bounded repair (comments / single quotes / trailing commas / truncated brackets) with an itemized action trail |
-| 🔄 Pending merge | json-formatter inspired: structure stats, tree view, substring search, local UTF-8 file upload and indent options |
-| 🔄 Pending merge | JSONify inspired: ignore whitespace / case / array order, structure-only mode, diff buckets and live JSONPath queries |
-| ✅ Shipped | JSON tool regression: 10 new unit tests plus one E2E file, full pytest suite 1196 passing |
+| ✅ Shipped | Text-Statistics inspired: Flesch / FK grade / Gunning Fog English readability scores with rule-based syllable estimates |
+| ✅ Shipped | text-count inspired: hiragana/katakana breakdown, three reading-speed tiers, six social platform character checks |
+| ✅ Shipped | RegExr inspired: hover details and syntax cheat sheet · grex inspired: Repeated-substring quantification · regex-tester-with-explainer inspired: token-by-token plain-English explanation |
+| ✅ Shipped | json_repair inspired: strict fast path plus bounded repair (comments / single quotes / trailing commas / truncated brackets) with an itemized action trail |
+| ✅ Shipped | json-formatter inspired: structure stats, tree view, substring search, local UTF-8 file upload and indent options |
+| ✅ Shipped | JSONify inspired: ignore whitespace / case / array order, structure-only mode, diff buckets and live JSONPath queries |
+| ✅ Shipped | JSON tool regression: 10 new unit tests plus one E2E file, full pytest suite 1215 passing |
 | ✅ Shipped | Word counter regression: 14 new unit tests plus one E2E file, full pytest suite 1184 passing |
+| ✅ Shipped | CyberChef inspired: Auto Bake, operation search, recipe pipelines with step intermediates, input kept locally |
+| ✅ Shipped | Ciphey inspired: bounded-depth auto decode, plaintext confidence scoring and a crib substring, with mandatory human review |
+| ✅ Shipped | VeraCrypt inspired: keyfile authentication factors and PIM-to-iteration conversion for PBKDF2 (no container compatibility) |
+| ✅ Shipped | Crypto regression: new unit tests and E2E for auto decode, recipes, Auto Bake and PIM switching, plus four-locale docs sync |
 
 ### v1.7.1 · 2026-12-05
 
@@ -833,7 +851,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1196 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1215 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |

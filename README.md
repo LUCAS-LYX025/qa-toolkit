@@ -24,9 +24,9 @@
 
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
-> **📢 News · v1.7.1**：日志分析对标 lnav / Graylog / Loki——格式识别、gzip/zip 导入、级别直方图、标签分面、条件预设与阈值告警；BI 数据分析对标 Superset / Metabase / Redash——全局过滤联动、AST 白名单计算指标、图表预设与多卡片仪表盘、字段 X-Ray、指标告警。两组改进均已合入，1137 条 pytest 与 25 个文件的 105 条 E2E 全绿。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.1)。
+> **📢 News · v1.7.2**：文本对比对标 delta / difftastic / WinMerge——差异组导航与行内词级高亮、JSON 结构差异、ZIP 文件对比与安全上限；字数统计对标 Text-Statistics / text-count——英文可读性评分、日文假名分类、三档阅读时长与社交渠道字数检查；正则工具对标 RegExr / grex / regex-tester-with-explainer——逐 token 表达式详解、悬停详情与语法速查、重复子串量化；加密工具对标 CyberChef / Ciphey / VeraCrypt——自动解码链、配方流水线、Auto Bake、PIM 与密钥文件派生；JSON 工具对标 json_repair / json-formatter / JSONify——有界容错修复并列出修复动作、结构统计与搜索、对比选项与差异筛选、实时查询。五组改进均已合入。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.2)。
 >
-> **🔎 预览 · v1.7.2**：文本对比对标 delta / difftastic / WinMerge——差异组导航与行内词级高亮、JSON 结构差异、ZIP 文件对比与安全上限；字数统计对标 Text-Statistics / text-count——英文可读性评分、日文假名分类、三档阅读时长与社交渠道字数检查；JSON 工具对标 json_repair / json-formatter / JSONify——有界容错修复并列出修复动作、结构统计与搜索、对比选项与差异筛选、实时查询。操作说明见 [MANUAL.md](MANUAL.md)，界面与功能演示见 [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md)。
+> 操作说明见 [MANUAL.md](MANUAL.md)，界面与功能演示见 [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md)。
 
 <img src="docs/images/demo-navigate.webp" alt="QA Toolkit 操作演示：浏览 17 个工具并切换到其中一个" width="100%" />
 
@@ -56,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1196%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1215%20passed-blue)](#测试)
 
 </div>
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.1`（CLI 版对应 `v1.7.1-cli`）。本地构建两个目标：
+浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.2`（CLI 版对应 `v1.7.2-cli`）。本地构建两个目标：
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -296,7 +296,7 @@ flowchart LR
 | 🔢 字数统计工具 | 字符/单词/段落统计、词频、重复行诊断、英文可读性评分、日文假名分类、三档阅读时长、社交渠道字数检查 | 多格式导出 |
 | 🔣 正则测试工具 | 调表达式、看分组、逐段详解、生成多语言示例 | 匹配结果、token 详解、代码片段 |
 | 🕒 时间处理工具 | 时间戳转换、区间计算、日期推算 | 时间字符串 |
-| 🔐 加密/解密工具 | Base64、MD5、SHA、RSA、URL、HTML、Unicode、Hex | 结果文本 |
+| 🔐 加密/解密工具 | Base64、MD5、SHA、RSA、URL、HTML、Unicode、Hex；自动解码链与配方流水线、Auto Bake、PIM 与密钥文件派生 | 结果文本、解码链、配方中间结果 |
 | 🌐 IP/域名查询工具 | IP 归属、域名信息、URL 拆解，支持批量 | 表格 |
 | 🖼️ 图片处理工具 | 格式转换、尺寸调整、裁剪、旋转、加水印 | 图片文件 |
 
@@ -413,6 +413,9 @@ register_workflow(WorkflowSpec(
 | JSON 结构统计 / 树视图 / 子串搜索 | ◐ | ◐ | ✓ | ✓ |
 | JSON 对比忽略空格/大小写/数组顺序 + 差异筛选 | ◐ | ◐ | — | ✓ |
 | JSONPath 实时查询（输入变化即执行） | ◐ | ◐ | ✓ | ✓ |
+| 自动解码链 / 明文可信度 / 线索子串约束 | ◐ | — | — | ✓ |
+| Auto Bake 自动运行 / 操作搜索 / 配方分步与中间结果 | ◐ | ✓ | — | ✓ |
+| 密钥文件 + PIM 换算迭代次数的 KDF 演练 | ◐ | ◐ | — | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -431,11 +434,11 @@ register_workflow(WorkflowSpec(
 | [json_repair](https://github.com/mangiucugna/json_repair) | 修复 LLM/日志里的坏 JSON（严格快路径 + 启发式补引号/括号/注释） | 低（Python 库） | 模型输出或手工粘贴的坏 JSON 兜底 | 严格解析优先、修复动作逐条列出、20 万字符与 12 步上限被吸收进「容错修复」（不做 schema 引导修复、不保证语义等价） |
 | [json-formatter](https://github.com/koniz-dev/json-formatter) | 本地网页 JSON 格式化器（校验 / 树视图 / 搜索 / 统计） | 低（静态页面） | 快速看结构和找字段 | 结构统计、树形视图与子串搜索被吸收进解析结果；不做 URL 加载和快捷键，保持本地优先 |
 | [JSONify](https://github.com/andy-zhangtao/JSONify) | macOS 原生 JSON 工具（格式化 / 对比 / JSONPath） | 低（dmg） | 桌面端三合一 JSON 处理 | 忽略空格/大小写/数组顺序、仅比较结构、差异统计与筛选、实时查询被吸收进对比与查询页（不做原生 UI 与历史记录） |
-| [regex-tester-with-explainer](https://github.com/0xelitesystem/regex-tester-with-explainer) | 正则测试 + token-by-token 大白话解释（单文件离线） | 低（静态页面） | 读懂他人写的正则 | 逐段中文解释、类别着色与引擎差异提示被吸收进「表达式详解」（不做浏览器多主题、不生成正则） |
-| [grex](https://github.com/pemistahl/grex) | 从样例字符串生成正则（DFA 最小化 + 重复子串量化） | 低（CLI / Rust 库） | 由样本反推初始正则 | 重复子串量化（`ababab` → `(?:ab){3}`）思路被吸收进示例反推（不做 DFA 状态最小化、不做字符类全量转换） |
-<summary>展开查看完整对照表（37 个项目）与选择指南</summary>
+| [CyberChef](https://github.com/gchq/CyberChef) | 浏览器里的密码分析与编码工作台（配方、Auto Bake、Magic 自动识别） | 低（网页 / 单文件） | 不知道编码链时逐层拆数据 | Auto Bake、操作搜索、配方分步与中间结果被吸收进加密工具（不做 2GB 文件、断点调试和 URL 分享） |
+| [Ciphey](https://github.com/Ciphey/Ciphey) | 自动多层解码/解密工具（搜索解码链 + 明文判定） | 中（CLI） | 不知道用了哪种编码时快速定位 | 有限深度的自动解码链、明文启发式评分与线索子串约束被吸收进「智能解码」（不执行 Brainfuck、不做 hash 爆破） |
+<summary>展开查看完整对照表（40 个项目）与选择指南</summary>
 
-**完整对照表**（按类别分组，共 37 个项目）
+**完整对照表**（按类别分组，共 40 个项目）
 
 > 接口调试与流量
 
@@ -485,6 +488,14 @@ register_workflow(WorkflowSpec(
 | [audiocraft](https://github.com/facebookresearch/audiocraft) | 音频生成模型集合（MusicGen 等） | 高（GPU + 权重） | 音频/音乐生成 | 每模型独立文档、安装坑前置、代码与权重授权分开的做法被吸收进文档组织（音频生成不做） |
 | [distilabel](https://github.com/argilla-io/distilabel) | 合成数据 + AI 反馈管线 | 中（要接 LLM 供应商） | 构造偏好数据集、LLM 评测集 | LLM 评测导出格式（Alpaca / ShareGPT / JSONL）与案例墙写法被吸收；LLM 管线本身不做 |
 | [easy-dataset](https://github.com/ConardLi/easy-dataset) | LLM 数据集标注工具 | 低-中（桌面/NPM/Docker） | 大模型数据集整理与标注 | 徽章墙 / News / 视频 Demo 的推广位、按场景分组的功能表被吸收进 README（桌面客户端打包不做） |
+
+> 密码与编码
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [CyberChef](https://github.com/gchq/CyberChef) | 浏览器里的编码/加密工作台（配方、Auto Bake、Magic 识别） | 低（网页 / 单文件） | 逐层拆解未知编码 | Auto Bake、操作搜索、配方分步与中间结果被吸收进加密工具（不做 2GB 文件、断点调试与 URL 分享） |
+| [Ciphey](https://github.com/Ciphey/Ciphey) | 自动多层解码工具（搜索解码链 + 明文判定） | 中（CLI） | 不知道用了哪种编码时快速定位 | 有限深度自动解码链、明文启发式评分与线索子串被吸收进「智能解码」（不执行 Brainfuck、不做 hash 爆破） |
+| [VeraCrypt](https://github.com/veracrypt/VeraCrypt) | 开源磁盘加密（密钥文件 + PIM 迭代 + 隐藏卷） | 中（安装包） | 跨平台强加密卷 | 密钥文件认证因子与 PIM 换算迭代次数被吸收进 PBKDF2（不生成/读取容器，不承诺隐藏卷能力） |
 
 > 文本对比
 
@@ -569,6 +580,9 @@ register_workflow(WorkflowSpec(
 - 模型返回了带注释、单引号或截断的 JSON，想看清它到底改了什么 → json_repair 这类库更专业；这里只做有界启发式修复并逐条列出动作，人工复核不可省
 - 只想快速看结构、搜字段和统计 → json-formatter 这类网页更轻；这里把统计、树视图与搜索塞进解析结果，数据仍不出本机
 - 要在桌面端做格式化、对比、JSONPath 三合一 → JSONify 更完整；这里借它的对比选项、差异筛选和实时查询，不做原生应用与历史记录
+- 要在浏览器里拖操作、设断点、分享配方 URL → CyberChef 更完整；这里只借 Auto Bake、操作搜索与分步中间结果，输入始终留在本机
+- 要在命令行里自动爆破 hash 或跑 Brainfuck → Ciphey 更对口；这里只做受限深度的编码链自动识别和人工复核
+- 要创建/挂载真正的加密卷、隐藏卷 → VeraCrypt 才是对的工具；这里只借密钥文件与 PIM 思路做本地 KDF 参数演练
 - 需要「需求 → 用例 → 执行 → 报告 → 签字」一条龙、数据不出本机 → 这种场景才轮到 QA Toolkit
 
 这些项目里好的设计我们尽量吸收（取舍记录在 `DESIGN.md`），但边界也清楚：QA Toolkit 不做多租户、不做托管 Mock、不做重型脚本引擎——单机工具的确定性和低门槛优先。
@@ -691,22 +705,26 @@ flowchart TB
 
 按版本倒序排列，最近 3 个版本默认展开，更早版本折叠在下方。每个版本标注发布日期。
 
-### v1.7.2 · 2026-12-06（进行中）
+### v1.7.2 · 2026-12-06
 
 | 状态 | 事项 |
 | --- | --- |
-| 🔄 待合入 | 对标 delta：差异组上一组/下一组导航、并排行号与上下文、行内词级高亮、语法高亮选择 |
-| 🔄 待合入 | 对标 difftastic：JSON 按路径结构差异、对象键顺序忽略、解析失败/超预算回退行级 diff |
-| 🔄 待合入 | 对标 WinMerge：ZIP 文件对比与文件清单、glob 过滤、路径与解压体积安全上限 |
+| ✅ 已完成 | 对标 delta：差异组上一组/下一组导航、并排行号与上下文、行内词级高亮、语法高亮选择 |
+| ✅ 已完成 | 对标 difftastic：JSON 按路径结构差异、对象键顺序忽略、解析失败/超预算回退行级 diff |
+| ✅ 已完成 | 对标 WinMerge：ZIP 文件对比与文件清单、glob 过滤、路径与解压体积安全上限 |
 | ✅ 已完成 | 全局文档同步：中英 README 对标表/怎么选/能力表/路线图、DESIGN、MANUAL、演示与贡献/安全文档 |
-| 🔄 待合入 | 对标 Text-Statistics：Flesch / FK 年级 / Gunning Fog 英文可读性评分与音节规则估算 |
-| 🔄 待合入 | 对标 text-count：平假名/片假名分列、朗读/常规/快速三档时长、六个社交渠道字数检查 |
-| 🔄 待合入 | 对标 RegExr / grex / regex-tester-with-explainer：正则逐 token 大白话详解、悬停看详情、语法速查、重复子串量化 |
-| 🔄 待合入 | 对标 json_repair：严格快路径 + 有界容错修复（注释/单引号/尾逗号/截断括号），修复动作逐条列出 |
-| 🔄 待合入 | 对标 json-formatter：结构统计、树形视图、子串搜索、本地 UTF-8 文件上传与缩进选项 |
-| 🔄 待合入 | 对标 JSONify：忽略空格/大小写/数组顺序、仅比较结构、差异统计筛选与 JSONPath 实时查询 |
-| ✅ 已完成 | JSON 工具专项回归：10 条新单测 + 1 个 E2E 文件，全量 pytest 1196 通过 |
+| ✅ 已完成 | 对标 Text-Statistics：Flesch / FK 年级 / Gunning Fog 英文可读性评分与音节规则估算 |
+| ✅ 已完成 | 对标 text-count：平假名/片假名分列、朗读/常规/快速三档时长、六个社交渠道字数检查 |
+| ✅ 已完成 | 对标 RegExr / grex / regex-tester-with-explainer：正则逐 token 大白话详解、悬停看详情、语法速查、重复子串量化 |
+| ✅ 已完成 | 对标 json_repair：严格快路径 + 有界容错修复（注释/单引号/尾逗号/截断括号），修复动作逐条列出 |
+| ✅ 已完成 | 对标 json-formatter：结构统计、树形视图、子串搜索、本地 UTF-8 文件上传与缩进选项 |
+| ✅ 已完成 | 对标 JSONify：忽略空格/大小写/数组顺序、仅比较结构、差异统计筛选与 JSONPath 实时查询 |
+| ✅ 已完成 | JSON 工具专项回归：10 条新单测 + 1 个 E2E 文件，全量 pytest 1215 通过 |
 | ✅ 已完成 | 字数统计专项回归：14 条新单测 + 1 个 E2E 文件，全量 pytest 1184 通过 |
+| ✅ 已完成 | 对标 CyberChef：Auto Bake 自动运行、操作搜索、配方流水线与每一步中间结果，输入留在本机 |
+| ✅ 已完成 | 对标 Ciphey：有限深度自动解码链、明文可信度评分与线索子串约束，结果强制人工复核 |
+| ✅ 已完成 | 对标 VeraCrypt：PBKDF2 的密钥文件认证因子与 PIM 换算迭代次数（不兼容容器格式） |
+| ✅ 已完成 | 加密工具专项回归：新单测 + E2E 覆盖自动解码、配方、Auto Bake 与 PIM 切换，文档四语同步 |
 
 ### v1.7.1 · 2026-12-05
 
@@ -833,7 +851,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1196 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1215 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |

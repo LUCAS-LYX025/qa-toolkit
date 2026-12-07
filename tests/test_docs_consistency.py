@@ -45,6 +45,9 @@ BENCHMARK_PROJECTS = {
     "json_repair": "mangiucugna/json_repair",
     "json-formatter": "koniz-dev/json-formatter",
     "JSONify": "andy-zhangtao/JSONify",
+    "CyberChef": "gchq/CyberChef",
+    "Ciphey": "Ciphey/Ciphey",
+    "VeraCrypt": "veracrypt/VeraCrypt",
 }
 
 
@@ -99,7 +102,7 @@ def test_full_comparison_count_matches_actual_rows(readme):
     ]
     assert len(top_rows) == 5, f"{readme} 短表应只展示 5 个项目，实际 {len(top_rows)} 行"
     assert "json_repair" in top_rows[0], f"{readme} 短表首行应是最新项目"
-    assert "grex" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目"
+    assert "Ciphey" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目"
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
@@ -141,7 +144,8 @@ def test_roadmap_records_this_round(readme):
             "对标 Text-Statistics", "对标 text-count", "英文可读性评分", "平假名/片假名", "社交渠道字数检查",
             "对标 RegExr", "grex", "regex-tester-with-explainer", "逐 token", "重复子串量化",
             "对标 json_repair", "容错修复", "对标 json-formatter", "结构统计", "树形视图",
-            "对标 JSONify", "差异统计筛选", "实时查询", "全量 pytest 1196 通过",
+            "对标 JSONify", "差异统计筛选", "实时查询", "全量 pytest 1215 通过",
+            "对标 CyberChef", "对标 Ciphey", "对标 VeraCrypt", "Auto Bake", "密钥文件", "PIM",
         )
     else:
         needles = (
@@ -156,7 +160,8 @@ def test_roadmap_records_this_round(readme):
             "Text-Statistics inspired", "text-count inspired", "English readability scores", "hiragana/katakana", "social platform",
             "RegExr", "grex", "regex-tester-with-explainer inspired", "token-by-token", "Repeated-substring quantification",
             "json_repair inspired", "bounded repair", "json-formatter inspired", "structure stats", "tree view",
-            "JSONify inspired", "diff buckets", "live JSONPath queries", "full pytest suite 1196 passing",
+            "JSONify inspired", "diff buckets", "live JSONPath queries", "full pytest suite 1215 passing",
+            "CyberChef inspired", "Ciphey inspired", "VeraCrypt inspired", "Auto Bake", "keyfile", "PIM",
         )
     for needle in needles:
         assert needle in roadmap, f"{readme} 路线图缺「{needle}」"
@@ -188,6 +193,9 @@ def test_capability_table_and_tool_row_cover_new_features(readme):
         "子串搜索" if readme == "README.md" else "substring search",
         "差异筛选" if readme == "README.md" else "diff filtering",
         "实时查询" if readme == "README.md" else "Live JSONPath queries",
+        "线索子串" if readme == "README.md" else "crib substring",
+        "Auto Bake",
+        "PIM" if readme == "README.md" else "PIM-to-iteration",
     ):
         assert needle.lower() in text.lower(), f"{readme} 缺能力描述「{needle}」"
 
@@ -280,8 +288,8 @@ def test_demo_doc_points_to_manual_for_new_features(doc):
 def test_news_banner_refers_to_latest_release(readme):
     """News 条长期停在 v1.5.1，读者会以为后面没再发布；锁住最新版本。"""
     text = _read(readme)
-    assert "News · v1.7.1" in text, f"{readme} 的 News 还停在旧版本"
-    assert "releases/tag/v1.7.1" in text, f"{readme} 的 News 缺最新 Release 链接"
+    assert "News · v1.7.2" in text, f"{readme} 的 News 还停在旧版本"
+    assert "releases/tag/v1.7.2" in text, f"{readme} 的 News 缺最新 Release 链接"
     assert "releases/tag/v1.5.1" not in text, f"{readme} 仍残留旧版 News 链接"
 
 
@@ -390,29 +398,31 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             "README.md",
             zh_readme,
             (
-                "News · v1.7.1", "releases/tag/v1.7.1", "预览 · v1.7.2",
-                "最近新增的 5 个对照项目", "完整对照表（37 个项目）", "展开查看完整对照表（37 个项目）",
+                "News · v1.7.2", "releases/tag/v1.7.2",
+                "最近新增的 5 个对照项目", "完整对照表（40 个项目）", "展开查看完整对照表（40 个项目）",
                 "✅ 已完成 | 对标 Superset / Metabase / Redash",
-                "🔄 待合入 | 对标 delta", "ZIP 文件对比",
+                "✅ 已完成 | 对标 delta", "ZIP 文件对比",
                 "对标 Text-Statistics", "对标 text-count", "英文可读性评分",
                 "对标 RegExr", "逐 token", "表达式详解",
                 "对标 json_repair", "容错修复", "json-formatter", "子串搜索", "JSONify", "实时查询",
+                "对标 CyberChef", "对标 Ciphey", "对标 VeraCrypt", "Auto Bake", "密钥文件", "PIM",
             ),
-            ("预览 · v1.7.1", "最近新增的 14 个对照项目", "最近新增的 9 个对照项目", "（29 个项目）"),
+            ("预览 · v1.7.1", "预览 · v1.7.2", "🔄 待合入", "最近新增的 14 个对照项目", "最近新增的 9 个对照项目", "（29 个项目）"),
         ),
         (
             "README.en.md",
             en_readme,
             (
-                "News · v1.7.1", "releases/tag/v1.7.1", "Preview · v1.7.2",
-                "The 5 most recently added", "full comparison table (37 projects)", "37 projects",
+                "News · v1.7.2", "releases/tag/v1.7.2",
+                "The 5 most recently added", "full comparison table (40 projects)", "40 projects",
                 "✅ Shipped | Superset / Metabase / Redash inspired",
-                "🔄 Pending merge | delta inspired", "ZIP file comparison",
+                "✅ Shipped | delta inspired", "ZIP file comparison",
                 "Text-Statistics inspired", "text-count inspired", "English readability scores",
                 "RegExr inspired", "token-by-token", "Expression explained",
                 "json_repair", "bounded repair", "json-formatter", "substring search", "JSONify", "live queries",
+                "CyberChef inspired", "Ciphey inspired", "VeraCrypt inspired", "Auto Bake", "keyfile", "PIM",
             ),
-            ("Preview · v1.7.1", "14 most recently added", "9 most recently added", "29 projects"),
+            ("Preview · v1.7.1", "Preview · v1.7.2", "🔄 Pending merge", "14 most recently added", "9 most recently added", "29 projects"),
         ),
     ):
         for needle in needles:
@@ -427,6 +437,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
         "英文可读性", "平假名 / 片假名", "可读性与发布检查", "六个渠道上限",
         "表达式详解", "逐段", "悬停", "引擎差异",
         "容错修复", "修复动作", "结构统计", "子串搜索", "忽略数组顺序", "仅比较结构", "实时查询",
+        "智能解码", "配方流水线", "Auto Bake", "PIM", "密钥文件", "线索子串", "人工复核", "不兼容 VeraCrypt",
     ):
         assert needle in manual, f"MANUAL 缺平台对标能力「{needle}」"
 
@@ -435,18 +446,21 @@ def test_global_docs_cover_platform_parity_and_honest_status():
         "## 46. 对标 delta / difftastic / WinMerge",
         "## 47. 对标 Text-Statistics / text-count",
         "## 48. 对标 RegExr / grex / regex-tester-with-explainer",
-        "## 49. 对标 json_repair / json-formatter / JSONify",
-        "ZIP 文件对比", "tree-sitter", "ReDoS", "1184 passed", "1196 passed",
+        "## 49. 对标 CyberChef / Ciphey / VeraCrypt",
+        "## 50. 对标 json_repair / json-formatter / JSONify",
+        "ZIP 文件对比", "tree-sitter", "ReDoS", "1215 passed",
+        "Auto Bake", "线索子串", "不兼容 VeraCrypt", "20,000 字符",
+        "容错修复", "实时查询", "20 万字符",
         "Gunning Fog", "Dale-Chall", "同音异义词", "平台按字节权重的精算",
         "严格快路径", "多重集匹配", "URL 加载", "人工复核",
     ):
         assert needle in design, f"DESIGN 缺本轮取舍「{needle}」"
 
     for name, needles in (
-        ("docs/SCREENSHOTS.zh-CN.md", ("结构差异", "文件对比", "行内词级高亮", "没有录进动图", "可读性与渠道", "三档时长", "表达式详解", "逐 token", "容错修复", "结构统计", "差异筛选", "实时查询")),
-        ("docs/SCREENSHOTS.md", ("Structural diff", "File compare", "inline word highlight", "not recorded", "Readability & channels", "three time tiers", "Expression explained", "token-by-token", "Repair JSON", "structure stats", "diff filter", "Live query")),
-        ("SECURITY.md", ("200 KB", "path traversal", "escape all dynamic text", "syllable counting", "platform guarantee", "200,000 characters", "multiset", "no URL loading")),
-        ("docs/security.zh-CN.md", ("200 KB", "路径穿越", "转义所有动态文本", "音节统计", "平台承诺", "20 万字符", "多重集", "不做 URL 加载")),
+        ("docs/SCREENSHOTS.zh-CN.md", ("结构差异", "文件对比", "行内词级高亮", "没有录进动图", "可读性与渠道", "三档时长", "表达式详解", "逐 token", "容错修复", "结构统计", "差异筛选", "实时查询", "智能解码", "配方流水线", "Auto Bake", "PIM", "密钥文件")),
+        ("docs/SCREENSHOTS.md", ("Structural diff", "File compare", "inline word highlight", "not recorded", "Readability & channels", "three time tiers", "Expression explained", "token-by-token", "Repair JSON", "structure stats", "diff filter", "Live query", "Smart decode", "recipe pipeline", "Auto Bake", "PIM", "keyfile")),
+        ("SECURITY.md", ("200 KB", "path traversal", "escape all dynamic text", "syllable counting", "platform guarantee", "200,000 characters", "multiset", "no URL loading", "not compatible with VeraCrypt", "ReDoS", "keyfile")),
+        ("docs/security.zh-CN.md", ("200 KB", "路径穿越", "转义所有动态文本", "音节统计", "平台承诺", "20 万字符", "多重集", "不做 URL 加载", "不兼容 VeraCrypt", "ReDoS", "密钥文件")),
     ):
         text = _read(name)
         for needle in needles:

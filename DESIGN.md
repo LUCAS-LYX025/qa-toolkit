@@ -472,7 +472,24 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 
 **验证**：全量 1184 passed（本轮新增 6 条：`tests/test_regex_tools.py` 的 5 条锁逐 token 类别/惰性量词/环视与内联开关/非法输入健壮性/速查结构/重复子串量化，`tests/test_regex_tester_page.py` 的 2 条 AppTest 锁详解 tab 的输入→解析→带回测试页→运行全链路与空输入无异常）。浏览器级 E2E 另验：12 个悬停徽标、`title` 中文详情、逐段表格、语法速查与引擎差异折叠区、交互按钮均正常，无 JS 异常。文档同步四语工具内说明（新增第五模块与详解边界）、MANUAL、README 中英（对照表 31→34、顶层 11→14、能力表与路线图）、DESIGN、SCREENSHOTS 中英与贡献/安全文档。跨章节回归锁沿用第 47 节那套，并加入本节 needle。
 
-## 49. 对标 json_repair / json-formatter / JSONify：把修复、可读性与比较表达搬进本地 JSON 页
+## 49. 对标 CyberChef / Ciphey / VeraCrypt：借自动拆解与认证因子，不借执行器与容器格式
+
+**决策**：本轮落地三组能力——CyberChef 的 Auto Bake、操作搜索、配方分步与中间结果；Ciphey 的多层自动解码链、明文启发式评分与线索约束；VeraCrypt 的密钥文件认证因子与 PIM 换算迭代次数。明确不做断点调试、URL 配方分享、2GB 文件、Brainfuck 等程序执行、hash 爆破、隐藏卷，也不生成或读取 VeraCrypt 容器。
+
+**为什么**：前面几轮对标解决的是「数据怎么查、文本怎么比」，这轮解决的是「一段来路不明的编码怎么拆」和「KDF 参数怎么设得更像真实系统」。CyberChef 强在人能显式编排每一步，Ciphey 强在不知道编码类型时也能搜索链路，VeraCrypt 强在把口令之外的认证因子和迭代成本显式化。三者共同点是本地计算，正好贴合 QA Toolkit 的数据不出本机边界。
+
+**实现方式与取舍**：
+
+1. **自动解码是有界搜索，不是猜谜执行器**。`auto_decode()` 用广度优先搜索八种可逆操作，深度最多 5、候选 12、尝试 96、时间预算 2 秒、输入 20,000 字符；每一步结果去重，先达到 70 分阈值就返回。明文判定按可打印比例、中文/英文特征、JSON/IP/邮箱/URL/CTF 标志和 Base64 残留打分，界面始终标注「仅为候选，请人工复核」。Ciphey 的 A* 与并行解码在浏览器单会话里收益有限，换成有界 BFS 更可预测、更容易 E2E。
+2. **线索子串替代正则 crib**。Ciphey 用 `-r` 正则约束明文，但 Streamlit 输入来自用户、长度不可控，正则在 20,000 字符上可能触发 ReDoS。这里只做简单子串匹配（`crib in text`），并在说明里写明「不是正则」；效果少一点，换来无灾难性回溯。
+3. **配方保留中间结果，但不分享输入**。`run_recipe()` 顺序执行最多 6 步，输出的 `DecodeStep` 同时记录操作名、输入输出长度和中间文本；`serialize_recipe()` 只导出操作名 JSON，不含输入数据，避免把密钥或密文写进可分享链接。CyberChef 的断点与 URL hash 深度链接都不做——单页 Streamlit 上会引入会话复杂度和信息泄露风险。
+4. **Auto Bake 只覆盖低风险操作**。勾选后编码/解码与摘要/HMAC 在输入变化时自动重算，PBKDF2、对称加密和 RSA 仍需点按钮；后者涉及高迭代或密钥生成，自动运行会让 rerun 变成性能陷阱。结果签名沿用现有 `build_crypto_signature()`，输入一变就显示「结果已过期」，避免误读旧结果。
+5. **密钥文件与 PIM 是派生参数演练，不是容器兼容**。口令和最多 3 个密钥文件用长度前缀拼接，避免「ab|c」与「a|bc」撞车；再用 PBKDF2-HMAC-SHA256（10 万次）压成派生材料。CodeQL 首轮把「口令直接进 SHA-256」判成高风险快哈希，改成 PBKDF2 后消除；IPv4/URL/CTF 标志/邮箱识别也从正则改成纯字符串扫描，顺手消掉四条回溯告警。PIM 按 `15000 + PIM × 1000` 换算迭代次数，并强制提示「PIM 忘了等同于密码丢失」。界面和四语说明都写明不兼容 VeraCrypt、不生成/读取容器、不提供隐藏卷——隐藏卷还涉及多快照攻击等不在本项目安全模型内的能力。
+6. **操作搜索是注册表过滤**。编码操作原本由 `get_encoders()` 注册，新增搜索框只在名称与描述里筛选，不改变注册顺序和现有 key；E2E 用「JWT」筛出 `Base64 (URL-safe)`，验证扩展点没有被 UI 改坏。
+
+**验证**：全量 1215 passed。新增 `tests/test_crypto_workbench.py` 12 条单测覆盖多层解码链、明文评分、线索约束、输入上限、配方中间结果、JSON 往返、PIM 公式、密钥文件长度前缀与 KDF 稳定性；另有 5 条 AppTest 页面锁覆盖智能解码、配方、搜索、Auto Bake 与 PIM 切换。浏览器级 E2E 另写 `28-crypto-benchmark.e2e.ts`，覆盖自动解码链、配方中间结果、Auto Bake 无点击刷新、PIM 公式与输入上限报错。文档同步四语工具内说明、MANUAL、README 中英（对照表 34→37、顶层回到 5 项、能力表与路线图）、DESIGN、SCREENSHOTS 中英与贡献/安全文档。跨章节回归锁沿用第 48 节那套，并加入本节 needle。
+
+## 50. 对标 json_repair / json-formatter / JSONify：把修复、可读性与比较表达搬进本地 JSON 页
 
 **决策**：本轮落地三项能力——json_repair 的「严格解析优先、失败才启发式修复并逐条记录动作」（解析页新增「容错修复」按钮）；json-formatter 的结构统计、树形视图与子串搜索（解析结果区）；JSONify 的对比选项、差异分桶筛选与 JSONPath 实时查询（对比页与查询页）。明确不引入 `json-repair` 依赖、不做 schema 引导修复、不做 URL 加载与浏览器快捷键、不做原生桌面壳与历史记录。
 
@@ -486,4 +503,4 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 4. **对比选项用规范化键做多重集匹配**。`ignore_array_order` 先把元素规范成带类型前缀的字符串，再用桶匹配，避免 O(n²) 两两比较；`structure_only` 把标量统一成 `scalar`，只比较对象/数组/标量的形状。字符串归一化只做 `strip` 与 `casefold`，不做 locale 排序或语言相关折叠。差异分桶按「仅 JSON1 有 / 仅 JSON2 有 / 值类型差异」统计，筛选只改展示，不改变已有差异报告口径。
 5. **实时查询是显式勾选，不是默认行为**。Streamlit 每次控件变化都会 rerun，默认实时会在 2M 字符输入上反复解析。JSONPath 的实时查询默认关闭，勾选后按输入签名判断是否需要重跑；解析页的实时语法校验同样只在 20 万字符以内执行。文件上传只接受本地 UTF-8 且 ≤ 20 万字符，明确不做 URL 加载以守住「数据不出本机」。
 
-**验证**：全量 1196 passed（本轮新增 12 条：`tests/test_json_parity.py` 的 10 条与 `tests/test_tool_docs_consistency.py` 的 2 条四语文档锁 覆盖严格快路径、注释/单引号/尾逗号/截断括号修复、超限与不可修复拒绝、对比选项、结构模式、搜索上限与 3 条 AppTest 页面锁）。浏览器级 E2E 新增 `29-json-parity.e2e.ts`，覆盖容错修复、对比选项与差异筛选、实时查询。文档同步中英 README（对照表 34→37、短表回到 5 项、怎么选、能力表、路线图、测试数与 E2E 文件数）、MANUAL、SECURITY、SCREENSHOTS、CONTRIBUTING 与四语工具内说明。
+**验证**：全量 1215 passed（本轮新增 12 条：`tests/test_json_parity.py` 的 10 条与 `tests/test_tool_docs_consistency.py` 的 2 条四语文档锁 覆盖严格快路径、注释/单引号/尾逗号/截断括号修复、超限与不可修复拒绝、对比选项、结构模式、搜索上限与 3 条 AppTest 页面锁）。浏览器级 E2E 新增 `29-json-parity.e2e.ts`，覆盖容错修复、对比选项与差异筛选、实时查询。文档同步中英 README（对照表 37→40、短表回到 5 项、怎么选、能力表、路线图、测试数与 E2E 文件数）、MANUAL、SECURITY、SCREENSHOTS、CONTRIBUTING 与四语工具内说明。

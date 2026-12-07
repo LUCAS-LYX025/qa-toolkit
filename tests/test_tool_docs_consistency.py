@@ -300,6 +300,32 @@ class TestTextComparisonDocsNoStaleTabs:
                 assert needle not in text, f"{path.name} 仍写有已失效的「{needle}」"
 
 
+class TestCryptoDocs:
+    """CyberChef / Ciphey / VeraCrypt 对标后，源文与四语必须写清新能力和边界。"""
+
+    SOURCE_NEEDLES = (
+        "智能解码", "配方流水线", "Auto Bake", "PIM", "密钥文件", "线索子串",
+        "人工复核", "20,000 字符", "6 步", "不兼容 VeraCrypt",
+    )
+    LOCALE_NEEDLES = {
+        "zh-CN": ("智能解码", "配方流水线", "Auto Bake", "PIM", "密钥文件", "线索子串", "人工复核", "20,000", "6 步", "不兼容 VeraCrypt"),
+        "en-US": ("Smart decode", "recipe pipeline", "Auto Bake", "PIM", "keyfile", "crib", "human review", "20,000", "6 steps", "not compatible with VeraCrypt"),
+        "zh-TW": ("自動解碼", "配方流水線", "Auto Bake", "PIM", "金鑰檔案", "線索子串", "人工覆核", "20,000", "6 步", "不相容 VeraCrypt"),
+        "ko-KR": ("자동 디코딩", "레시피 파이프라인", "Auto Bake", "PIM", "키 파일", "단서 문자열", "수동 검토", "20,000", "6단계", "VeraCrypt 호환 아님"),
+    }
+
+    def test_source_mentions_new_capabilities_and_limits(self):
+        text = _text(_source_docs()["crypto_tools"])
+        for needle in self.SOURCE_NEEDLES:
+            assert needle in text, f"源文加密工具说明缺「{needle}」"
+
+    def test_every_locale_mentions_new_capabilities_and_limits(self):
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["crypto_tools"])
+            for needle in self.LOCALE_NEEDLES[locale]:
+                assert needle.lower() in text.lower(), f"{locale} 加密工具说明缺「{needle}」"
+
+
 class TestWordCounterDocs:
     """Text-Statistics / text-count 对标后，源文与四语必须写清新能力和边界。"""
 
