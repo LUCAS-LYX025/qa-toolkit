@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1215%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1218%20passed-blue)](#tests)
 
 </div>
 
@@ -436,6 +436,8 @@ The 5 most recently added comparison projects:
 | [JSONify](https://github.com/andy-zhangtao/JSONify) | Native macOS JSON tool (format / compare / JSONPath) | Low (dmg) | Three-in-one JSON work on a desktop | Ignore whitespace / case / array order, structure-only mode, diff buckets and live queries informed the compare and query tabs (no native UI or session history) |
 | [CyberChef](https://github.com/gchq/CyberChef) | Browser-based crypto and encoding workbench (recipes, Auto Bake, Magic detection) | Low (web / single file) | Peeling apart unknown encoding chains | Auto Bake, operation search, step-by-step recipes and intermediate results informed the crypto tools (no 2 GB files, breakpoints or URL sharing) |
 | [Ciphey](https://github.com/Ciphey/Ciphey) | Automatic multi-layer decoder/cracker (decoder-chain search + plaintext checks) | Mid (CLI) | Finding the plaintext when the cipher is unknown | Bounded-depth auto decode, heuristic plaintext scoring and a crib substring informed "Smart decode" (no Brainfuck execution, no hash cracking) |
+
+<details>
 <summary>Show the full comparison table (40 projects) and how to choose</summary>
 
 **Full comparison table** (grouped by category, 40 projects)
@@ -719,12 +721,13 @@ Listed newest version first; the 3 most recent versions are expanded by default,
 | ✅ Shipped | json_repair inspired: strict fast path plus bounded repair (comments / single quotes / trailing commas / truncated brackets) with an itemized action trail |
 | ✅ Shipped | json-formatter inspired: structure stats, tree view, substring search, local UTF-8 file upload and indent options |
 | ✅ Shipped | JSONify inspired: ignore whitespace / case / array order, structure-only mode, diff buckets and live JSONPath queries |
-| ✅ Shipped | JSON tool regression: 10 new unit tests plus one E2E file, full pytest suite 1215 passing |
+| ✅ Shipped | JSON tool regression: 10 new unit tests plus one E2E file, full pytest suite 1218 passing |
 | ✅ Shipped | Word counter regression: 14 new unit tests plus one E2E file, full pytest suite 1184 passing |
 | ✅ Shipped | CyberChef inspired: Auto Bake, operation search, recipe pipelines with step intermediates, input kept locally |
 | ✅ Shipped | Ciphey inspired: bounded-depth auto decode, plaintext confidence scoring and a crib substring, with mandatory human review |
 | ✅ Shipped | VeraCrypt inspired: keyfile authentication factors and PIM-to-iteration conversion for PBKDF2 (no container compatibility) |
 | ✅ Shipped | Crypto regression: new unit tests and E2E for auto decode, recipes, Auto Bake and PIM switching, plus four-locale docs sync |
+| ✅ Shipped | Dependency updates (#623): cryptography 51 / Faker 40.69 / pycryptodome 4.7 / OpenAI 3.63; reportlab pinned to 4.5.1 (5.x needs pillow>=13, conflicting with Streamlit's pillow<13) and python-dateutil pinned to 2.9 (3.x has no compatible holidays release), pip resolution and full suite verified |
 
 ### v1.7.1 · 2026-12-05
 
@@ -851,7 +854,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1215 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1218 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |

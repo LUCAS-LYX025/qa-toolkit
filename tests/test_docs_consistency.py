@@ -106,6 +106,31 @@ def test_full_comparison_count_matches_actual_rows(readme):
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
+def test_details_tags_are_balanced(readme):
+    """对照表折叠区曾用裸 <summary> 丢掉 <details> 开标签，导致多一个闭合标签、折叠失效。"""
+    text = _read(readme)
+    assert text.count("<details>") == text.count("</details>"), (
+        f"{readme} 的 <details> 与 </details> 不配对："
+        f"{text.count('<details>')} vs {text.count('</details>')}"
+    )
+    assert text.count("<details>") == text.count("<summary"), (
+        f"{readme} 的 <details> 与 <summary> 数量不一致："
+        f"{text.count('<details>')} vs {text.count('<summary')}"
+    )
+
+
+def test_language_switch_faq_mentions_collapsed_sidebar():
+    """侧栏默认收起是实际行为，中英 FAQ 都要提示如何展开，避免一侧漏写。"""
+    assert "»" in _read("README.md") and "侧栏默认收起" in _read("README.md"), (
+        "中文 FAQ 缺侧栏默认收起的展开提示"
+    )
+    en = _read("README.en.md")
+    assert "sidebar starts collapsed" in en and "`»`" in en, (
+        "英文 FAQ 缺侧栏默认收起的展开提示"
+    )
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
 def test_roadmap_expands_three_versions(readme):
     """路线图默认展开最近 3 个版本，v1.6.0 及更早折叠；说明文字要与折叠区一致。"""
     text = _read(readme)
@@ -144,8 +169,9 @@ def test_roadmap_records_this_round(readme):
             "对标 Text-Statistics", "对标 text-count", "英文可读性评分", "平假名/片假名", "社交渠道字数检查",
             "对标 RegExr", "grex", "regex-tester-with-explainer", "逐 token", "重复子串量化",
             "对标 json_repair", "容错修复", "对标 json-formatter", "结构统计", "树形视图",
-            "对标 JSONify", "差异统计筛选", "实时查询", "全量 pytest 1215 通过",
+            "对标 JSONify", "差异统计筛选", "实时查询", "全量 pytest 1218 通过",
             "对标 CyberChef", "对标 Ciphey", "对标 VeraCrypt", "Auto Bake", "密钥文件", "PIM",
+            "依赖升级（#623）", "reportlab 锁 4.5.1", "python-dateutil 锁 2.9",
         )
     else:
         needles = (
@@ -160,8 +186,9 @@ def test_roadmap_records_this_round(readme):
             "Text-Statistics inspired", "text-count inspired", "English readability scores", "hiragana/katakana", "social platform",
             "RegExr", "grex", "regex-tester-with-explainer inspired", "token-by-token", "Repeated-substring quantification",
             "json_repair inspired", "bounded repair", "json-formatter inspired", "structure stats", "tree view",
-            "JSONify inspired", "diff buckets", "live JSONPath queries", "full pytest suite 1215 passing",
+            "JSONify inspired", "diff buckets", "live JSONPath queries", "full pytest suite 1218 passing",
             "CyberChef inspired", "Ciphey inspired", "VeraCrypt inspired", "Auto Bake", "keyfile", "PIM",
+            "Dependency updates (#623)", "reportlab pinned to 4.5.1", "python-dateutil pinned to 2.9",
         )
     for needle in needles:
         assert needle in roadmap, f"{readme} 路线图缺「{needle}」"
@@ -448,7 +475,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
         "## 48. 对标 RegExr / grex / regex-tester-with-explainer",
         "## 49. 对标 CyberChef / Ciphey / VeraCrypt",
         "## 50. 对标 json_repair / json-formatter / JSONify",
-        "ZIP 文件对比", "tree-sitter", "ReDoS", "1215 passed",
+        "ZIP 文件对比", "tree-sitter", "ReDoS", "1218 passed",
         "Auto Bake", "线索子串", "不兼容 VeraCrypt", "20,000 字符",
         "容错修复", "实时查询", "20 万字符",
         "Gunning Fog", "Dale-Chall", "同音异义词", "平台按字节权重的精算",

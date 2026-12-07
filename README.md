@@ -56,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1215%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1218%20passed-blue)](#测试)
 
 </div>
 
@@ -436,6 +436,8 @@ register_workflow(WorkflowSpec(
 | [JSONify](https://github.com/andy-zhangtao/JSONify) | macOS 原生 JSON 工具（格式化 / 对比 / JSONPath） | 低（dmg） | 桌面端三合一 JSON 处理 | 忽略空格/大小写/数组顺序、仅比较结构、差异统计与筛选、实时查询被吸收进对比与查询页（不做原生 UI 与历史记录） |
 | [CyberChef](https://github.com/gchq/CyberChef) | 浏览器里的密码分析与编码工作台（配方、Auto Bake、Magic 自动识别） | 低（网页 / 单文件） | 不知道编码链时逐层拆数据 | Auto Bake、操作搜索、配方分步与中间结果被吸收进加密工具（不做 2GB 文件、断点调试和 URL 分享） |
 | [Ciphey](https://github.com/Ciphey/Ciphey) | 自动多层解码/解密工具（搜索解码链 + 明文判定） | 中（CLI） | 不知道用了哪种编码时快速定位 | 有限深度的自动解码链、明文启发式评分与线索子串约束被吸收进「智能解码」（不执行 Brainfuck、不做 hash 爆破） |
+
+<details>
 <summary>展开查看完整对照表（40 个项目）与选择指南</summary>
 
 **完整对照表**（按类别分组，共 40 个项目）
@@ -676,7 +678,7 @@ flowchart TB
 <details>
 <summary><b>界面语言怎么切？会不会重置？</b></summary>
 
-侧边栏最上面的「界面语言」下拉框随时切换，不用重启。切换后 URL 带上 `?lang=en-US` 这样的参数，并记在浏览器本地；也可以直接把带参数的链接分享给别人。没带参数时按浏览器语言自动定位（含 `Accept-Language` 权重解析），识别不了就用简体中文。优先级是：手动选择 > 浏览器记住的偏好 > 自动定位 > 默认简体中文。
+侧边栏最上面的「界面语言」下拉框随时切换，不用重启（侧栏默认收起，点左上角的 `»` 展开）。切换后 URL 带上 `?lang=en-US` 这样的参数，并记在浏览器本地；也可以直接把带参数的链接分享给别人。没带参数时按浏览器语言自动定位（含 `Accept-Language` 权重解析），识别不了就用简体中文。优先级是：手动选择 > 浏览器记住的偏好 > 自动定位 > 默认简体中文。
 
 </details>
 
@@ -719,12 +721,13 @@ flowchart TB
 | ✅ 已完成 | 对标 json_repair：严格快路径 + 有界容错修复（注释/单引号/尾逗号/截断括号），修复动作逐条列出 |
 | ✅ 已完成 | 对标 json-formatter：结构统计、树形视图、子串搜索、本地 UTF-8 文件上传与缩进选项 |
 | ✅ 已完成 | 对标 JSONify：忽略空格/大小写/数组顺序、仅比较结构、差异统计筛选与 JSONPath 实时查询 |
-| ✅ 已完成 | JSON 工具专项回归：10 条新单测 + 1 个 E2E 文件，全量 pytest 1215 通过 |
+| ✅ 已完成 | JSON 工具专项回归：10 条新单测 + 1 个 E2E 文件，全量 pytest 1218 通过 |
 | ✅ 已完成 | 字数统计专项回归：14 条新单测 + 1 个 E2E 文件，全量 pytest 1184 通过 |
 | ✅ 已完成 | 对标 CyberChef：Auto Bake 自动运行、操作搜索、配方流水线与每一步中间结果，输入留在本机 |
 | ✅ 已完成 | 对标 Ciphey：有限深度自动解码链、明文可信度评分与线索子串约束，结果强制人工复核 |
 | ✅ 已完成 | 对标 VeraCrypt：PBKDF2 的密钥文件认证因子与 PIM 换算迭代次数（不兼容容器格式） |
 | ✅ 已完成 | 加密工具专项回归：新单测 + E2E 覆盖自动解码、配方、Auto Bake 与 PIM 切换，文档四语同步 |
+| ✅ 已完成 | 依赖升级（#623）：cryptography 51 / Faker 40.69 / pycryptodome 4.7 / OpenAI 3.63；reportlab 锁 4.5.1（5.x 要 pillow≥13，与 Streamlit 的 pillow<13 冲突）、python-dateutil 锁 2.9（3.x 与 holidays 无兼容组合），pip 解析与全量测试通过 |
 
 ### v1.7.1 · 2026-12-05
 
@@ -851,7 +854,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1215 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1218 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
