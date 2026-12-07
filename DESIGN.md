@@ -487,7 +487,7 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 5. **密钥文件与 PIM 是派生参数演练，不是容器兼容**。口令和最多 3 个密钥文件用长度前缀拼接，避免「ab|c」与「a|bc」撞车；再用 PBKDF2-HMAC-SHA256（10 万次）压成派生材料。CodeQL 首轮把「口令直接进 SHA-256」判成高风险快哈希，改成 PBKDF2 后消除；IPv4/URL/CTF 标志/邮箱识别也从正则改成纯字符串扫描，顺手消掉四条回溯告警。PIM 按 `15000 + PIM × 1000` 换算迭代次数，并强制提示「PIM 忘了等同于密码丢失」。界面和四语说明都写明不兼容 VeraCrypt、不生成/读取容器、不提供隐藏卷——隐藏卷还涉及多快照攻击等不在本项目安全模型内的能力。
 6. **操作搜索是注册表过滤**。编码操作原本由 `get_encoders()` 注册，新增搜索框只在名称与描述里筛选，不改变注册顺序和现有 key；E2E 用「JWT」筛出 `Base64 (URL-safe)`，验证扩展点没有被 UI 改坏。
 
-**验证**：全量 1215 passed。新增 `tests/test_crypto_workbench.py` 12 条单测覆盖多层解码链、明文评分、线索约束、输入上限、配方中间结果、JSON 往返、PIM 公式、密钥文件长度前缀与 KDF 稳定性；另有 5 条 AppTest 页面锁覆盖智能解码、配方、搜索、Auto Bake 与 PIM 切换。浏览器级 E2E 另写 `28-crypto-benchmark.e2e.ts`，覆盖自动解码链、配方中间结果、Auto Bake 无点击刷新、PIM 公式与输入上限报错。文档同步四语工具内说明、MANUAL、README 中英（对照表 34→37、顶层回到 5 项、能力表与路线图）、DESIGN、SCREENSHOTS 中英与贡献/安全文档。跨章节回归锁沿用第 48 节那套，并加入本节 needle。
+**验证**：全量 1218 passed。新增 `tests/test_crypto_workbench.py` 12 条单测覆盖多层解码链、明文评分、线索约束、输入上限、配方中间结果、JSON 往返、PIM 公式、密钥文件长度前缀与 KDF 稳定性；另有 5 条 AppTest 页面锁覆盖智能解码、配方、搜索、Auto Bake 与 PIM 切换。浏览器级 E2E 另写 `28-crypto-benchmark.e2e.ts`，覆盖自动解码链、配方中间结果、Auto Bake 无点击刷新、PIM 公式与输入上限报错。文档同步四语工具内说明、MANUAL、README 中英（对照表 34→37、顶层回到 5 项、能力表与路线图）、DESIGN、SCREENSHOTS 中英与贡献/安全文档。跨章节回归锁沿用第 48 节那套，并加入本节 needle。
 
 ## 50. 对标 json_repair / json-formatter / JSONify：把修复、可读性与比较表达搬进本地 JSON 页
 
@@ -503,4 +503,4 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 4. **对比选项用规范化键做多重集匹配**。`ignore_array_order` 先把元素规范成带类型前缀的字符串，再用桶匹配，避免 O(n²) 两两比较；`structure_only` 把标量统一成 `scalar`，只比较对象/数组/标量的形状。字符串归一化只做 `strip` 与 `casefold`，不做 locale 排序或语言相关折叠。差异分桶按「仅 JSON1 有 / 仅 JSON2 有 / 值类型差异」统计，筛选只改展示，不改变已有差异报告口径。
 5. **实时查询是显式勾选，不是默认行为**。Streamlit 每次控件变化都会 rerun，默认实时会在 2M 字符输入上反复解析。JSONPath 的实时查询默认关闭，勾选后按输入签名判断是否需要重跑；解析页的实时语法校验同样只在 20 万字符以内执行。文件上传只接受本地 UTF-8 且 ≤ 20 万字符，明确不做 URL 加载以守住「数据不出本机」。
 
-**验证**：全量 1215 passed（本轮新增 12 条：`tests/test_json_parity.py` 的 10 条与 `tests/test_tool_docs_consistency.py` 的 2 条四语文档锁 覆盖严格快路径、注释/单引号/尾逗号/截断括号修复、超限与不可修复拒绝、对比选项、结构模式、搜索上限与 3 条 AppTest 页面锁）。浏览器级 E2E 新增 `29-json-parity.e2e.ts`，覆盖容错修复、对比选项与差异筛选、实时查询。文档同步中英 README（对照表 37→40、短表回到 5 项、怎么选、能力表、路线图、测试数与 E2E 文件数）、MANUAL、SECURITY、SCREENSHOTS、CONTRIBUTING 与四语工具内说明。
+**验证**：全量 1218 passed（本轮新增 12 条：`tests/test_json_parity.py` 的 10 条与 `tests/test_tool_docs_consistency.py` 的 2 条四语文档锁 覆盖严格快路径、注释/单引号/尾逗号/截断括号修复、超限与不可修复拒绝、对比选项、结构模式、搜索上限与 3 条 AppTest 页面锁）。浏览器级 E2E 新增 `29-json-parity.e2e.ts`，覆盖容错修复、对比选项与差异筛选、实时查询。文档同步中英 README（对照表 37→40、短表回到 5 项、怎么选、能力表、路线图、测试数与 E2E 文件数）、MANUAL、SECURITY、SCREENSHOTS、CONTRIBUTING 与四语工具内说明。
