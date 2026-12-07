@@ -412,15 +412,19 @@ These four tools have one thing in common: none is individually complex, but eve
 
 ### 6.2 Crypto tools
 
-**What it does**: Base64, MD5, SHA, RSA, URL encoding, HTML escaping, Unicode and Hex — nine categories. **Everything is computed locally**; keys and plaintext never leave your machine.
+**What it does**: Base64, MD5, SHA, RSA, URL encoding, HTML escaping, Unicode and Hex, plus Smart decode, a recipe pipeline, Auto Bake and PIM/keyfile derivation. **Everything is computed locally**; keys and plaintext never leave your machine.
 
 **How to use it**:
 
-1. Choose the algorithm, then the direction (encrypt / decrypt, encode / decode).
-2. Paste the input. Hashes are one-way — there's no decryption.
-3. For RSA, fill in the public or private key, keeping the line breaks intact.
+1. Encoding: filter operations with the search box, pick encode/decode; enable Auto Bake so results refresh as you type.
+2. Smart decode: paste multiply-encoded text, optionally add a crib substring, click "Auto decode" and inspect confidence plus the decode chain.
+3. Recipe pipeline: choose up to 6 steps, click "Run recipe" and compare every intermediate; export the JSON recipe to share with a teammate.
+4. Digest & KDF: digest/HMAC can auto-run; PBKDF2 supports PIM conversion (`15000 + PIM x 1000`) and up to 3 keyfiles.
+5. For RSA, fill in the public or private key, keeping the line breaks intact; the private key stays hidden by default.
 
-**What to look at**: Judge success by the output length — Base64 is roughly 4/3 of the input, MD5 is a fixed 32-character hex string. A wrong length usually means an encoding or line-break problem.
+**What to look at**: Judge encoding by output length — Base64 is roughly 4/3 of the input, MD5 is a fixed 32-character hex string. For Smart decode, watch confidence and the decode chain first; confidence is not a security proof and needs human review. For PBKDF2, confirm the iteration count and keyfile count match the agreement. Full parameters and limits are in [MANUAL.md](../MANUAL.md).
+
+> The existing animation only reaches the Base64 result in Encoding. Smart decode, the recipe pipeline, Auto Bake and PIM switching were **not recorded** in the animation; follow the numbered steps above.
 
 ![Crypto tools: text entered and Base64 result produced](images/demo-crypto-tools.webp)
 
