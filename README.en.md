@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1280%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1302%20passed-blue)](#tests)
 
 </div>
 
@@ -297,7 +297,7 @@ Switch tools from the sidebar. Every tool page has its own docs; four pages — 
 | 🔣 Regex tester | Tune expressions, inspect groups, explain token-by-token, generate examples in several languages | Matches, token explanations, code snippets |
 | 🕒 Time processor | Timestamp conversion, interval calculation, date arithmetic; semantic time (relative time, calendar periods, strict parsing, ISO weeks) | Time strings, semantic reports |
 | 🔐 Crypto tools | Base64, MD5, SHA, RSA, URL, HTML, Unicode, Hex; automatic decode chains and recipe pipelines, Auto Bake, PIM/keyfile derivation | Result text, decode chain, recipe intermediates |
-| 🌐 IP/domain lookup | IP ownership, domain info, URL parsing, bulk support | Tables |
+| 🌐 IP/domain lookup | IP ownership, domain info, URL parsing, bulk support; IP semantics (subnet math, log extraction, region comparison, WHOIS parsing) | Tables |
 | 🖼️ Image processor | Format conversion, resize, crop, rotate, watermark; image inspection (attribute report, difference comparison, quality ladder, upscaling) | Image files, inspection reports |
 
 </details>
@@ -418,6 +418,7 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Keyfile + PIM-to-iteration KDF drills | ◐ | ◐ | — | ✓ |
 | Relative time / calendar period vs exact duration / strict parsing / ISO week calendar | ◐ | ◐ | ✓ | ✓ |
 | Image attribute report / size-checked difference metrics (PSNR) / quality-size ladder | ◐ | ◐ | — | ✓ |
+| IP subnet math / bounded log extraction / five-field region comparison / WHOIS text parsing | ◐ | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -433,16 +434,16 @@ The 5 most recently added comparison projects:
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
 | --- | --- | --- | --- | --- |
+| [MyIP](https://github.com/jason5ng32/MyIP) | All-in-one IP toolbox (multi-source IP cards, DNS/WebRTC leak checks, bulk log lookup, subnet calculator, WHOIS) | Mid (Docker/Node to self-host) | Network troubleshooting and privacy diagnosis | Subnet math, bulk IP extraction from logs, side-by-side source comparison and snapshot diffs informed the IP toolkit's semantic tab; no distributed probes, browser fingerprints or speed tests — everything runs locally |
+| [ip2region](https://github.com/lionsoul2014/ip2region) | Offline IP localization library and xdb data framework (10-microsecond queries, unified IPv4/IPv6) | Low (library + xdb data) | Offline, bulk IP geolocation | The country\|province\|city\|ISP\|ISO five-field format informed "Region comparison" for lining up multiple sources and spotting disagreements; no xdb data shipped and no accuracy promise |
+| [weppos/whois](https://github.com/weppos/whois) | Pure Ruby WHOIS client and parser (auto server selection by TLD/IP/ASN, 5-second timeout) | Low (gem) | Domain and IP registration lookups | Object classification, server hints, timeout discipline and structured parsing informed "WHOIS parsing"; this tool only parses pasted raw text and never contacts registries |
 | [Upscayl](https://github.com/upscayl/upscayl) | AI image upscaler (Real-ESRGAN + Vulkan, multiple models and before/after comparison) | Mid (Vulkan GPU required) | Enlarging low-resolution images | Before/after comparison and an honest capability boundary informed the image tool's upscaling tab; interpolation + USM sharpening only, no GPU/models |
 | [dayjs](https://github.com/iamkun/dayjs) | 2kB lightweight date library (immutable, chainable, on-demand plugins and i18n) | Low (npm package) | Front-end date handling, relative time and formatting | relativeTime, customParseFormat strict parsing and advancedFormat Q/Do/X/x/WW tokens informed the time toolkit's semantic tab (no chainable API or browser bundle) |
-| [json_repair](https://github.com/mangiucugna/json_repair) | Repairs malformed JSON from LLMs and logs (strict fast path + bounded heuristics) | Low (Python library) | Fallback for model output or hand-pasted broken JSON | Strict-first parsing, an itemized repair trail and 200K-character / 12-step caps informed "Repair JSON" (no schema-guided repair, no semantic-equivalence promise) |
-| [json-formatter](https://github.com/koniz-dev/json-formatter) | Local JSON formatter page (validation / tree view / search / statistics) | Low (static page) | Inspect structure and find fields quickly | Structure stats, tree view and substring search informed the parse result; no URL loading or keyboard shortcuts, keeping it local-first |
-| [JSONify](https://github.com/andy-zhangtao/JSONify) | Native macOS JSON tool (format / compare / JSONPath) | Low (dmg) | Three-in-one JSON work on a desktop | Ignore whitespace / case / array order, structure-only mode, diff buckets and live queries informed the compare and query tabs (no native UI or session history) |
 
 <details>
-<summary>Show the full comparison table (46 projects) and how to choose</summary>
+<summary>Show the full comparison table (49 projects) and how to choose</summary>
 
-**Full comparison table** (grouped by category, 46 projects)
+**Full comparison table** (grouped by category, 49 projects)
 
 > API debugging & traffic
 
@@ -564,6 +565,14 @@ The 5 most recently added comparison projects:
 | [ImageMagick](https://github.com/ImageMagick/ImageMagick) | Command-line image suite (identify / compare / transforms / compose + security policy) | Mid (C build) | Scripted batch work and image diagnostics | identify-style attribute reports and compare's PSNR/RMSE metrics informed "Image inspection"; we borrow the semantics and metrics, not external commands or the full format matrix |
 | [Squoosh](https://github.com/GoogleChromeLabs/squoosh) | Browser-local compressor (multiple codecs + quality/size tradeoff + side-by-side comparison) | Low (web page) | Picking a small-enough compression level | The quality/size ladder and local-only processing design informed the "Quality ladder"; no browser/WASM codec bundle |
 
+> Network diagnostics and IP semantics
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [MyIP](https://github.com/jason5ng32/MyIP) | All-in-one IP toolbox (multi-source IP cards, WebRTC/DNS leaks, speed tests, WHOIS, subnet calculator) | Mid (self-hosted) | Full network troubleshooting and privacy diagnosis | Subnet math, bulk log extraction, side-by-side sources and snapshot diffs informed the IP semantic tab; no global probes, browser fingerprints, speed tests or PWA — all local |
+| [ip2region](https://github.com/lionsoul2014/ip2region) | Offline IP localization library and xdb data framework (10-microsecond queries, unified IPv4/IPv6 API) | Low (library + data) | Offline, bulk geolocation | The country\|province\|city\|ISP\|ISO format informed region comparison; no bundled xdb and no accuracy promise, just normalization and side-by-side review |
+| [weppos/whois](https://github.com/weppos/whois) | Pure Ruby WHOIS client and parser (auto server choice, 5-second timeout, structured fields) | Low (gem) | Domain/IP/ASN registration lookups | Object classification, server hints, timeout discipline and structured fields informed WHOIS parsing; pasted text only, no network calls and no claim of registry-equivalent verdicts |
+
 > This tool
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
@@ -579,6 +588,7 @@ The 5 most recently added comparison projects:
 - Want a local open-source alternative to Postman (mostly API calls) → Bruno is the better fit
 - Just want to turn timestamps into plain language, tell "1 month" from 30 days, or check cross-year week ownership → the time toolkit's semantic tab answers directly; pick dayjs / date-fns as a library inside your project, or Joda-Time on the JVM (prefer java.time for new code)
 - Need to inspect image attributes, quantify how much two screenshots differ, or pick a small-enough compression level → the image toolkit's inspection tab gives you a report; for AI upscaling use Upscayl (needs a GPU), for scripted batch work use ImageMagick, for browser-local compression use Squoosh
+- To calculate subnets, pull every IP out of a long log, or line up two geolocation sources field by field, use the IP tool's "IP semantics" tab; choose MyIP for full IP cards, leak checks and global probes (self-hosted), ip2region for an offline bulk localization library, or weppos/whois for real WHOIS network lookups
 - Need a team-level Web/mobile BDD platform with visual AI steps → Cometa is the better fit (if you can handle Docker/K8s)
 - Writing Web UI end-to-end tests → Playwright / Cypress is the right tool (we don't ship a browser engine; we only borrow their determinism mechanisms)
 - Generating fake data inside code → Faker as a library is the most direct; come back to the data generator when you need "unique / empty-by-ratio / rule-filtered" values
@@ -629,6 +639,7 @@ We adopt good designs from these projects where they fit (trade-offs recorded in
 | Running in CI without launching the whole UI | A standalone `cli.py` reuses the same execution core to run a collection and emit JUnit / reports in one command — no second engine |
 | Sharing a report with someone who has nothing installed | The viewer builds into a single dependency-free HTML file shipped with the package; it opens in a browser with no Node or Python needed |
 | Config edits surviving upgrades | Layered settings (built-in defaults + user override), backed up before write with tightened permissions |
+| Benchmark features piling up inside pages | Semantics live in `utils/*_parity.py` pure functions; pages keep only thin tabs and buttons, with explicit caps on log scanning and WHOIS parsing |
 
 ```mermaid
 flowchart TB
@@ -646,6 +657,7 @@ flowchart TB
     F[API automation/performance/security]
     G[Verification and audit core]
     R[Report rendering reporting]
+    S[Local semantics utils/*_parity.py]
   end
   subgraph Viewer[Offline report viewer]
     V1[web/report-viewer TypeScript source]
@@ -657,6 +669,7 @@ flowchart TB
   end
   A --> B --> E --> H
   A --> C
+  C --> S --> H
   A2 --> F
   A2 --> R
   D --> B
@@ -881,6 +894,7 @@ Listed newest version first; only the current latest version is expanded by defa
 
 | Status | Item |
 | --- | --- |
+| 🔄 In progress | MyIP / ip2region / weppos/whois parity: a new "IP semantics" tab in the IP toolkit (subnet math + EUI-64, bounded log extraction, five-field region comparison, WHOIS object classification and text parsing), with new unit tests plus one E2E file |
 | 🔄 In progress | Browser regression coverage for more tool pages |
 | 📋 Planned | More languages and tools (requests welcome in Issues) |
 
@@ -905,11 +919,11 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1280 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1302 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
-| Browser E2E regression | Maintained in a separate local E2E project (31 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
+| Browser E2E regression | Maintained in a separate local E2E project (32 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
 | Full manual | [MANUAL.md](MANUAL.md) |
 
 </details>

@@ -120,3 +120,25 @@ def test_ip_lookup_page_batch_convert_and_asset_actions_do_not_raise() -> None:
     app.button(key="ip_lookup_icp").click().run()
     _assert_no_exceptions(app)
     assert app.session_state["ip_lookup_asset_label"] == "ICP备案查询"
+
+
+def test_ip_lookup_page_exposes_semantics_panel_without_exceptions() -> None:
+    app = _build_app().run()
+    _assert_no_exceptions(app)
+
+    labels = [tab.label for tab in app.tabs]
+    assert "IP 语义层" in labels
+    for sub_tab in ("子网计算", "日志提取 IP", "归属对照", "WHOIS 解析"):
+        assert sub_tab in labels
+
+    app.text_input(key="ip_parity_calc_target").set_value("192.0.2.10/24").run()
+    app.button(key="ip_parity_calc_btn").click().run()
+    _assert_no_exceptions(app)
+
+    app.text_area(key="ip_parity_log_text").set_value("client=8.8.8.8\npeer=[2001:db8::1]:443").run()
+    app.button(key="ip_parity_extract_btn").click().run()
+    _assert_no_exceptions(app)
+
+    app.text_input(key="ip_parity_whois_target").set_value("as15169").run()
+    app.button(key="ip_parity_whois_classify_btn").click().run()
+    _assert_no_exceptions(app)

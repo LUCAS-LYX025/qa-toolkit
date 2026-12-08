@@ -165,7 +165,7 @@ def test_each_section_shows_its_own_animation(en):
 
 @pytest.mark.parametrize("en", [False, True])
 def test_new_tabs_are_documented_in_demo(en):
-    """6.1 / 6.4 的正文要提到后加的语义时间、图片体检两个 tab。
+    """6.1 / 6.3 / 6.4 的正文要提到后加的语义时间、IP 语义层、图片体检 tab。
 
     这两个 tab 是基于旧分支合入的，演示文档曾完全没提——只在 README /
     DESIGN 里登记很容易漏掉用户实际看得最多的演示页。锁住小节正文，
@@ -187,11 +187,13 @@ def test_new_tabs_are_documented_in_demo(en):
     if en:
         need = {
             "6.1": ("Semantic time", "Advanced", "not in the animation"),
+            "6.3": ("IP semantics", "not in the animation", "WHOIS parsing"),
             "6.4": ("Image inspection", "not in the animation", "40 dB"),
         }
     else:
         need = {
             "6.1": ("语义时间", "高级能力", "没有录入动图"),
+            "6.3": ("IP 语义层", "没有录入动图", "WHOIS"),
             "6.4": ("图片体检", "没有录入动图", "40dB"),
         }
     for number, needles in need.items():
