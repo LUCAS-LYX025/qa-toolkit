@@ -201,19 +201,19 @@ def test_roadmap_expands_only_latest_version(readme):
     if readme == "README.md":
         assert "仅当前最新版本默认展开" in text
         assert "最近 3 个版本默认展开" not in text
-        summary = "展开查看更早版本与后续计划（v1.7.3 → v1.0.0，共 14 个版本）"
+        summary = "展开查看更早版本与后续计划（v1.7.4 → v1.0.0，共 15 个版本）"
         planned = "### 进行中 / 计划中"
     else:
         assert "only the current latest version is expanded by default" in text
         assert "the 3 most recent versions are expanded" not in text
-        summary = "Show earlier versions and the roadmap ahead (v1.7.3 → v1.0.0, 14 versions)"
+        summary = "Show earlier versions and the roadmap ahead (v1.7.4 → v1.0.0, 15 versions)"
         planned = "### In progress / Planned"
-    assert summary in text, f"{readme} 折叠区标题未同步到 v1.7.3 起"
+    assert summary in text, f"{readme} 折叠区标题未同步到 v1.7.4 起"
     roadmap = text.split("## 路线图" if readme == "README.md" else "## Roadmap", 1)[1].split("\n## ", 1)[0]
     visible = roadmap.split("<details>", 1)[0]
-    assert "### v1.7.4" in visible, f"{readme} 默认展开区缺当前最新版 v1.7.4"
-    # 按版本标题判断，不用裸版本号：v1.7.3 条目正文会如实提到 v1.7.2 的发布范围。
-    for version in ("v1.7.3", "v1.7.2", "v1.7.1", "v1.7.0", "v1.6.0"):
+    assert "### v1.7.5" in visible, f"{readme} 默认展开区缺当前最新版 v1.7.5"
+    # 按版本标题判断，不用裸版本号：v1.7.4 条目正文会如实提到更早版本的发布范围。
+    for version in ("v1.7.4", "v1.7.3", "v1.7.2", "v1.7.1", "v1.7.0"):
         assert f"### {version}" not in visible, f"{readme} {version} 版本段应折叠"
         assert f"### {version}" in roadmap, f"{readme} 折叠区缺 {version} 版本段"
     assert planned not in visible, f"{readme} 后续计划也应折叠"
@@ -227,12 +227,14 @@ def test_roadmap_expands_only_latest_version(readme):
     )
     for name in stale:
         assert f"{marker}{name}" not in roadmap, f"{readme} {name} 已合入，不应残留为进行中"
-    # 已合入但未发布的条目要写明 PR 号，且不得再写成「进行中」或「已合入（待 PR）」。
+    # 发版后：两组对标条目已归入默认展开的 v1.7.5 正式版本段，带上 PR 号。
     for pr in ("632", "634"):
-        merged_marker = f"✅ 已合入（#{pr}）" if readme == "README.md" else f"✅ Merged (#{pr})"
-        assert merged_marker in roadmap, f"{readme} 缺 #{pr} 的已合入标记"
+        assert f"#{pr}" in visible, f"{readme} v1.7.5 版本段缺 #{pr} 的正式发布登记"
+    # 已发布条目不得退回到计划区写成「已合入」，也不得残留「待 PR」措辞。
     pending = "已合入（待 PR）" if readme == "README.md" else "Merged (pending PR)"
-    assert pending not in roadmap, f"{readme} 已合入条目不应残留「待 PR」措辞"
+    assert pending not in roadmap, f"{readme} 已发布条目不应残留「待 PR」措辞"
+    for stale_marker in (("✅ 已合入（#632）", "✅ 已合入（#634）") if readme == "README.md" else ("✅ Merged (#632)", "✅ Merged (#634)")):
+        assert stale_marker not in roadmap, f"{readme} 已发布条目不应残留「已合入」状态"
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
@@ -478,8 +480,8 @@ def test_demo_doc_points_to_manual_for_new_features(doc):
 def test_news_banner_refers_to_latest_release(readme):
     """News 条长期停在 v1.5.1，读者会以为后面没再发布；锁住最新版本。"""
     text = _read(readme)
-    assert "News · v1.7.4" in text, f"{readme} 的 News 还停在旧版本"
-    assert "releases/tag/v1.7.4" in text, f"{readme} 的 News 缺最新 Release 链接"
+    assert "News · v1.7.5" in text, f"{readme} 的 News 还停在旧版本"
+    assert "releases/tag/v1.7.5" in text, f"{readme} 的 News 缺最新 Release 链接"
     assert "releases/tag/v1.5.1" not in text, f"{readme} 仍残留旧版 News 链接"
 
 
@@ -588,7 +590,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             "README.md",
             zh_readme,
             (
-                "News · v1.7.4", "releases/tag/v1.7.4",
+                "News · v1.7.5", "releases/tag/v1.7.5",
                 "最近新增的 5 个对照项目", "完整对照表（52 个项目）", "展开查看完整对照表（52 个项目）",
                 "✅ 已完成 | 对标 Superset / Metabase / Redash",
                 "✅ 已完成 | 对标 delta", "ZIP 文件对比",
@@ -605,7 +607,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             "README.en.md",
             en_readme,
             (
-                "News · v1.7.4", "releases/tag/v1.7.4",
+                "News · v1.7.5", "releases/tag/v1.7.5",
                 "The 5 most recently added", "full comparison table (52 projects)", "52 projects",
                 "✅ Shipped | Superset / Metabase / Redash inspired",
                 "✅ Shipped | delta inspired", "ZIP file comparison",
