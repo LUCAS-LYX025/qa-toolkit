@@ -900,7 +900,7 @@ Listed newest version first; only the current latest version is expanded by defa
 | Status | Item |
 | --- | --- |
 | ✅ Merged (#632) | MyIP / ip2region / weppos/whois parity: a new "IP semantics" tab in the IP toolkit (subnet math + EUI-64, bounded log extraction, five-field region comparison, WHOIS object classification and text parsing), with new unit tests plus one E2E file |
-| ✅ Merged (pending PR) | k6 / Locust / Apache JMeter parity: "Performance semantics" panel in the API performance page (load plan, threshold gate, report checkup, config estimate), with new unit tests plus one E2E file |
+| ✅ Merged (#634) | k6 / Locust / Apache JMeter parity: "Performance semantics" panel in the API performance page (load plan, threshold gate, report checkup, config estimate), with new unit tests plus one E2E file; user-input regexes replaced with a hand-written scanner to clear CodeQL polynomial-backtracking alerts |
 | 🔄 In progress | Browser regression coverage for more tool pages |
 | 📋 Planned | More languages and tools (requests welcome in Issues) |
 
