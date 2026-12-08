@@ -870,7 +870,7 @@ Listed newest version first; only the current latest version is expanded by defa
 
 | Status | Item |
 | --- | --- |
-| 🔄 In progress | dayjs / Joda-Time / date-fns parity: a new "Semantic time" tab in the time toolkit (relative time, calendar period vs exact duration, strict parsing, interval semantics, ISO week calendar and advanced format tokens), with 32 new unit tests plus one E2E file |
+| ✅ Shipped (PR #627, landed with #628) | dayjs / Joda-Time / date-fns parity: a new "Semantic time" tab in the time toolkit (relative time, calendar period vs exact duration, strict parsing, interval semantics, ISO week calendar and advanced format tokens), with 32 new unit tests plus one E2E file |
 | ✅ Shipped (PR #628) | Upscayl / ImageMagick / Squoosh parity: a new "Image inspection" tab in the image toolkit (attribute report, difference comparison, quality ladder, upscaling), with 16 new unit tests plus one E2E file |
 | 🔄 In progress | Browser regression coverage for more tool pages |
 | 📋 Planned | More languages and tools (requests welcome in Issues) |

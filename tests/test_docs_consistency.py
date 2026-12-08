@@ -186,6 +186,11 @@ def test_roadmap_expands_only_latest_version(readme):
         assert f"### {version}" in roadmap, f"{readme} 折叠区缺 {version} 版本段"
     assert planned not in visible, f"{readme} 后续计划也应折叠"
     assert planned in roadmap, f"{readme} 折叠区缺后续计划小节"
+    # 已合入的对标条目不得再退回「进行中」：#627 随 #628 一起进 master，#628 单独合入。
+    marker = "🔄 进行中 | " if readme == "README.md" else "🔄 In progress | "
+    stale = ("对标 dayjs", "对标 Upscayl") if readme == "README.md" else ("dayjs / Joda-Time", "Upscayl / ImageMagick")
+    for name in stale:
+        assert f"{marker}{name}" not in roadmap, f"{readme} {name} 已合入，不应残留为进行中"
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
