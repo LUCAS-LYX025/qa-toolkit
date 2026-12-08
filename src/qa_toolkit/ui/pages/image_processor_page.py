@@ -32,6 +32,7 @@ from qa_toolkit.core.image_registry import (
 )
 from qa_toolkit.support.documentation import show_doc
 from qa_toolkit.ui.components.action_controls import action_download_button, primary_action_button
+from qa_toolkit.ui.components.image_inspection_panel import render_image_inspection_panel
 from qa_toolkit.ui.components.status_feedback import render_error_feedback, render_success_feedback, render_warning_feedback
 from qa_toolkit.ui.components.tool_page_shell import render_tool_empty_state, render_tool_page_hero, render_tool_tips
 from qa_toolkit.utils.image_processing import ImageProcessor
@@ -1011,13 +1012,13 @@ def _render_watermark_tab(
 
 
 def render_image_processor_page() -> None:
-    # 8 个 tab 的功能区较长，使用说明默认收起，避免操作按钮被顶出首屏（issue #598）。
+    # 9 个 tab 的功能区较长，使用说明默认收起，避免操作按钮被顶出首屏（issue #598）。
     show_doc("image_processor", usage_expanded=False)
     render_tool_page_hero(
         "🖼️",
         "图片处理工具",
-        "覆盖测试高频图片场景：格式转换、目标体积控制、尺寸调整、翻转、旋转、裁剪和文字水印。",
-        tags=["格式转换", "指定体积", "尺寸调整", "翻转", "旋转", "裁剪", "水印"],
+        "覆盖测试高频图片场景：格式转换、目标体积控制、尺寸调整、翻转、旋转、裁剪、文字水印，以及图片体检与差异对比。",
+        tags=["格式转换", "指定体积", "尺寸调整", "翻转", "旋转", "裁剪", "水印", "图片体检"],
         accent="#0f4c81",
     )
     render_tool_tips(
@@ -1079,7 +1080,8 @@ def render_image_processor_page() -> None:
         rotate_tab,
         crop_tab,
         watermark_tab,
-    ) = st.tabs(["格式转换", "指定体积", "批量造图", "调整尺寸", "图片翻转", "图片旋转", "图片裁剪", "添加水印"])
+        inspection_tab,
+    ) = st.tabs(["格式转换", "指定体积", "批量造图", "调整尺寸", "图片翻转", "图片旋转", "图片裁剪", "添加水印", "图片体检"])
 
     with convert_tab:
         _render_conversion_tab(processor, image, stem_name, preserve_metadata=preserve_metadata)
@@ -1097,3 +1099,10 @@ def render_image_processor_page() -> None:
         _render_crop_tab(processor, image, stem_name, upload_signature, preserve_metadata=preserve_metadata)
     with watermark_tab:
         _render_watermark_tab(processor, image, stem_name, preserve_metadata=preserve_metadata)
+    with inspection_tab:
+        render_image_inspection_panel(
+            image,
+            stem_name,
+            source_bytes=getattr(uploaded_file, "size", None),
+            preserve_metadata=preserve_metadata,
+        )

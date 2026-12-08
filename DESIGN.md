@@ -504,3 +504,37 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 5. **实时查询是显式勾选，不是默认行为**。Streamlit 每次控件变化都会 rerun，默认实时会在 2M 字符输入上反复解析。JSONPath 的实时查询默认关闭，勾选后按输入签名判断是否需要重跑；解析页的实时语法校验同样只在 20 万字符以内执行。文件上传只接受本地 UTF-8 且 ≤ 20 万字符，明确不做 URL 加载以守住「数据不出本机」。
 
 **验证**：全量 1220 passed（本轮新增 12 条：`tests/test_json_parity.py` 的 10 条与 `tests/test_tool_docs_consistency.py` 的 2 条四语文档锁 覆盖严格快路径、注释/单引号/尾逗号/截断括号修复、超限与不可修复拒绝、对比选项、结构模式、搜索上限与 3 条 AppTest 页面锁）。浏览器级 E2E 新增 `29-json-parity.e2e.ts`，覆盖容错修复、对比选项与差异筛选、实时查询。文档同步中英 README（对照表 37→40、短表回到 5 项、怎么选、能力表、路线图、测试数与 E2E 文件数）、MANUAL、SECURITY、SCREENSHOTS、CONTRIBUTING 与四语工具内说明。
+
+## 51. 对标 dayjs / Joda-Time / date-fns：把时间语义层搬进时间处理工具
+
+**决策**：本轮只借鉴三个库最有辨识度的「语义层」能力，落地六个功能：相对时间 humanize（dayjs `relativeTime` / date-fns `formatDistance`）、日历期与精确时长分离（Joda-Time `Period` vs `Duration`）、严格格式解析（dayjs `customParseFormat`）、区间判断与枚举（date-fns `isWithinInterval` / `eachDayOfInterval` / `differenceInCalendar*`）、ISO 周历（Joda-Time ISO8601 / dayjs `weekOfYear`）、dayjs 风格高级格式 token（`advancedFormat`）。实现集中在新的 `utils/datetime_parity.py`，`DateTimeUtils` 只加薄封装保持向后兼容；UI 作为「高级能力 → 语义时间」子标签接入，不改任何既有计算逻辑。
+
+**为什么**：qa-toolkit 的时间工具已经能「算得对」——时间戳、工作日、SLA、Cron、时区换算都有，专项审计也修过 19 项问题。差距不在计算，而在「怎么表达」：算出 65 天差，用户想要的是「约 2 个月后」；算出 1 个月，得说清它不等于 30 天；区间统计要说明边界是否包含；跨年周要按 ISO 周历年归属。这三个库恰好各解决一类表达问题，且都能用标准库 + 已有 pytz 在零新依赖下实现。不引入 dayjs / date-fns 的 npm 包（会增加 Node 运行时与浏览器分发），也不搬 Joda-Time 的多日历系统（ISO8601 已是默认，农历/佛历等超出测试联调场景）。
+
+**实现方式与取舍**：
+
+1. **相对时间按 date-fns 阈值分档，近似单位显式标注**。45 秒内说「刚刚」，之后按分钟/小时/天/月/年就近取整；月/年按 30/365 天近似，中文结果带「约」、英文带 `about`。带时区的目标时间用同一时区取基准时刻，避免「本地时钟 vs 目标时区」的静默错位；naive 与 aware 混算直接报中文错误。
+2. **Period 与 Duration 分开是 Joda-Time 的核心设计**。日历期用逐段推进算年/月/日/时/分/秒，月偏移按目标月最后一天钳制（1 月 31 日加 1 个月落在 2 月 28/29 日）；精确秒数单独用 `total_seconds()` 给出，ISO-8601 串只描述日历期。这样「1 个月 ≠ 30 天」不需要在文案里反复解释。
+3. **严格解析用 strftime 往返校验**。普通 `strptime('%Y-%m-%d')` 会吃下 `2026-4-6`，与 dayjs customParseFormat 严格模式的预期不符；这里要求 `parsed.strftime(fmt) == 原文本`，非补零写法直接拒绝并给出可操作错误。宽松解析仍由原有「时间戳转换」页负责，两条路径互不干扰。
+4. **区间默认左闭右开 [start, end)**。这与 date-fns / Joda-Time Interval 的约定一致，`[9:00,12:00)` 与 `[12:00,18:00)` 不会重复计算 12 点。枚举含首尾但单次上限 100 天——Streamlit 渲染上千行表格会拖垮页面，上限错误明确提示缩小范围或加大步长。
+5. **ISO 周历解决跨年周归属**。`2024-12-30` 的日历年份是 2024，但 ISO 周历年是 2025、属于 `2025-W01`；按周做统计时两种口径混用会算错一圈。页面直接展示 ISO 周历年、周序号、周一/周日与跨年标记。
+6. **高级格式 token 用逐字符扫描，不编译用户正则**。`format_advanced` 支持 `YYYY MM DD HH mm ss SSS Q Do X x W WW GGGG dddd` 等 token，方括号字面量输出；按 token 长度降序匹配避免 `DD` 被 `D` 抢先。用户模式串最长 200 字符，全程字符串比较，不存在 ReDoS 面。界面与四语说明都写明「逐字符扫描、不接受用户正则」。
+
+**验证**：全量 1256 passed（本轮新增 32 条 `tests/test_datetime_parity.py` 单测，覆盖相对时间中英/阈值/时区混用、Period 字段与月末钳制、严格解析拒绝非补零、区间边界与上限、跨年周、token 优先级与长度上限，外加 AppTest 页面锁）。浏览器级 E2E 新增 `30-time-semantics.e2e.ts`，6 条覆盖相对时间、日历期分解、严格解析成功与拒绝、区间语义、ISO 周历与高级格式。文档同步中英 README（对照表 40→43、短表、怎么选、路线图、测试数与 E2E 文件数）、MANUAL、SECURITY、CONTRIBUTING、四语工具内说明与 DESIGN 本节。
+
+
+## 52. 对标 Upscayl / ImageMagick / Squoosh：图片工具补语义层
+
+**决策**：本轮只借鉴三个项目最有辨识度的语义能力，落地到图片工具新增的「图片体检」标签页：属性报告（ImageMagick `identify`）、差异对比（`compare -metric` + Squoosh 并排对比）、质量阶梯（Squoosh 质量/体积权衡）、放大增强（Upscayl 前后对比 + 诚实能力边界）。实现集中在新的 `utils/image_parity.py`，不调用外部命令、不引入新依赖（纯 Pillow + 标准库），已有八个 tab 的逻辑一行不改。
+
+**为什么**：图片工具已经能「做出来」——格式转换、目标体积、批量造图、尺寸/翻转/旋转/裁剪/水印都有，专项审计也修过一批问题。差距在「说清楚」：测试产出的图片究竟多大尺寸、什么模式、有没有 EXIF；两张截图差了多少像素、差在哪；压缩到 100KB 到底损失多少质量。这三个项目恰好各解决一类表达问题，且都能用标准库 + 已有 Pillow 实现。明确不做：Upscayl 的 GPU/AI 模型（引入 Vulkan 与模型分发）、ImageMagick 的外部命令与全格式矩阵（安全策略与部署复杂度）、Squoosh 的 WASM 编解码器（浏览器引擎与 Node 运行时）。
+
+**实现方式与取舍**：
+
+1. **属性报告走采样，避免超大图卡顿**。像素统计先把图缩到 100 万像素以内再交给 Pillow 的 `ImageStat`，报告标明是否采样；EXIF 只挑排查常用的 12 个字段，明确提示导出默认不保留（可能含定位信息）。
+2. **差异对比不静默缩放**。尺寸不同直接报错——截图回归里尺寸不一致本身就是首要缺陷，自动对齐会掩盖问题；差异像素统计用 `ImageChops.lighter` 合并通道取最大差值再走直方图（C 实现），不做 Python 逐像素循环。PSNR 用 `ImageStat.rms` 求 MSE，完全相同返回 `None` 而不是无穷大，避免展示层误导。
+3. **质量阶梯复用既有导出口径**。直接调 `ImageProcessor.save_image_to_bytes`，保证阶梯里的体积与正式导出完全一致；只对有损格式开放，最多 10 档。
+4. **放大增强诚实标注边界**。插值放大 + 可选 USM 锐化，上限 8 倍并复用注册表输出尺寸预算；页面与四语说明都写明「不生成真实细节、不能替代 AI 超分、无法修复失焦」。
+5. **顺带修复一个既有缺陷**：`configure_image_limits` 原先直接改 frozen dataclass 实例的 `__dict__`，任何持有 `get_image_limits()` 返回值的调用方会被静默污染（新增的放大上限测试暴露了它）；改为先拷贝再更新，并加负向验证。
+
+**验证**：全量 1274 passed（本轮新增 16 条 `tests/test_image_parity.py` 单测，覆盖属性/采样、差异定位与 PSNR、尺寸不一致拒绝、质量阶梯上限、放大边界与输出预算，外加 AppTest 页面锁）。浏览器级 E2E 新增 `31-image-parity.e2e.ts`，6 条覆盖四个子区的真实交互、结果下载入口与「尺寸不一致」错误路径。文档同步中英 README（对照表 43→46、短表、怎么选、路线图、测试数与 E2E 文件数）、MANUAL、SECURITY、CONTRIBUTING、四语工具内说明与 DESIGN 本节。

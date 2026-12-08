@@ -183,7 +183,9 @@ def configure_image_limits(
         "max_output_side": max_output_side,
         "max_font_bytes": max_font_bytes,
     }
-    current = _LIMITS.__dict__
+    # 必须先拷贝：get_image_limits() 返回的就是 _LIMITS 实例本身，
+    # 直接改它的 __dict__ 会让任何持有旧引用的调用方被静默污染。
+    current = _LIMITS.__dict__.copy()
     for key, value in values.items():
         if value is None:
             continue

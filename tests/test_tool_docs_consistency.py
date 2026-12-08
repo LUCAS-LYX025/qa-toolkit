@@ -205,6 +205,29 @@ class TestLogAnalyzerDocs:
                 assert needle not in text, f"{label} 仍写有已失效的描述「{needle}」"
 
 
+class TestTimeSemanticsDocs:
+    """dayjs / Joda-Time / date-fns 对标后，源文与四语必须同步语义时间能力。"""
+
+    SOURCE_NEEDLES = ("语义时间", "相对时间", "精确秒数", "严格", "左闭右开", "100 天", "ISO 周历", "季度")
+    LOCALE_NEEDLES = {
+        "zh-CN": ("语义时间", "相对时间", "精确秒数", "严格", "左闭右开", "100 天", "ISO 周历", "季度"),
+        "en-US": ("semantic time", "relative time", "exact seconds", "strict", "left-closed", "100 items", "ISO week", "quarter"),
+        "zh-TW": ("語意時間", "相對時間", "精確秒數", "嚴格", "左閉右開", "100 天", "ISO 週曆", "季度"),
+        "ko-KR": ("의미 시간", "상대 시간", "정확한 초", "엄격", "왼쪽 포함", "100개", "ISO 주", "분기"),
+    }
+
+    def test_source_mentions_semantic_time(self):
+        text = _text(_source_docs()["time_processor"])
+        for needle in self.SOURCE_NEEDLES:
+            assert needle in text, f"源文时间说明缺「{needle}」"
+
+    def test_every_locale_mentions_semantic_time(self):
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["time_processor"])
+            for needle in self.LOCALE_NEEDLES[locale]:
+                assert needle.lower() in text.lower(), f"{locale} 时间说明缺「{needle}」"
+
+
 class TestDependencyHints:
     def test_croniter_is_not_described_as_missing_dependency(self):
         """croniter 已在 requirements-ui.txt，说明里不该再叫用户单独装。"""

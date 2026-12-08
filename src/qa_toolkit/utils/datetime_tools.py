@@ -8,6 +8,7 @@ import pytz
 from dateutil import parser as dateutil_parser
 
 from qa_toolkit.core import datetime_registry
+from qa_toolkit.utils import datetime_parity
 
 WEEKDAY_ZH = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 
@@ -883,3 +884,49 @@ class DateTimeUtils:
                 continue
             merged.update(calendar)
         return merged, unsupported
+
+    # ------------------------------------------------------------------
+    # 语义层（对标 dayjs / Joda-Time / date-fns，见 datetime_parity）
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def humanize_relative_time(target, base=None, locale='zh'):
+        """把时间差说成人话（3 天前 / in 2 hours）。"""
+        return datetime_parity.humanize_relative_time(target, base, locale=locale)
+
+    @staticmethod
+    def describe_period(start, end):
+        """日历期分解（年/月/日/时/分/秒）与精确秒数分开给出。"""
+        return datetime_parity.describe_period(start, end)
+
+    @staticmethod
+    def parse_strict_datetime(text, fmt, timezone_name=None):
+        """严格格式解析 + strftime 往返校验。"""
+        return datetime_parity.parse_strict_datetime(text, fmt, timezone_name=timezone_name)
+
+    @staticmethod
+    def is_within_interval(value, start, end, *, left_closed=True, right_closed=False):
+        """区间判断，默认左闭右开 [start, end)。"""
+        return datetime_parity.is_within_interval(
+            value, start, end, left_closed=left_closed, right_closed=right_closed)
+
+    @staticmethod
+    def enumerate_interval(start, end, *, step_days=1, max_items=datetime_parity.MAX_ENUM_ITEMS):
+        """枚举区间内日期（含首尾），有界。"""
+        return datetime_parity.enumerate_interval(
+            start, end, step_days=step_days, max_items=max_items)
+
+    @staticmethod
+    def calendar_differences(start, end):
+        """多口径日历差值（日历日/周/月/年 + 精确秒）。"""
+        return datetime_parity.calendar_differences(start, end)
+
+    @staticmethod
+    def iso_week_info(value):
+        """ISO 周历年/周序号/周一与周日，处理跨年周。"""
+        return datetime_parity.iso_week_info(value)
+
+    @staticmethod
+    def format_advanced(value, pattern, locale='zh'):
+        """dayjs 风格 token 格式化。"""
+        return datetime_parity.format_advanced(value, pattern, locale=locale)
