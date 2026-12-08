@@ -20,6 +20,7 @@ from qa_toolkit.core.task_runner import get_session_task_runner
 from qa_toolkit.support.documentation import show_doc
 from qa_toolkit.tools.ip_lookup import IPQueryTool
 from qa_toolkit.ui.components.action_controls import action_download_button, primary_action_button, secondary_action_button
+from qa_toolkit.ui.components.ip_semantics_panel import render_ip_semantics_panel
 from qa_toolkit.ui.components.task_run_panel import render_task_run_panel
 from qa_toolkit.ui.components.status_feedback import render_error_feedback, render_info_feedback, render_warning_feedback
 from qa_toolkit.ui.components.tool_page_shell import render_tool_page_hero, render_tool_tips
@@ -206,8 +207,8 @@ def render_ip_lookup_page() -> None:
     render_tool_page_hero(
         "🌐",
         "IP / 域名查询工具",
-        "统一处理 IP、域名、URL 和 IPv4 格式转换，并补上子域名、旁站、ICP 等资产扩展能力，适合联调、验网和安全排查。",
-        tags=["单个查询", "批量查询", "IPv4 转换", "子域名 / 旁站 / ICP"],
+        "统一处理 IP、域名、URL 和 IPv4 格式转换，补上子域名、旁站、ICP 等资产扩展能力，并新增本地 IP 语义层（子网计算、日志提取、归属对照、WHOIS 解析）。",
+        tags=["单个查询", "批量查询", "IPv4 转换", "子域名 / 旁站 / ICP", "IP 语义层"],
         accent="#1d4ed8",
     )
     limits = get_ip_lookup_limits()
@@ -226,10 +227,13 @@ def render_ip_lookup_page() -> None:
             "URL 场景直接粘完整地址，工具会自动提取 host、端口、路径和查询参数。",
             "批量排查时建议先去重并控制在 50 条以内，避免第三方公开接口限流。",
             "ICP 和资产扩展结果来自公开接口，正式结论建议再做人工复核。",
+            "新增的「IP 语义层」只在本地计算与解析文本，不联网；子网与 WHOIS 结论请以权威数据源为准。",
         ],
     )
 
-    single_tab, batch_tab, convert_tab, asset_tab = st.tabs(["单个查询", "批量查询", "IPv4 转换", "资产扩展"])
+    single_tab, batch_tab, convert_tab, asset_tab, semantics_tab = st.tabs(
+        ["单个查询", "批量查询", "IPv4 转换", "资产扩展", "IP 语义层"]
+    )
 
     with single_tab:
         input_col1, input_col2 = st.columns([3, 1])
@@ -382,6 +386,9 @@ def render_ip_lookup_page() -> None:
         )
         _render_stale_warning(current_asset_signature, st.session_state.ip_lookup_asset_result_signature, "资产查询输入")
         _render_asset_result(st.session_state.ip_lookup_asset_result, st.session_state.ip_lookup_asset_label)
+
+    with semantics_tab:
+        render_ip_semantics_panel()
 
     render_task_run_panel(
         run_center=run_center,

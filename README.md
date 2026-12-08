@@ -56,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1280%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1302%20passed-blue)](#测试)
 
 </div>
 
@@ -297,7 +297,7 @@ flowchart LR
 | 🔣 正则测试工具 | 调表达式、看分组、逐段详解、生成多语言示例 | 匹配结果、token 详解、代码片段 |
 | 🕒 时间处理工具 | 时间戳转换、区间计算、日期推算；语义时间（相对时间、日历期、严格解析、ISO 周历） | 时间字符串、语义报告 |
 | 🔐 加密/解密工具 | Base64、MD5、SHA、RSA、URL、HTML、Unicode、Hex；自动解码链与配方流水线、Auto Bake、PIM 与密钥文件派生 | 结果文本、解码链、配方中间结果 |
-| 🌐 IP/域名查询工具 | IP 归属、域名信息、URL 拆解，支持批量 | 表格 |
+| 🌐 IP/域名查询工具 | IP 归属、域名信息、URL 拆解、批量查询；IP 语义层（子网计算、日志提取、归属对照、WHOIS 解析） | 表格 |
 | 🖼️ 图片处理工具 | 格式转换、尺寸调整、裁剪、旋转、加水印；图片体检（属性报告、差异对比、质量阶梯、放大增强） | 图片文件、体检报告 |
 
 </details>
@@ -418,6 +418,7 @@ register_workflow(WorkflowSpec(
 | 密钥文件 + PIM 换算迭代次数的 KDF 演练 | ◐ | ◐ | — | ✓ |
 | 相对时间 / 日历期与精确时长 / 严格解析 / ISO 周历 | ◐ | ◐ | ✓ | ✓ |
 | 图片属性报告 / 尺寸一致才比的差异量化（PSNR）/ 质量体积阶梯 | ◐ | ◐ | — | ✓ |
+| IP 子网计算 / 有界日志提取 / 五字段归属并列对照 / WHOIS 文本解析 | ◐ | ◐ | — | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -433,16 +434,16 @@ register_workflow(WorkflowSpec(
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
 | --- | --- | --- | --- | --- |
+| [MyIP](https://github.com/jason5ng32/MyIP) | 一站式 IP 工具箱（多源 IP 卡、DNS/WebRTC 泄漏、批量日志定位、子网计算器、WHOIS） | 中（自托管需 Docker/Node） | 网络排查与隐私诊断的完整工作台 | 子网计算、日志批量提取 IP、多源并列对照与快照 diff 的思路被吸收进 IP 工具「IP 语义层」；不做分布式探针、浏览器指纹与网络测速，全部本地计算 |
+| [ip2region](https://github.com/lionsoul2014/ip2region) | 离线 IP 归属库与 xdb 数据框架（十微秒级查询、IPv4/IPv6 统一） | 低（库 + xdb 数据） | 离线、批量 IP 归属地查询 | 国家\|省份\|城市\|运营商\|ISO 五字段格式被吸收进「归属对照」，用于并列多源结果、逐字段找分歧；不分发 xdb 数据、不承诺归属精度 |
+| [weppos/whois](https://github.com/weppos/whois) | 纯 Ruby WHOIS 客户端与解析器（按 TLD/IP/ASN 自动选服务器、5 秒超时） | 低（gem） | 域名与 IP 注册信息查询 | 对象分类、服务器提示、超时纪律与结构化解析被吸收进「WHOIS 解析」；本工具只解析粘贴的原始文本，不联网查询注册局 |
 | [Upscayl](https://github.com/upscayl/upscayl) | AI 图片超分工具（Real-ESRGAN + Vulkan，多模型与前后对比） | 中（需 Vulkan GPU） | 低分辨率图片放大增强 | 前后对比与诚实能力边界被吸收进图片工具「放大增强」；只做插值放大 + USM 锐化，不引入 GPU/模型 |
 | [dayjs](https://github.com/iamkun/dayjs) | 2kB 轻量日期库（不可变 + 链式 + 按需插件与 i18n） | 低（npm 包） | 前端处理日期、相对时间与格式化 | relativeTime 相对时间、customParseFormat 严格解析、advancedFormat 的 Q/Do/X/x/WW token 被吸收进时间工具「语义时间」（不做链式 API 与浏览器分发） |
-| [json_repair](https://github.com/mangiucugna/json_repair) | 修复 LLM/日志里的坏 JSON（严格快路径 + 启发式补引号/括号/注释） | 低（Python 库） | 模型输出或手工粘贴的坏 JSON 兜底 | 严格解析优先、修复动作逐条列出、20 万字符与 12 步上限被吸收进「容错修复」（不做 schema 引导修复、不保证语义等价） |
-| [json-formatter](https://github.com/koniz-dev/json-formatter) | 本地网页 JSON 格式化器（校验 / 树视图 / 搜索 / 统计） | 低（静态页面） | 快速看结构和找字段 | 结构统计、树形视图与子串搜索被吸收进解析结果；不做 URL 加载和快捷键，保持本地优先 |
-| [JSONify](https://github.com/andy-zhangtao/JSONify) | macOS 原生 JSON 工具（格式化 / 对比 / JSONPath） | 低（dmg） | 桌面端三合一 JSON 处理 | 忽略空格/大小写/数组顺序、仅比较结构、差异统计与筛选、实时查询被吸收进对比与查询页（不做原生 UI 与历史记录） |
 
 <details>
-<summary>展开查看完整对照表（46 个项目）与选择指南</summary>
+<summary>展开查看完整对照表（49 个项目）与选择指南</summary>
 
-**完整对照表**（按类别分组，共 46 个项目）
+**完整对照表**（按类别分组，共 49 个项目）
 
 > 接口调试与流量
 
@@ -564,6 +565,14 @@ register_workflow(WorkflowSpec(
 | [ImageMagick](https://github.com/ImageMagick/ImageMagick) | 命令行图像处理套件（identify / compare / 变换 / 合成 + 安全策略） | 中（C 构建） | 脚本化批量处理与图像诊断 | identify 属性报告与 compare 的 PSNR/RMSE 量化差异被吸收进「图片体检」；只借语义与指标，不调用外部命令、不引入多格式全量支持 |
 | [Squoosh](https://github.com/GoogleChromeLabs/squoosh) | 浏览器本地压缩器（多编解码器 + 质量体积权衡 + 并排对比） | 低（网页） | 选一个够用又省空间的压缩档位 | 质量/体积阶梯与「本地处理不上传」的设计被吸收进「质量阶梯」；不做浏览器/WASM 编解码器分发 |
 
+> 网络诊断与 IP 语义
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [MyIP](https://github.com/jason5ng32/MyIP) | 一站式 IP 工具箱（多源 IP 卡、WebRTC/DNS 泄漏、网络测速、WHOIS、子网计算器） | 中（需自托管） | 完整的网络排查与隐私诊断工作台 | 子网计算、日志批量提取、多源并列对照与快照 diff 的设计被吸收进「IP 语义层」；不做全球探针、浏览器指纹、网络测速与 PWA，全部本地计算 |
+| [ip2region](https://github.com/lionsoul2014/ip2region) | 离线 IP 归属地库与 xdb 数据框架（十微秒级、IPv4/IPv6 统一接口） | 低（库 + 数据） | 离线、批量归属查询 | 国家\|省份\|城市\|运营商\|ISO 五字段格式被吸收进「归属对照」；不捆绑 xdb、不承诺数据精度，只做格式归一与多源并列 |
+| [weppos/whois](https://github.com/weppos/whois) | 纯 Ruby WHOIS 客户端与解析器（按对象自动选服务器、5 秒超时、字段解析） | 低（gem） | 域名/IP/ASN 注册信息查询 | 对象分类、服务器提示、超时纪律与结构化字段被吸收进「WHOIS 解析」；只解析粘贴文本，不联网、不宣称等价注册局结论 |
+
 > 本工具
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
@@ -579,6 +588,7 @@ register_workflow(WorkflowSpec(
 - 想要 Postman 的本地开源替代（调接口为主） → Bruno 更对口
 - 只想把时间戳说成人话、分清「1 个月」和 30 天、或核对跨年周归属 → 时间处理工具的「语义时间」页直接给答案；需在项目里用日期库再选 dayjs / date-fns，JVM 项目用 Joda-Time（新项目优先 java.time）
 - 要核对图片属性、比对两张截图差了多少、或挑一个够用的压缩档位 → 图片处理工具的「图片体检」直接给报告；要 AI 超分放大请选 Upscayl（需 GPU），要脚本化批处理选 ImageMagick，要浏览器本地压缩选 Squoosh
+- 要算网段、从一大段日志里揪出所有 IP、或并列比对两个数据源的归属地 → IP 查询工具「IP 语义层」直接出本地结果；要完整的 IP 卡、泄漏检测与全球探针请选 MyIP（需自托管），要离线批量归属库选 ip2region，要真正联网查 WHOIS 选 weppos/whois
 - 需要团队级 Web/移动 BDD 平台、可视化 AI 步骤 → Cometa 更对口（前提是能扛 Docker/K8s 部署）
 - 要写 Web UI 的端到端测试 → Playwright / Cypress 才是正解（我们不碰浏览器引擎，只借鉴它们的确定性机制）
 - 程序里批量造假数据 → Faker 直接当库用最顺手；要「不重复 / 按比例留空 / 按规则过滤」再回到数据生成工具
@@ -629,6 +639,7 @@ register_workflow(WorkflowSpec(
 | CI 里不想起整套界面 | 独立 `cli.py` 命令行入口复用同一套执行内核，一条命令跑集合并产出 JUnit / 报告，不引入第二套引擎 |
 | 外部同事没装任何环境也要看报告 | 报告查看器用零依赖 TypeScript 构建成单文件 HTML 随包发布，浏览器直接打开，用户无需装 Node 或 Python |
 | 配置改了怕升级被覆盖 | 分层配置（内置默认 + 用户覆盖），写入前自动备份、权限收紧 |
+| 对标能力越加越厚怕塞进页面 | 语义计算收进 `utils/*_parity.py` 纯函数，页面只保留 tab 与按钮的薄接入；日志扫描与 WHOIS 解析都有明确上限 |
 
 ```mermaid
 flowchart TB
@@ -646,6 +657,7 @@ flowchart TB
     F[接口自动化/性能/安全]
     G[验收与审计 core]
     R[报告渲染 reporting]
+    S[本地语义层 utils/*_parity.py]
   end
   subgraph Viewer[离线报告查看器]
     V1[web/report-viewer TypeScript 源码]
@@ -657,6 +669,7 @@ flowchart TB
   end
   A --> B --> E --> H
   A --> C
+  C --> S --> H
   A2 --> F
   A2 --> R
   D --> B
@@ -881,6 +894,7 @@ flowchart TB
 
 | 状态 | 事项 |
 | --- | --- |
+| 🔄 进行中 | 对标 MyIP / ip2region / weppos/whois：IP 工具新增「IP 语义层」（子网计算 + EUI-64、有界日志提取 IP、五字段归属并列对照、WHOIS 对象分类与文本解析），新单测 + 1 个 E2E 文件 |
 | 🔄 进行中 | 更多工具页的浏览器回归覆盖 |
 | 📋 计划中 | 更多语言与工具（欢迎在 Issues 提需求） |
 
@@ -905,11 +919,11 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1280 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1302 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
-| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（31 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
+| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（32 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
 | 完整操作手册 | [MANUAL.md](MANUAL.md) |
 
 </details>

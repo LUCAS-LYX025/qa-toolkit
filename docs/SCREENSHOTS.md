@@ -438,15 +438,18 @@ These four tools have one thing in common: none is individually complex, but eve
 
 ### 6.3 IP / domain lookup
 
-**What it does**: IP geolocation, domain information and URL parsing, with bulk support. When diagnosing a production issue, querying a batch of IPs at once is far faster than one by one.
+**What it does**: IP geolocation, domain information, URL parsing and bulk queries, plus a new "IP semantics" tab for subnet math, IP extraction from logs, side-by-side region comparison and WHOIS text parsing. When diagnosing a production issue, querying a batch of IPs at once is far faster than one by one.
 
 **How to use it**:
 
 1. Choose the query type: single IP, bulk IP, domain, URL parsing.
 2. In bulk mode, one entry per line — paste and query.
 3. Export the result table.
+4. For subnet math or log IPs, open "IP semantics": enter `192.0.2.10/24` in subnet calculation, paste whole log lines into extraction, put two five-field records into region comparison, and classify a WHOIS target before pasting its raw record.
 
-**What to look at**: URL parsing returns five parts: scheme, host, port, path and query parameters. A stray `&` or encoded characters in the parameters usually means the upstream concatenation is broken.
+**What to look at**: URL parsing returns five parts: scheme, host, port, path and query parameters. A stray `&` or encoded characters in the parameters usually means the upstream concatenation is broken. In region comparison, focus on fields marked as disagreements — if two sources report different cities for the same IP, suspect stale source data before drawing conclusions. WHOIS parsing only reads the text you paste; the page never goes online.
+
+> The animation goes up to "IPv4 conversion". The four new "IP semantics" sub-tabs are not in the animation: open the fifth tab on the IP tool page and follow the steps above.
 
 ![IP lookup: IPv4 converted to decimal / hex / binary](images/demo-ip-lookup.webp)
 

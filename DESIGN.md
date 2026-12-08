@@ -549,3 +549,18 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 3. 新增 6 条回归锁：`test_capability_table_lists_semantic_time_and_image_inspection`、`test_tool_table_lists_new_tabs`、中英各一条 `test_new_tabs_are_documented_in_demo`，全部做负向验证（改动前版本会失败、复原后通过）。检查范围限定在对应 details 块/小节正文内，避免别处出现同名能力就假通过。
 
 **验证**：全量 1280 passed（1274 + 本轮 6 条文档锁）。文档数字口径同步到 1280；历史轮次（第 51/52 节的 1256/1274）按惯例保留，不回改。
+
+
+## 54. 对标 MyIP / ip2region / weppos/whois：IP 语义层
+
+**背景**：IP 工具已有单查 / 批量 / IPv4 转换 / 资产扩展四块，但缺三件测试工程师常用的本地能力：算网段、从整段日志里揪 IP、并列核对多源归属；WHOIS 也只是没有落地入口。三个参照项目各有所长：MyIP 的 IP 卡并列、快照 diff、批量日志定位与本地子网计算；ip2region 的 `国家|省份|城市|运营商|ISO` 五字段与统一查询接口；weppos/whois 的对象分类、服务器提示、5 秒超时纪律与结构化解析。
+
+**决策**：新增 `utils/ip_parity.py` 纯函数模块 + `ui/components/ip_semantics_panel.py` 薄接入，IP 查询页加第 5 个 tab。只取语义，不搬实现：
+1. **子网计算**：CIDR / `IP 掩码` → 网络地址、掩码、反掩码、广播地址、首末可用地址、地址总数；IPv6 明确不显示掩码与广播；附 EUI-64 推导（只支持 /64，U/L 位翻转 + `ff:fe`）。不是在线子网计算器，不访问网络。
+2. **日志提取 IP**：按 token 线性扫描，IPv4 精确 token + IPv6 候选解析，去重并计出现次数，按 /24（IPv4）或 /64（IPv6）聚合。上限 20 万字符 / 200 个唯一 IP，超出截断并提示；不把日志发到第三方情报服务。
+3. **归属对照**：按 ip2region 五字段格式归一（字段内竖线替换为斜杠，缺字段填「未知」），两个来源逐字段并列，标出分歧字段。只是格式与一致性检查，不捆绑 xdb、不承诺归属精度。
+4. **WHOIS 解析**：识别域名 / TLD / IPv4 / IPv6 / ASN 并给服务器提示与 5 秒超时建议；解析用户粘贴的原始文本为字段、状态、域名服务器。明确不联网，不替用户查注册局。
+
+**取舍**：MyIP 的全球探针、浏览器指纹、DNS/WebRTC 泄漏、网络测速与 PWA 都不做——它们要后端、浏览器能力或第三方服务，和「本地可审计」冲突；ip2region 的 xdb 数据不随包分发；weppos/whois 的 Ruby gem 与真实网络查询不引入。WHOIS 没有统一字段标准，只认常见英文/中文字段名，正式结论以注册局原始返回为准。
+
+**验证**：17 条 `test_ip_parity.py` 单测 + 1 条页面 AppTest 锁；E2E 新增 `32-ip-semantics.e2e.ts`（7 条：页签可达、正路径、非法前缀、EUI-64、日志聚合、归属分歧、WHOIS 分类/解析/伪协议拒绝），并回归 `12-ip-lookup.e2e.ts` 4 条全过。全量 1302 passed（1280 + 17 单测 + 1 页面锁 + 2 条文档双向登记锁 + 2 条工具内说明锁）。文档同步中英 README（对照表 46→49、短表 5 项、怎么选、能力表、工具表、路线图、E2E 文件数 31→32、当前测试数）、MANUAL、四语工具内说明与注意事项、中英演示文档 6.3、DESIGN、SECURITY / CONTRIBUTING 中英。历史轮次（第 51/52/53 节的 1256/1274/1280）按惯例保留，不回改。

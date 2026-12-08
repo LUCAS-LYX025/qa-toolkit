@@ -404,3 +404,28 @@ class TestJsonDocs:
             )
             for needle in self.LOCALE_NEEDLES[locale]:
                 assert needle.lower() in text.lower(), f"{locale} JSON 说明缺「{needle}」"
+
+
+class TestIpDocs:
+    """MyIP / ip2region / weppos/whois 对标后，源文与四语都要写清 IP 语义层的能力和边界。"""
+
+    SOURCE_NEEDLES = (
+        "IP 语义层", "子网计算", "EUI-64", "日志提取 IP", "归属对照", "WHOIS 解析", "20 万字符",
+    )
+    LOCALE_NEEDLES = {
+        "zh-CN": ("IP 语义层", "子网计算", "EUI-64", "日志提取 IP", "归属对照", "WHOIS 解析", "20 万字符"),
+        "en-US": ("IP semantics", "Subnet math", "EUI-64", "Log IP extraction", "Region comparison", "WHOIS parsing", "200,000 characters"),
+        "zh-TW": ("IP 語義層", "子網計算", "EUI-64", "日誌提取 IP", "歸屬對照", "WHOIS 解析", "20 萬字元"),
+        "ko-KR": ("IP 시맨틱", "서브넷 계산", "EUI-64", "로그 IP 추출", "귀속 비교", "WHOIS 구문 분석", "20만 자"),
+    }
+
+    def test_source_mentions_ip_semantics_and_limits(self):
+        text = _text(_source_docs()["ip_domain_query"])
+        for needle in self.SOURCE_NEEDLES:
+            assert needle in text, f"源文 IP 说明缺「{needle}」"
+
+    def test_every_locale_mentions_ip_semantics_and_limits(self):
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["ip_domain_query"])
+            for needle in self.LOCALE_NEEDLES[locale]:
+                assert needle.lower() in text.lower(), f"{locale} IP 说明缺「{needle}」"

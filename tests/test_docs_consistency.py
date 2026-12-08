@@ -54,6 +54,9 @@ BENCHMARK_PROJECTS = {
     "Upscayl": "upscayl/upscayl",
     "ImageMagick": "ImageMagick/ImageMagick",
     "Squoosh": "GoogleChromeLabs/squoosh",
+    "MyIP": "jason5ng32/MyIP",
+    "ip2region": "lionsoul2014/ip2region",
+    "weppos/whois": "weppos/whois",
 }
 
 
@@ -89,6 +92,19 @@ def test_image_parity_projects_registered_in_both_directions(readme):
         ("Upscayl", "upscayl/upscayl"),
         ("ImageMagick", "ImageMagick/ImageMagick"),
         ("Squoosh", "GoogleChromeLabs/squoosh"),
+    ):
+        assert BENCHMARK_PROJECTS.get(name) == slug, f"{name} 未登记进 BENCHMARK_PROJECTS"
+        assert slug in text, f"{readme} 对标表缺 {name}（{slug}）"
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
+def test_ip_parity_projects_registered_in_both_directions(readme):
+    """本轮三个 IP 项目必须在字典和 README 双向登记（只删一边也要能发现）。"""
+    text = _read(readme)
+    for name, slug in (
+        ("MyIP", "jason5ng32/MyIP"),
+        ("ip2region", "lionsoul2014/ip2region"),
+        ("weppos/whois", "weppos/whois"),
     ):
         assert BENCHMARK_PROJECTS.get(name) == slug, f"{name} 未登记进 BENCHMARK_PROJECTS"
         assert slug in text, f"{readme} 对标表缺 {name}（{slug}）"
@@ -133,8 +149,8 @@ def test_full_comparison_count_matches_actual_rows(readme):
         if re.match(r"\|\s*\[[^\]]+\]\(https://github\.com/[^)]+\)", line)
     ]
     assert len(top_rows) == 5, f"{readme} 短表应只展示 5 个项目，实际 {len(top_rows)} 行"
-    assert "Upscayl" in top_rows[0], f"{readme} 短表首行应是最新项目 Upscayl"
-    assert "JSONify" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目"
+    assert "MyIP" in top_rows[0], f"{readme} 短表首行应是最新项目 MyIP"
+    assert "dayjs" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目 dayjs"
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
@@ -303,9 +319,9 @@ def test_capability_table_lists_semantic_time_and_image_inspection(readme):
     assert head in text, f"{readme} 找不到能力对比表"
     table = text.split(head, 1)[1].split("</details>", 1)[0]
     if readme == "README.md":
-        need = ("相对时间", "ISO 周历", "图片属性报告", "PSNR", "质量体积阶梯")
+        need = ("相对时间", "ISO 周历", "图片属性报告", "PSNR", "质量体积阶梯", "IP 子网计算", "WHOIS 文本解析")
     else:
-        need = ("Relative time", "ISO week calendar", "Image attribute report", "PSNR", "quality-size ladder")
+        need = ("Relative time", "ISO week calendar", "Image attribute report", "PSNR", "quality-size ladder", "IP subnet math", "WHOIS text parsing")
     for needle in need:
         assert needle.lower() in table.lower(), f"{readme} 能力对比表缺「{needle}」"
 
@@ -315,9 +331,17 @@ def test_tool_table_lists_new_tabs(readme):
     """17 个工具表里时间/图片两行要带上后加的子能力，不能停在合入前的功能清单。"""
     text = _read(readme)
     if readme == "README.md":
-        need = (("🕒 时间处理工具", "语义时间"), ("🖼️ 图片处理工具", "图片体检"))
+        need = (
+            ("🕒 时间处理工具", "语义时间"),
+            ("🖼️ 图片处理工具", "图片体检"),
+            ("🌐 IP/域名查询工具", "IP 语义层"),
+        )
     else:
-        need = (("🕒 Time processor", "semantic time"), ("🖼️ Image processor", "image inspection"))
+        need = (
+            ("🕒 Time processor", "semantic time"),
+            ("🖼️ Image processor", "image inspection"),
+            ("🌐 IP/domain lookup", "IP semantics"),
+        )
     for row_prefix, needle in need:
         row = next((line for line in text.splitlines() if line.startswith("| " + row_prefix)), None)
         assert row, f"{readme} 工具表缺「{row_prefix}」行"
@@ -517,13 +541,13 @@ def test_deep_docs_have_both_languages_and_entry_points():
 def test_contributing_records_browser_regression_scale():
     """E2E 文件数从 20 涨到 27 后，两份贡献文档都漏改过，这里锁住口径。"""
     for name, current, stale in (
-        ("CONTRIBUTING.md", "31 test files", "30 test files"),
-        ("docs/contributing.zh-CN.md", "31 个用例文件", "30 个用例文件"),
-        ("README.md", "31 个用例文件", "30 个用例文件"),
-        ("README.en.md", "31 test files", "30 test files"),
+        ("CONTRIBUTING.md", "32 test files", "31 test files"),
+        ("docs/contributing.zh-CN.md", "32 个用例文件", "31 个用例文件"),
+        ("README.md", "32 个用例文件", "31 个用例文件"),
+        ("README.en.md", "32 test files", "31 test files"),
     ):
         text = _read(name)
-        assert current in text, f"{name} 的 E2E 文件数没同步到 31"
+        assert current in text, f"{name} 的 E2E 文件数没同步到 32"
         assert stale not in text, f"{name} 仍残留旧文件数「{stale}」"
 
 
@@ -537,13 +561,14 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             zh_readme,
             (
                 "News · v1.7.4", "releases/tag/v1.7.4",
-                "最近新增的 5 个对照项目", "完整对照表（46 个项目）", "展开查看完整对照表（46 个项目）",
+                "最近新增的 5 个对照项目", "完整对照表（49 个项目）", "展开查看完整对照表（49 个项目）",
                 "✅ 已完成 | 对标 Superset / Metabase / Redash",
                 "✅ 已完成 | 对标 delta", "ZIP 文件对比",
                 "对标 Text-Statistics", "对标 text-count", "英文可读性评分",
                 "对标 RegExr", "逐 token", "表达式详解",
                 "对标 json_repair", "容错修复", "json-formatter", "子串搜索", "JSONify", "实时查询",
                 "对标 CyberChef", "对标 Ciphey", "对标 VeraCrypt", "Auto Bake", "密钥文件", "PIM",
+                "对标 MyIP", "ip2region", "weppos/whois", "IP 语义层", "EUI-64", "WHOIS 解析",
             ),
             ("预览 · v1.7.1", "预览 · v1.7.2", "News · v1.7.2", "🔄 待合入", "最近新增的 14 个对照项目", "最近新增的 9 个对照项目", "（29 个项目）"),
         ),
@@ -552,13 +577,14 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             en_readme,
             (
                 "News · v1.7.4", "releases/tag/v1.7.4",
-                "The 5 most recently added", "full comparison table (46 projects)", "46 projects",
+                "The 5 most recently added", "full comparison table (49 projects)", "49 projects",
                 "✅ Shipped | Superset / Metabase / Redash inspired",
                 "✅ Shipped | delta inspired", "ZIP file comparison",
                 "Text-Statistics inspired", "text-count inspired", "English readability scores",
                 "RegExr inspired", "token-by-token", "Expression explained",
                 "json_repair", "bounded repair", "json-formatter", "substring search", "JSONify", "live queries",
                 "CyberChef inspired", "Ciphey inspired", "VeraCrypt inspired", "Auto Bake", "keyfile", "PIM",
+                "MyIP", "ip2region", "weppos/whois", "IP semantics", "EUI-64", "WHOIS parsing",
             ),
             ("Preview · v1.7.1", "Preview · v1.7.2", "News · v1.7.2", "🔄 Pending merge", "14 most recently added", "9 most recently added", "29 projects"),
         ),
@@ -576,6 +602,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
         "表达式详解", "逐段", "悬停", "引擎差异",
         "容错修复", "修复动作", "结构统计", "子串搜索", "忽略数组顺序", "仅比较结构", "实时查询",
         "智能解码", "配方流水线", "Auto Bake", "PIM", "密钥文件", "线索子串", "人工复核", "不兼容 VeraCrypt",
+        "子网计算", "日志提取 IP", "归属对照", "WHOIS 解析", "20 万字符",
     ):
         assert needle in manual, f"MANUAL 缺平台对标能力「{needle}」"
 
