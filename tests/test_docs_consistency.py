@@ -169,19 +169,19 @@ def test_roadmap_expands_only_latest_version(readme):
     if readme == "README.md":
         assert "仅当前最新版本默认展开" in text
         assert "最近 3 个版本默认展开" not in text
-        summary = "展开查看更早版本与后续计划（v1.7.2 → v1.0.0，共 13 个版本）"
-        planned = "### 已合入 master / 进行中 / 计划中"
+        summary = "展开查看更早版本与后续计划（v1.7.3 → v1.0.0，共 14 个版本）"
+        planned = "### 进行中 / 计划中"
     else:
         assert "only the current latest version is expanded by default" in text
         assert "the 3 most recent versions are expanded" not in text
-        summary = "Show earlier versions and the roadmap ahead (v1.7.2 → v1.0.0, 13 versions)"
-        planned = "### Merged to master / In progress / Planned"
-    assert summary in text, f"{readme} 折叠区标题未同步到 v1.7.2 起"
+        summary = "Show earlier versions and the roadmap ahead (v1.7.3 → v1.0.0, 14 versions)"
+        planned = "### In progress / Planned"
+    assert summary in text, f"{readme} 折叠区标题未同步到 v1.7.3 起"
     roadmap = text.split("## 路线图" if readme == "README.md" else "## Roadmap", 1)[1].split("\n## ", 1)[0]
     visible = roadmap.split("<details>", 1)[0]
-    assert "### v1.7.3" in visible, f"{readme} 默认展开区缺当前最新版 v1.7.3"
+    assert "### v1.7.4" in visible, f"{readme} 默认展开区缺当前最新版 v1.7.4"
     # 按版本标题判断，不用裸版本号：v1.7.3 条目正文会如实提到 v1.7.2 的发布范围。
-    for version in ("v1.7.2", "v1.7.1", "v1.7.0", "v1.6.0", "v1.5.3"):
+    for version in ("v1.7.3", "v1.7.2", "v1.7.1", "v1.7.0", "v1.6.0"):
         assert f"### {version}" not in visible, f"{readme} {version} 版本段应折叠"
         assert f"### {version}" in roadmap, f"{readme} 折叠区缺 {version} 版本段"
     assert planned not in visible, f"{readme} 后续计划也应折叠"
@@ -426,8 +426,8 @@ def test_demo_doc_points_to_manual_for_new_features(doc):
 def test_news_banner_refers_to_latest_release(readme):
     """News 条长期停在 v1.5.1，读者会以为后面没再发布；锁住最新版本。"""
     text = _read(readme)
-    assert "News · v1.7.3" in text, f"{readme} 的 News 还停在旧版本"
-    assert "releases/tag/v1.7.3" in text, f"{readme} 的 News 缺最新 Release 链接"
+    assert "News · v1.7.4" in text, f"{readme} 的 News 还停在旧版本"
+    assert "releases/tag/v1.7.4" in text, f"{readme} 的 News 缺最新 Release 链接"
     assert "releases/tag/v1.5.1" not in text, f"{readme} 仍残留旧版 News 链接"
 
 
@@ -536,7 +536,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             "README.md",
             zh_readme,
             (
-                "News · v1.7.3", "releases/tag/v1.7.3",
+                "News · v1.7.4", "releases/tag/v1.7.4",
                 "最近新增的 5 个对照项目", "完整对照表（46 个项目）", "展开查看完整对照表（46 个项目）",
                 "✅ 已完成 | 对标 Superset / Metabase / Redash",
                 "✅ 已完成 | 对标 delta", "ZIP 文件对比",
@@ -551,7 +551,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             "README.en.md",
             en_readme,
             (
-                "News · v1.7.3", "releases/tag/v1.7.3",
+                "News · v1.7.4", "releases/tag/v1.7.4",
                 "The 5 most recently added", "full comparison table (46 projects)", "46 projects",
                 "✅ Shipped | Superset / Metabase / Redash inspired",
                 "✅ Shipped | delta inspired", "ZIP file comparison",
