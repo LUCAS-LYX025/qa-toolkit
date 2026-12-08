@@ -56,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1256%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1274%20passed-blue)](#测试)
 
 </div>
 
@@ -431,16 +431,16 @@ register_workflow(WorkflowSpec(
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
 | --- | --- | --- | --- | --- |
+| [Upscayl](https://github.com/upscayl/upscayl) | AI 图片超分工具（Real-ESRGAN + Vulkan，多模型与前后对比） | 中（需 Vulkan GPU） | 低分辨率图片放大增强 | 前后对比与诚实能力边界被吸收进图片工具「放大增强」；只做插值放大 + USM 锐化，不引入 GPU/模型 |
 | [dayjs](https://github.com/iamkun/dayjs) | 2kB 轻量日期库（不可变 + 链式 + 按需插件与 i18n） | 低（npm 包） | 前端处理日期、相对时间与格式化 | relativeTime 相对时间、customParseFormat 严格解析、advancedFormat 的 Q/Do/X/x/WW token 被吸收进时间工具「语义时间」（不做链式 API 与浏览器分发） |
 | [json_repair](https://github.com/mangiucugna/json_repair) | 修复 LLM/日志里的坏 JSON（严格快路径 + 启发式补引号/括号/注释） | 低（Python 库） | 模型输出或手工粘贴的坏 JSON 兜底 | 严格解析优先、修复动作逐条列出、20 万字符与 12 步上限被吸收进「容错修复」（不做 schema 引导修复、不保证语义等价） |
 | [json-formatter](https://github.com/koniz-dev/json-formatter) | 本地网页 JSON 格式化器（校验 / 树视图 / 搜索 / 统计） | 低（静态页面） | 快速看结构和找字段 | 结构统计、树形视图与子串搜索被吸收进解析结果；不做 URL 加载和快捷键，保持本地优先 |
 | [JSONify](https://github.com/andy-zhangtao/JSONify) | macOS 原生 JSON 工具（格式化 / 对比 / JSONPath） | 低（dmg） | 桌面端三合一 JSON 处理 | 忽略空格/大小写/数组顺序、仅比较结构、差异统计与筛选、实时查询被吸收进对比与查询页（不做原生 UI 与历史记录） |
-| [CyberChef](https://github.com/gchq/CyberChef) | 浏览器里的密码分析与编码工作台（配方、Auto Bake、Magic 自动识别） | 低（网页 / 单文件） | 不知道编码链时逐层拆数据 | Auto Bake、操作搜索、配方分步与中间结果被吸收进加密工具（不做 2GB 文件、断点调试和 URL 分享） |
 
 <details>
-<summary>展开查看完整对照表（43 个项目）与选择指南</summary>
+<summary>展开查看完整对照表（46 个项目）与选择指南</summary>
 
-**完整对照表**（按类别分组，共 43 个项目）
+**完整对照表**（按类别分组，共 46 个项目）
 
 > 接口调试与流量
 
@@ -554,6 +554,14 @@ register_workflow(WorkflowSpec(
 | [Joda-Time](https://github.com/JodaOrg/joda-time) | Java 日期时间库（不可变领域模型 + 多日历系统 + 显式时区） | 低（Maven/Gradle） | JVM 项目里替代旧日期 API | Period 与 Duration 分离、ISO8601 周历年的设计被吸收进日历期分解与 ISO 周信息（不做多日历系统，已停维只更新时区数据） |
 | [date-fns](https://github.com/date-fns/date-fns) | 200+ 模块化纯函数日期库（一等时区支持 + i18n） | 低（npm 包） | 按需挑函数、tree-shaking 友好的日期处理 | isWithinInterval 左闭右开、eachDayOfInterval 有界枚举、differenceInCalendar* 多口径差值被吸收进区间分析（不做函数库分发与浏览器引擎） |
 
+> 图片处理
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [Upscayl](https://github.com/upscayl/upscayl) | AI 图片超分工具（Real-ESRGAN + Vulkan，多模型与前后对比） | 中（需 Vulkan GPU） | 低分辨率图片放大增强 | 前后对比与「能做什么/不能做什么」的诚实边界被吸收进图片工具「放大增强」；只做插值放大 + USM 锐化，不引入 GPU/模型，也不修复失焦 |
+| [ImageMagick](https://github.com/ImageMagick/ImageMagick) | 命令行图像处理套件（identify / compare / 变换 / 合成 + 安全策略） | 中（C 构建） | 脚本化批量处理与图像诊断 | identify 属性报告与 compare 的 PSNR/RMSE 量化差异被吸收进「图片体检」；只借语义与指标，不调用外部命令、不引入多格式全量支持 |
+| [Squoosh](https://github.com/GoogleChromeLabs/squoosh) | 浏览器本地压缩器（多编解码器 + 质量体积权衡 + 并排对比） | 低（网页） | 选一个够用又省空间的压缩档位 | 质量/体积阶梯与「本地处理不上传」的设计被吸收进「质量阶梯」；不做浏览器/WASM 编解码器分发 |
+
 > 本工具
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
@@ -568,6 +576,7 @@ register_workflow(WorkflowSpec(
 - 只想要 AI 生成用例初稿 → ai_test_agent 直接可用
 - 想要 Postman 的本地开源替代（调接口为主） → Bruno 更对口
 - 只想把时间戳说成人话、分清「1 个月」和 30 天、或核对跨年周归属 → 时间处理工具的「语义时间」页直接给答案；需在项目里用日期库再选 dayjs / date-fns，JVM 项目用 Joda-Time（新项目优先 java.time）
+- 要核对图片属性、比对两张截图差了多少、或挑一个够用的压缩档位 → 图片处理工具的「图片体检」直接给报告；要 AI 超分放大请选 Upscayl（需 GPU），要脚本化批处理选 ImageMagick，要浏览器本地压缩选 Squoosh
 - 需要团队级 Web/移动 BDD 平台、可视化 AI 步骤 → Cometa 更对口（前提是能扛 Docker/K8s 部署）
 - 要写 Web UI 的端到端测试 → Playwright / Cypress 才是正解（我们不碰浏览器引擎，只借鉴它们的确定性机制）
 - 程序里批量造假数据 → Faker 直接当库用最顺手；要「不重复 / 按比例留空 / 按规则过滤」再回到数据生成工具
@@ -862,6 +871,7 @@ flowchart TB
 | 状态 | 事项 |
 | --- | --- |
 | 🔄 进行中 | 对标 dayjs / Joda-Time / date-fns：时间工具新增「语义时间」（相对时间、日历期与精确时长、严格解析、区间语义、ISO 周历与高级格式 token），32 条新单测 + 1 个 E2E 文件 |
+| 🔄 进行中 | 对标 Upscayl / ImageMagick / Squoosh：图片工具新增「图片体检」（属性报告、差异对比、质量阶梯、放大增强），16 条新单测 + 1 个 E2E 文件 |
 | 🔄 进行中 | 更多工具页的浏览器回归覆盖 |
 | 📋 计划中 | 更多语言与工具（欢迎在 Issues 提需求） |
 
@@ -886,11 +896,11 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1256 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1274 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
-| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（30 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
+| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（31 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
 | 完整操作手册 | [MANUAL.md](MANUAL.md) |
 
 </details>

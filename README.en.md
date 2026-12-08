@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1256%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1274%20passed-blue)](#tests)
 
 </div>
 
@@ -431,16 +431,16 @@ The 5 most recently added comparison projects:
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
 | --- | --- | --- | --- | --- |
+| [Upscayl](https://github.com/upscayl/upscayl) | AI image upscaler (Real-ESRGAN + Vulkan, multiple models and before/after comparison) | Mid (Vulkan GPU required) | Enlarging low-resolution images | Before/after comparison and an honest capability boundary informed the image tool's upscaling tab; interpolation + USM sharpening only, no GPU/models |
 | [dayjs](https://github.com/iamkun/dayjs) | 2kB lightweight date library (immutable, chainable, on-demand plugins and i18n) | Low (npm package) | Front-end date handling, relative time and formatting | relativeTime, customParseFormat strict parsing and advancedFormat Q/Do/X/x/WW tokens informed the time toolkit's semantic tab (no chainable API or browser bundle) |
 | [json_repair](https://github.com/mangiucugna/json_repair) | Repairs malformed JSON from LLMs and logs (strict fast path + bounded heuristics) | Low (Python library) | Fallback for model output or hand-pasted broken JSON | Strict-first parsing, an itemized repair trail and 200K-character / 12-step caps informed "Repair JSON" (no schema-guided repair, no semantic-equivalence promise) |
 | [json-formatter](https://github.com/koniz-dev/json-formatter) | Local JSON formatter page (validation / tree view / search / statistics) | Low (static page) | Inspect structure and find fields quickly | Structure stats, tree view and substring search informed the parse result; no URL loading or keyboard shortcuts, keeping it local-first |
 | [JSONify](https://github.com/andy-zhangtao/JSONify) | Native macOS JSON tool (format / compare / JSONPath) | Low (dmg) | Three-in-one JSON work on a desktop | Ignore whitespace / case / array order, structure-only mode, diff buckets and live queries informed the compare and query tabs (no native UI or session history) |
-| [CyberChef](https://github.com/gchq/CyberChef) | Browser-based crypto and encoding workbench (recipes, Auto Bake, Magic detection) | Low (web / single file) | Peeling apart unknown encoding chains | Auto Bake, operation search, step-by-step recipes and intermediate results informed the crypto tools (no 2 GB files, breakpoints or URL sharing) |
 
 <details>
-<summary>Show the full comparison table (43 projects) and how to choose</summary>
+<summary>Show the full comparison table (46 projects) and how to choose</summary>
 
-**Full comparison table** (grouped by category, 43 projects)
+**Full comparison table** (grouped by category, 46 projects)
 
 > API debugging & traffic
 
@@ -554,6 +554,14 @@ The 5 most recently added comparison projects:
 | [Joda-Time](https://github.com/JodaOrg/joda-time) | Java date-time library (immutable domain model, multiple calendars, explicit time zones) | Low (Maven/Gradle) | Replacing legacy date APIs on the JVM | Separating Period from Duration and ISO8601 week-years informed period decomposition and ISO week info (no multiple calendar systems; project is maintained only for time-zone data) |
 | [date-fns](https://github.com/date-fns/date-fns) | 200+ modular pure date functions with first-class time zones and i18n | Low (npm package) | Picking only the functions you need with tree-shaking | Left-closed/right-open isWithinInterval, bounded eachDayOfInterval and differenceInCalendar* informed interval analysis (no function-library distribution or browser engine) |
 
+> Image processing
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [Upscayl](https://github.com/upscayl/upscayl) | AI image upscaler (Real-ESRGAN + Vulkan, multiple models and before/after comparison) | Mid (Vulkan GPU required) | Enlarging low-resolution images | Before/after comparison and an honest "what it can/cannot do" boundary informed the image tool's upscaling tab; we only do interpolation + USM sharpening, with no GPU/models and no defocus repair |
+| [ImageMagick](https://github.com/ImageMagick/ImageMagick) | Command-line image suite (identify / compare / transforms / compose + security policy) | Mid (C build) | Scripted batch work and image diagnostics | identify-style attribute reports and compare's PSNR/RMSE metrics informed "Image inspection"; we borrow the semantics and metrics, not external commands or the full format matrix |
+| [Squoosh](https://github.com/GoogleChromeLabs/squoosh) | Browser-local compressor (multiple codecs + quality/size tradeoff + side-by-side comparison) | Low (web page) | Picking a small-enough compression level | The quality/size ladder and local-only processing design informed the "Quality ladder"; no browser/WASM codec bundle |
+
 > This tool
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
@@ -568,6 +576,7 @@ The 5 most recently added comparison projects:
 - Only need AI-drafted test cases → ai_test_agent works directly
 - Want a local open-source alternative to Postman (mostly API calls) → Bruno is the better fit
 - Just want to turn timestamps into plain language, tell "1 month" from 30 days, or check cross-year week ownership → the time toolkit's semantic tab answers directly; pick dayjs / date-fns as a library inside your project, or Joda-Time on the JVM (prefer java.time for new code)
+- Need to inspect image attributes, quantify how much two screenshots differ, or pick a small-enough compression level → the image toolkit's inspection tab gives you a report; for AI upscaling use Upscayl (needs a GPU), for scripted batch work use ImageMagick, for browser-local compression use Squoosh
 - Need a team-level Web/mobile BDD platform with visual AI steps → Cometa is the better fit (if you can handle Docker/K8s)
 - Writing Web UI end-to-end tests → Playwright / Cypress is the right tool (we don't ship a browser engine; we only borrow their determinism mechanisms)
 - Generating fake data inside code → Faker as a library is the most direct; come back to the data generator when you need "unique / empty-by-ratio / rule-filtered" values
@@ -862,6 +871,7 @@ Listed newest version first; only the current latest version is expanded by defa
 | Status | Item |
 | --- | --- |
 | 🔄 In progress | dayjs / Joda-Time / date-fns parity: a new "Semantic time" tab in the time toolkit (relative time, calendar period vs exact duration, strict parsing, interval semantics, ISO week calendar and advanced format tokens), with 32 new unit tests plus one E2E file |
+| 🔄 In progress | Upscayl / ImageMagick / Squoosh parity: a new "Image inspection" tab in the image toolkit (attribute report, difference comparison, quality ladder, upscaling), with 16 new unit tests plus one E2E file |
 | 🔄 In progress | Browser regression coverage for more tool pages |
 | 📋 Planned | More languages and tools (requests welcome in Issues) |
 
@@ -886,11 +896,11 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1256 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1274 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
-| Browser E2E regression | Maintained in a separate local E2E project (30 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
+| Browser E2E regression | Maintained in a separate local E2E project (31 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
 | Full manual | [MANUAL.md](MANUAL.md) |
 
 </details>

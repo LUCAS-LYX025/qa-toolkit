@@ -51,6 +51,9 @@ BENCHMARK_PROJECTS = {
     "dayjs": "iamkun/dayjs",
     "Joda-Time": "JodaOrg/joda-time",
     "date-fns": "date-fns/date-fns",
+    "Upscayl": "upscayl/upscayl",
+    "ImageMagick": "ImageMagick/ImageMagick",
+    "Squoosh": "GoogleChromeLabs/squoosh",
 }
 
 
@@ -73,6 +76,19 @@ def test_time_parity_projects_registered_in_both_directions(readme):
         ("dayjs", "iamkun/dayjs"),
         ("Joda-Time", "JodaOrg/joda-time"),
         ("date-fns", "date-fns/date-fns"),
+    ):
+        assert BENCHMARK_PROJECTS.get(name) == slug, f"{name} 未登记进 BENCHMARK_PROJECTS"
+        assert slug in text, f"{readme} 对标表缺 {name}（{slug}）"
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
+def test_image_parity_projects_registered_in_both_directions(readme):
+    """本轮三个图像项目必须在字典和 README 双向登记（只删字典也要能发现）。"""
+    text = _read(readme)
+    for name, slug in (
+        ("Upscayl", "upscayl/upscayl"),
+        ("ImageMagick", "ImageMagick/ImageMagick"),
+        ("Squoosh", "GoogleChromeLabs/squoosh"),
     ):
         assert BENCHMARK_PROJECTS.get(name) == slug, f"{name} 未登记进 BENCHMARK_PROJECTS"
         assert slug in text, f"{readme} 对标表缺 {name}（{slug}）"
@@ -117,8 +133,8 @@ def test_full_comparison_count_matches_actual_rows(readme):
         if re.match(r"\|\s*\[[^\]]+\]\(https://github\.com/[^)]+\)", line)
     ]
     assert len(top_rows) == 5, f"{readme} 短表应只展示 5 个项目，实际 {len(top_rows)} 行"
-    assert "dayjs" in top_rows[0], f"{readme} 短表首行应是最新项目 dayjs"
-    assert "CyberChef" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目"
+    assert "Upscayl" in top_rows[0], f"{readme} 短表首行应是最新项目 Upscayl"
+    assert "JSONify" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目"
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
@@ -341,6 +357,13 @@ def test_design_records_the_benchmark_decision():
         "customParseFormat", "isWithinInterval", "ISO8601", "advancedFormat", "ReDoS",
     ):
         assert needle in section_51, f"DESIGN 第 51 节缺「{needle}」的取舍"
+    assert "## 52." in text, "DESIGN 缺第 52 节图片语义层对标决策"
+    section_52 = text.split("## 52.", 1)[1]
+    for needle in (
+        "Upscayl", "ImageMagick", "Squoosh", "identify", "compare", "PSNR",
+        "质量阶梯", "USM", "不生成真实细节", "configure_image_limits",
+    ):
+        assert needle in section_52, f"DESIGN 第 52 节缺「{needle}」的取舍"
 
 
 @pytest.mark.parametrize("doc", ["docs/SCREENSHOTS.zh-CN.md", "docs/SCREENSHOTS.md"])
@@ -456,13 +479,13 @@ def test_deep_docs_have_both_languages_and_entry_points():
 def test_contributing_records_browser_regression_scale():
     """E2E 文件数从 20 涨到 27 后，两份贡献文档都漏改过，这里锁住口径。"""
     for name, current, stale in (
-        ("CONTRIBUTING.md", "30 test files", "29 test files"),
-        ("docs/contributing.zh-CN.md", "30 个用例文件", "29 个用例文件"),
-        ("README.md", "30 个用例文件", "29 个用例文件"),
-        ("README.en.md", "30 test files", "29 test files"),
+        ("CONTRIBUTING.md", "31 test files", "30 test files"),
+        ("docs/contributing.zh-CN.md", "31 个用例文件", "30 个用例文件"),
+        ("README.md", "31 个用例文件", "30 个用例文件"),
+        ("README.en.md", "31 test files", "30 test files"),
     ):
         text = _read(name)
-        assert current in text, f"{name} 的 E2E 文件数没同步到 30"
+        assert current in text, f"{name} 的 E2E 文件数没同步到 31"
         assert stale not in text, f"{name} 仍残留旧文件数「{stale}」"
 
 
@@ -476,7 +499,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             zh_readme,
             (
                 "News · v1.7.3", "releases/tag/v1.7.3",
-                "最近新增的 5 个对照项目", "完整对照表（43 个项目）", "展开查看完整对照表（43 个项目）",
+                "最近新增的 5 个对照项目", "完整对照表（46 个项目）", "展开查看完整对照表（46 个项目）",
                 "✅ 已完成 | 对标 Superset / Metabase / Redash",
                 "✅ 已完成 | 对标 delta", "ZIP 文件对比",
                 "对标 Text-Statistics", "对标 text-count", "英文可读性评分",
@@ -491,7 +514,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             en_readme,
             (
                 "News · v1.7.3", "releases/tag/v1.7.3",
-                "The 5 most recently added", "full comparison table (43 projects)", "43 projects",
+                "The 5 most recently added", "full comparison table (46 projects)", "46 projects",
                 "✅ Shipped | Superset / Metabase / Redash inspired",
                 "✅ Shipped | delta inspired", "ZIP file comparison",
                 "Text-Statistics inspired", "text-count inspired", "English readability scores",
