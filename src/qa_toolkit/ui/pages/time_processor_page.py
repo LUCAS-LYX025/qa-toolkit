@@ -19,6 +19,7 @@ from qa_toolkit.core.datetime_registry import (
 )
 from qa_toolkit.support.documentation import show_doc
 from qa_toolkit.ui.components.action_controls import primary_action_button, secondary_action_button
+from qa_toolkit.ui.components.time_semantics_panel import render_time_semantics_tab
 from qa_toolkit.ui.components.status_feedback import (
     render_error_feedback,
     render_info_feedback,
@@ -562,7 +563,9 @@ def _render_date_calculator_tab() -> None:
 
 
 def _render_advanced_tab() -> None:
-    sla_tab, cron_tab, perf_tab, tz_tab = st.tabs(["SLA/工作时间", "Cron", "性能测试", "时区转换"])
+    sla_tab, cron_tab, perf_tab, tz_tab, semantics_tab = st.tabs(
+        ["SLA/工作时间", "Cron", "性能测试", "时区转换", "语义时间"]
+    )
 
     with sla_tab:
         start_date = st.date_input("SLA 开始日期", key="time_tool_sla_date")
@@ -782,6 +785,9 @@ def _render_advanced_tab() -> None:
         )
         st.dataframe(pd.DataFrame(rendered_rows), use_container_width=True, hide_index=True)
         st.caption(f"对照时区: {'、'.join(row['时区'] for row in rendered_rows)}")
+
+    with semantics_tab:
+        render_time_semantics_tab()
 
 
 def render_time_processor_page() -> None:

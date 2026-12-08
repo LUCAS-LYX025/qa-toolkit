@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1220%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1256%20passed-blue)](#tests)
 
 </div>
 
@@ -431,16 +431,16 @@ The 5 most recently added comparison projects:
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
 | --- | --- | --- | --- | --- |
+| [dayjs](https://github.com/iamkun/dayjs) | 2kB lightweight date library (immutable, chainable, on-demand plugins and i18n) | Low (npm package) | Front-end date handling, relative time and formatting | relativeTime, customParseFormat strict parsing and advancedFormat Q/Do/X/x/WW tokens informed the time toolkit's semantic tab (no chainable API or browser bundle) |
 | [json_repair](https://github.com/mangiucugna/json_repair) | Repairs malformed JSON from LLMs and logs (strict fast path + bounded heuristics) | Low (Python library) | Fallback for model output or hand-pasted broken JSON | Strict-first parsing, an itemized repair trail and 200K-character / 12-step caps informed "Repair JSON" (no schema-guided repair, no semantic-equivalence promise) |
 | [json-formatter](https://github.com/koniz-dev/json-formatter) | Local JSON formatter page (validation / tree view / search / statistics) | Low (static page) | Inspect structure and find fields quickly | Structure stats, tree view and substring search informed the parse result; no URL loading or keyboard shortcuts, keeping it local-first |
 | [JSONify](https://github.com/andy-zhangtao/JSONify) | Native macOS JSON tool (format / compare / JSONPath) | Low (dmg) | Three-in-one JSON work on a desktop | Ignore whitespace / case / array order, structure-only mode, diff buckets and live queries informed the compare and query tabs (no native UI or session history) |
 | [CyberChef](https://github.com/gchq/CyberChef) | Browser-based crypto and encoding workbench (recipes, Auto Bake, Magic detection) | Low (web / single file) | Peeling apart unknown encoding chains | Auto Bake, operation search, step-by-step recipes and intermediate results informed the crypto tools (no 2 GB files, breakpoints or URL sharing) |
-| [Ciphey](https://github.com/Ciphey/Ciphey) | Automatic multi-layer decoder/cracker (decoder-chain search + plaintext checks) | Mid (CLI) | Finding the plaintext when the cipher is unknown | Bounded-depth auto decode, heuristic plaintext scoring and a crib substring informed "Smart decode" (no Brainfuck execution, no hash cracking) |
 
 <details>
-<summary>Show the full comparison table (40 projects) and how to choose</summary>
+<summary>Show the full comparison table (43 projects) and how to choose</summary>
 
-**Full comparison table** (grouped by category, 40 projects)
+**Full comparison table** (grouped by category, 43 projects)
 
 > API debugging & traffic
 
@@ -546,6 +546,14 @@ The 5 most recently added comparison projects:
 | [grex](https://github.com/pemistahl/grex) | Generate regexes from sample strings (DFA minimization + repetition quantification) | Low (CLI / Rust lib) | Derive a starting regex from samples | Repeated-substring quantification (`ababab` -> `(?:ab){3}`) informed example-based generation (no DFA state minimization, no full character-class conversion) |
 | [regex-tester-with-explainer](https://github.com/0xelitesystem/regex-tester-with-explainer) | Regex tester + token-by-token plain-English explanation (single offline file) | Low (static page) | Understand someone else's regex | Plain-language per-token breakdown, color coding and engine-difference notes informed "Expression explained" (no browser themes, no regex generation) |
 
+> Dates and time
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [dayjs](https://github.com/iamkun/dayjs) | 2kB lightweight date library (immutable, chainable, on-demand plugins/i18n) | Low (npm package) | Front-end date handling, relative time and formatting | relativeTime, customParseFormat strict parsing and advancedFormat Q/Do/X/x/WW tokens informed the time toolkit's semantic tab (no chainable API or browser bundle) |
+| [Joda-Time](https://github.com/JodaOrg/joda-time) | Java date-time library (immutable domain model, multiple calendars, explicit time zones) | Low (Maven/Gradle) | Replacing legacy date APIs on the JVM | Separating Period from Duration and ISO8601 week-years informed period decomposition and ISO week info (no multiple calendar systems; project is maintained only for time-zone data) |
+| [date-fns](https://github.com/date-fns/date-fns) | 200+ modular pure date functions with first-class time zones and i18n | Low (npm package) | Picking only the functions you need with tree-shaking | Left-closed/right-open isWithinInterval, bounded eachDayOfInterval and differenceInCalendar* informed interval analysis (no function-library distribution or browser engine) |
+
 > This tool
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
@@ -559,6 +567,7 @@ The 5 most recently added comparison projects:
 - Team collaboration with platform-grade case libraries / reviews / defect flows → MeterSphere is a mature choice
 - Only need AI-drafted test cases → ai_test_agent works directly
 - Want a local open-source alternative to Postman (mostly API calls) → Bruno is the better fit
+- Just want to turn timestamps into plain language, tell "1 month" from 30 days, or check cross-year week ownership → the time toolkit's semantic tab answers directly; pick dayjs / date-fns as a library inside your project, or Joda-Time on the JVM (prefer java.time for new code)
 - Need a team-level Web/mobile BDD platform with visual AI steps → Cometa is the better fit (if you can handle Docker/K8s)
 - Writing Web UI end-to-end tests → Playwright / Cypress is the right tool (we don't ship a browser engine; we only borrow their determinism mechanisms)
 - Generating fake data inside code → Faker as a library is the most direct; come back to the data generator when you need "unique / empty-by-ratio / rule-filtered" values
@@ -852,6 +861,7 @@ Listed newest version first; only the current latest version is expanded by defa
 
 | Status | Item |
 | --- | --- |
+| 🔄 In progress | dayjs / Joda-Time / date-fns parity: a new "Semantic time" tab in the time toolkit (relative time, calendar period vs exact duration, strict parsing, interval semantics, ISO week calendar and advanced format tokens), with 32 new unit tests plus one E2E file |
 | 🔄 In progress | Browser regression coverage for more tool pages |
 | 📋 Planned | More languages and tools (requests welcome in Issues) |
 
@@ -876,11 +886,11 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1220 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1256 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
-| Browser E2E regression | Maintained in a separate local E2E project (29 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
+| Browser E2E regression | Maintained in a separate local E2E project (30 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
 | Full manual | [MANUAL.md](MANUAL.md) |
 
 </details>
