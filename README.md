@@ -56,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1274%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1280%20passed-blue)](#测试)
 
 </div>
 
@@ -295,10 +295,10 @@ flowchart LR
 | 🆚 文本对比工具 | 行级/词级差异、差异组导航与行内高亮、JSON 结构差异、ZIP 文件对比 | Unified Diff、结构差异表、文件清单 |
 | 🔢 字数统计工具 | 字符/单词/段落统计、词频、重复行诊断、英文可读性评分、日文假名分类、三档阅读时长、社交渠道字数检查 | 多格式导出 |
 | 🔣 正则测试工具 | 调表达式、看分组、逐段详解、生成多语言示例 | 匹配结果、token 详解、代码片段 |
-| 🕒 时间处理工具 | 时间戳转换、区间计算、日期推算 | 时间字符串 |
+| 🕒 时间处理工具 | 时间戳转换、区间计算、日期推算；语义时间（相对时间、日历期、严格解析、ISO 周历） | 时间字符串、语义报告 |
 | 🔐 加密/解密工具 | Base64、MD5、SHA、RSA、URL、HTML、Unicode、Hex；自动解码链与配方流水线、Auto Bake、PIM 与密钥文件派生 | 结果文本、解码链、配方中间结果 |
 | 🌐 IP/域名查询工具 | IP 归属、域名信息、URL 拆解，支持批量 | 表格 |
-| 🖼️ 图片处理工具 | 格式转换、尺寸调整、裁剪、旋转、加水印 | 图片文件 |
+| 🖼️ 图片处理工具 | 格式转换、尺寸调整、裁剪、旋转、加水印；图片体检（属性报告、差异对比、质量阶梯、放大增强） | 图片文件、体检报告 |
 
 </details>
 
@@ -416,6 +416,8 @@ register_workflow(WorkflowSpec(
 | 自动解码链 / 明文可信度 / 线索子串约束 | ◐ | — | — | ✓ |
 | Auto Bake 自动运行 / 操作搜索 / 配方分步与中间结果 | ◐ | ✓ | — | ✓ |
 | 密钥文件 + PIM 换算迭代次数的 KDF 演练 | ◐ | ◐ | — | ✓ |
+| 相对时间 / 日历期与精确时长 / 严格解析 / ISO 周历 | ◐ | ◐ | ✓ | ✓ |
+| 图片属性报告 / 尺寸一致才比的差异量化（PSNR）/ 质量体积阶梯 | ◐ | ◐ | — | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -866,12 +868,12 @@ flowchart TB
 | ✅ 已完成 | 首屏性能优化与云端定时保活 |
 | ✅ 已完成 | 浏览器端端到端回归框架 |
 
-### 进行中 / 计划中
+### 已合入 master / 进行中 / 计划中
 
 | 状态 | 事项 |
 | --- | --- |
-| ✅ 已完成（PR #627，随 #628 合入 master） | 对标 dayjs / Joda-Time / date-fns：时间工具新增「语义时间」（相对时间、日历期与精确时长、严格解析、区间语义、ISO 周历与高级格式 token），32 条新单测 + 1 个 E2E 文件 |
-| ✅ 已完成（PR #628） | 对标 Upscayl / ImageMagick / Squoosh：图片工具新增「图片体检」（属性报告、差异对比、质量阶梯、放大增强），16 条新单测 + 1 个 E2E 文件 |
+| ✅ 已合入 master（PR #627，随 #628 合入；待发版） | 对标 dayjs / Joda-Time / date-fns：时间工具新增「语义时间」（相对时间、日历期与精确时长、严格解析、区间语义、ISO 周历与高级格式 token），32 条新单测 + 1 个 E2E 文件 |
+| ✅ 已合入 master（PR #628；待发版） | 对标 Upscayl / ImageMagick / Squoosh：图片工具新增「图片体检」（属性报告、差异对比、质量阶梯、放大增强），16 条新单测 + 1 个 E2E 文件 |
 | 🔄 进行中 | 更多工具页的浏览器回归覆盖 |
 | 📋 计划中 | 更多语言与工具（欢迎在 Issues 提需求） |
 
@@ -896,7 +898,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1274 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1280 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |

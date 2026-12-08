@@ -520,7 +520,7 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 5. **ISO 周历解决跨年周归属**。`2024-12-30` 的日历年份是 2024，但 ISO 周历年是 2025、属于 `2025-W01`；按周做统计时两种口径混用会算错一圈。页面直接展示 ISO 周历年、周序号、周一/周日与跨年标记。
 6. **高级格式 token 用逐字符扫描，不编译用户正则**。`format_advanced` 支持 `YYYY MM DD HH mm ss SSS Q Do X x W WW GGGG dddd` 等 token，方括号字面量输出；按 token 长度降序匹配避免 `DD` 被 `D` 抢先。用户模式串最长 200 字符，全程字符串比较，不存在 ReDoS 面。界面与四语说明都写明「逐字符扫描、不接受用户正则」。
 
-**验证**：全量 1256 passed（本轮新增 32 条 `tests/test_datetime_parity.py` 单测，覆盖相对时间中英/阈值/时区混用、Period 字段与月末钳制、严格解析拒绝非补零、区间边界与上限、跨年周、token 优先级与长度上限，外加 AppTest 页面锁）。浏览器级 E2E 新增 `30-time-semantics.e2e.ts`，6 条覆盖相对时间、日历期分解、严格解析成功与拒绝、区间语义、ISO 周历与高级格式。文档同步中英 README（对照表 40→43、短表、怎么选、路线图、测试数与 E2E 文件数）、MANUAL、SECURITY、CONTRIBUTING、四语工具内说明与 DESIGN 本节。
+**验证**：全量 1256 passed（本轮新增 32 条 `tests/test_datetime_parity.py` 单测，覆盖相对时间中英/阈值/时区混用、Period 字段与月末钳制、严格解析拒绝非补零、区间边界与上限、跨年周、token 优先级与长度上限，外加 AppTest 页面锁）。浏览器级 E2E 新增 `30-time-semantics.e2e.ts`，6 条覆盖相对时间、日历期分解、严格解析成功与拒绝、区间语义、ISO 周历与高级格式。文档同步中英 README（对照表 40→43、短表、怎么选、能力表、工具表、路线图、测试数与 E2E 文件数）、MANUAL、中英演示文档的「6.1 时间处理」小节、SECURITY、CONTRIBUTING、四语工具内说明与 DESIGN 本节。后续全局检查补齐了能力表、工具表与演示文档三处遗漏，并加回归锁钉住。
 
 
 ## 52. 对标 Upscayl / ImageMagick / Squoosh：图片工具补语义层
@@ -537,4 +537,15 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 4. **放大增强诚实标注边界**。插值放大 + 可选 USM 锐化，上限 8 倍并复用注册表输出尺寸预算；页面与四语说明都写明「不生成真实细节、不能替代 AI 超分、无法修复失焦」。
 5. **顺带修复一个既有缺陷**：`configure_image_limits` 原先直接改 frozen dataclass 实例的 `__dict__`，任何持有 `get_image_limits()` 返回值的调用方会被静默污染（新增的放大上限测试暴露了它）；改为先拷贝再更新，并加负向验证。
 
-**验证**：全量 1274 passed（本轮新增 16 条 `tests/test_image_parity.py` 单测，覆盖属性/采样、差异定位与 PSNR、尺寸不一致拒绝、质量阶梯上限、放大边界与输出预算，外加 AppTest 页面锁）。浏览器级 E2E 新增 `31-image-parity.e2e.ts`，6 条覆盖四个子区的真实交互、结果下载入口与「尺寸不一致」错误路径。文档同步中英 README（对照表 43→46、短表、怎么选、路线图、测试数与 E2E 文件数）、MANUAL、SECURITY、CONTRIBUTING、四语工具内说明与 DESIGN 本节。
+**验证**：全量 1274 passed（本轮新增 16 条 `tests/test_image_parity.py` 单测，覆盖属性/采样、差异定位与 PSNR、尺寸不一致拒绝、质量阶梯上限、放大边界与输出预算，外加 AppTest 页面锁）。浏览器级 E2E 新增 `31-image-parity.e2e.ts`，6 条覆盖四个子区的真实交互、结果下载入口与「尺寸不一致」错误路径。文档同步中英 README（对照表 43→46、短表、怎么选、能力表、工具表、路线图、测试数与 E2E 文件数）、MANUAL、中英演示文档的「6.4 图片处理」小节、SECURITY、CONTRIBUTING、四语工具内说明与 DESIGN 本节。后续全局检查补齐了能力表、工具表与演示文档三处遗漏，并加回归锁钉住。
+
+## 53. 合并后全局文档检查：把"登记缺口"变成锁
+
+**背景**：#627（语义时间）/ #628（图片体检）合并后用户按惯例要求全局检查文档。上一轮各 PR 已同步了对照表、怎么选、MANUAL、四语工具内说明、DESIGN 与 SECURITY，但复查发现三处登记缺口：中英 README 的**能力对比表**、**17 个工具表**、**中英演示文档 6.1/6.4 小节**都停在合入前的功能清单——这三处恰恰是用户读 README 和演示页时最先看到的地方。
+
+**决策**：不改任何功能代码，只补文档登记 + 加回归锁。具体：
+1. 路线图把两条已合入条目从"进行中 / 计划中"正名为"已合入 master（待发版）"，章节标题同步为"已合入 master / 进行中 / 计划中"，避免"已完成却挂在计划区"的自相矛盾；News 仍只讲已发布的 v1.7.3，口径不变。
+2. 能力表补语义时间与图片体检两行；工具表两行带上新子能力；演示文档 6.1/6.4 更新过时的"11 个子工具/七项"，补新 tab 的用法、注意事项与"动图演示到哪、新 tab 未录入动图"的说明（符合演示素材规范的三段式与诚实标注）。
+3. 新增 6 条回归锁：`test_capability_table_lists_semantic_time_and_image_inspection`、`test_tool_table_lists_new_tabs`、中英各一条 `test_new_tabs_are_documented_in_demo`，全部做负向验证（改动前版本会失败、复原后通过）。检查范围限定在对应 details 块/小节正文内，避免别处出现同名能力就假通过。
+
+**验证**：全量 1280 passed（1274 + 本轮 6 条文档锁）。文档数字口径同步到 1280；历史轮次（第 51/52 节的 1256/1274）按惯例保留，不回改。

@@ -170,12 +170,12 @@ def test_roadmap_expands_only_latest_version(readme):
         assert "仅当前最新版本默认展开" in text
         assert "最近 3 个版本默认展开" not in text
         summary = "展开查看更早版本与后续计划（v1.7.2 → v1.0.0，共 13 个版本）"
-        planned = "### 进行中 / 计划中"
+        planned = "### 已合入 master / 进行中 / 计划中"
     else:
         assert "only the current latest version is expanded by default" in text
         assert "the 3 most recent versions are expanded" not in text
         summary = "Show earlier versions and the roadmap ahead (v1.7.2 → v1.0.0, 13 versions)"
-        planned = "### In progress / Planned"
+        planned = "### Merged to master / In progress / Planned"
     assert summary in text, f"{readme} 折叠区标题未同步到 v1.7.2 起"
     roadmap = text.split("## 路线图" if readme == "README.md" else "## Roadmap", 1)[1].split("\n## ", 1)[0]
     visible = roadmap.split("<details>", 1)[0]
@@ -289,6 +289,39 @@ def test_capability_table_and_tool_row_cover_new_features(readme):
         "PIM" if readme == "README.md" else "PIM-to-iteration",
     ):
         assert needle.lower() in text.lower(), f"{readme} 缺能力描述「{needle}」"
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
+def test_capability_table_lists_semantic_time_and_image_inspection(readme):
+    """语义时间 / 图片体检必须出现在能力对比表里，不能只在对标表或 MANUAL 里登记。
+
+    这两个 tab 是基于旧分支合入的，README 的能力表曾整段漏掉——
+    这里把检查范围限定在「能力对比表」的 details 块内，避免别处提到同名能力假通过。
+    """
+    text = _read(readme)
+    head = "<summary>能力对比表</summary>" if readme == "README.md" else "<summary>Capability comparison</summary>"
+    assert head in text, f"{readme} 找不到能力对比表"
+    table = text.split(head, 1)[1].split("</details>", 1)[0]
+    if readme == "README.md":
+        need = ("相对时间", "ISO 周历", "图片属性报告", "PSNR", "质量体积阶梯")
+    else:
+        need = ("Relative time", "ISO week calendar", "Image attribute report", "PSNR", "quality-size ladder")
+    for needle in need:
+        assert needle.lower() in table.lower(), f"{readme} 能力对比表缺「{needle}」"
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
+def test_tool_table_lists_new_tabs(readme):
+    """17 个工具表里时间/图片两行要带上后加的子能力，不能停在合入前的功能清单。"""
+    text = _read(readme)
+    if readme == "README.md":
+        need = (("🕒 时间处理工具", "语义时间"), ("🖼️ 图片处理工具", "图片体检"))
+    else:
+        need = (("🕒 Time processor", "semantic time"), ("🖼️ Image processor", "image inspection"))
+    for row_prefix, needle in need:
+        row = next((line for line in text.splitlines() if line.startswith("| " + row_prefix)), None)
+        assert row, f"{readme} 工具表缺「{row_prefix}」行"
+        assert needle.lower() in row.lower(), f"{readme} 工具表「{row_prefix}」行缺「{needle}」"
 
 
 def test_test_count_is_consistent_across_docs():

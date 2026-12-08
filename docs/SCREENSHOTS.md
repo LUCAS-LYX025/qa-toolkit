@@ -399,17 +399,20 @@ These four tools have one thing in common: none is individually complex, but eve
 
 ### 6.1 Time processor
 
-**What it does**: Timestamp ↔ date conversion, interval calculation and date arithmetic, 11 sub-tools in total. Cross-timezone conversion and questions like "the third working day of next month" are answered in one place.
+**What it does**: Timestamp ↔ date conversion, interval calculation and date arithmetic, plus **semantic time** — turning "3 days ago" into plain language, telling "1 month" from 30 days, and checking which ISO week a date belongs to. Cross-timezone conversion and questions like "the third working day of next month" are answered in one place.
 
 **How to use it**:
 
 1. Pick a sub-tool from the list at the top (timestamp conversion, date arithmetic, interval calculation, …).
 2. Fill in the inputs. For timestamps, check seconds vs milliseconds — being off by three orders of magnitude is the most common mistake.
 3. For a fixed timezone, select it explicitly rather than relying on the machine's local timezone.
+4. For relative time, calendar periods, strict parsing or ISO weeks, open **Advanced → Semantic time** and pick a semantic mode before entering a value.
 
-**What to look at**: Results give both a human-readable time and the raw value. For bulk conversions, check the first two rows before copying the rest.
+**What to look at**: Results give both a human-readable time and the raw value. For bulk conversions, check the first two rows before copying the rest. In semantic time, mind two traps: relative months/years are approximated at 30/365 days (English results carry "about"), and strict parsing requires an exact match — non-zero-padded dates are rejected.
 
 ![Time processor: current time entered and converted to date-time](images/demo-time-tools.webp)
+
+> The animation goes up to "timestamp/date conversion". **Advanced → Semantic time** is not in the animation: open that tab in the advanced area, pick relative time or a calendar period, and the result appears.
 
 ![Time processor](../assets/images/screenshots/14_time_processor.png)
 
@@ -451,19 +454,20 @@ These four tools have one thing in common: none is individually complex, but eve
 
 ### 6.4 Image processor
 
-**What it does**: Format conversion, resize, crop, rotate and watermark — seven operations. Blurring a screenshot or batch-converting formats shouldn't require opening Photoshop.
+**What it does**: Format conversion, target file size, batch image generation, resize, flip, rotate, crop and watermark — 8 editing operations — plus **Image inspection** for attributes, differences, compression trade-offs and upscaling. Blurring a screenshot, batch-converting formats, or checking how much two screenshots differ shouldn't require opening Photoshop.
 
 **How to use it**:
 
 1. Upload an image.
 2. Pick an operation and adjust the parameters. Watermarks support position, opacity and font size.
 3. Download the result directly; the original isn't overwritten.
+4. To check attributes or compare two images, switch to the **Image inspection** tab: the attribute report is immediate; for a difference comparison upload a second image; the quality ladder needs a lossy format; upscaling takes a scale factor.
 
-**What to look at**: After conversion, check the file size and actual dimensions. WebP → PNG grows noticeably; PNG → JPEG turns transparent areas black. These two are the easiest things to miss.
+**What to look at**: After conversion, check the file size and actual dimensions. WebP → PNG grows noticeably; PNG → JPEG turns transparent areas black. These two are the easiest things to miss. In inspection, a difference comparison requires both images to have the same dimensions — a mismatch is reported, never silently resized. PSNR above 40 dB is usually indistinguishable by eye, so read the changed-pixel ratio and difference region alongside it. Upscaling is interpolation plus optional sharpening; it does not create real detail.
 
 ![Image processor: format conversion parameters configured after upload](images/demo-image-tools.webp)
 
-> The animation goes up to "configure conversion parameters". Clicking **Start format conversion** produces the result file and the size comparison.
+> The animation goes up to "configure conversion parameters". Clicking **Start format conversion** produces the result file and the size comparison. The **Image inspection** tab is not in the animation: upload an image, switch to that tab, and the attribute report and difference comparison are available.
 
 ![Image processor](../assets/images/screenshots/17_image_processor.png)
 
