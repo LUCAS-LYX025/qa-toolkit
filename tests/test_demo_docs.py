@@ -164,6 +164,43 @@ def test_each_section_shows_its_own_animation(en):
 
 
 @pytest.mark.parametrize("en", [False, True])
+def test_new_tabs_are_documented_in_demo(en):
+    """6.1 / 6.4 的正文要提到后加的语义时间、图片体检两个 tab。
+
+    这两个 tab 是基于旧分支合入的，演示文档曾完全没提——只在 README /
+    DESIGN 里登记很容易漏掉用户实际看得最多的演示页。锁住小节正文，
+    并锁住「动图未录入」的说明，避免读者按图操作找不到入口。
+    """
+    text = _doc_text(en=en)
+    sections = {}
+    current = None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            current = None
+        elif line.startswith("### "):
+            match = re.match(r"^([\d.]+)", line[4:].strip())
+            current = match.group(1) if match else None
+            if current:
+                sections.setdefault(current, "")
+        elif current:
+            sections[current] += line + "\n"
+    if en:
+        need = {
+            "6.1": ("Semantic time", "Advanced", "not in the animation"),
+            "6.4": ("Image inspection", "not in the animation", "40 dB"),
+        }
+    else:
+        need = {
+            "6.1": ("语义时间", "高级能力", "没有录入动图"),
+            "6.4": ("图片体检", "没有录入动图", "40dB"),
+        }
+    for number, needles in need.items():
+        body = sections.get(number, "")
+        for needle in needles:
+            assert needle in body, f"{'SCREENSHOTS.md' if en else 'SCREENSHOTS.zh-CN.md'} 的小节「{number}」缺「{needle}」"
+
+
+@pytest.mark.parametrize("en", [False, True])
 def test_no_animation_is_reused_across_sections(en):
     sections = _section_images(_doc_text(en=en))
     seen = {}

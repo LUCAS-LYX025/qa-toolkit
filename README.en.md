@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1274%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1280%20passed-blue)](#tests)
 
 </div>
 
@@ -295,10 +295,10 @@ Switch tools from the sidebar. Every tool page has its own docs; four pages — 
 | 🆚 Text compare | Line/word diffs with change-group navigation and inline highlights, JSON structural diff, ZIP file comparison | Unified Diff, structural diff table, file manifest |
 | 🔢 Word counter | Character / word / paragraph counts, word frequency, duplicate-line diagnosis, English readability scores, Japanese kana breakdown, three reading-speed tiers, social channel character checks | Multiple export formats |
 | 🔣 Regex tester | Tune expressions, inspect groups, explain token-by-token, generate examples in several languages | Matches, token explanations, code snippets |
-| 🕒 Time processor | Timestamp conversion, interval calculation, date arithmetic | Time strings |
+| 🕒 Time processor | Timestamp conversion, interval calculation, date arithmetic; semantic time (relative time, calendar periods, strict parsing, ISO weeks) | Time strings, semantic reports |
 | 🔐 Crypto tools | Base64, MD5, SHA, RSA, URL, HTML, Unicode, Hex; automatic decode chains and recipe pipelines, Auto Bake, PIM/keyfile derivation | Result text, decode chain, recipe intermediates |
 | 🌐 IP/domain lookup | IP ownership, domain info, URL parsing, bulk support | Tables |
-| 🖼️ Image processor | Format conversion, resize, crop, rotate, watermark | Image files |
+| 🖼️ Image processor | Format conversion, resize, crop, rotate, watermark; image inspection (attribute report, difference comparison, quality ladder, upscaling) | Image files, inspection reports |
 
 </details>
 
@@ -416,6 +416,8 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Automatic decode chains / plaintext confidence / crib substring | ◐ | — | — | ✓ |
 | Auto Bake / operation search / step-by-step recipes with intermediates | ◐ | ✓ | — | ✓ |
 | Keyfile + PIM-to-iteration KDF drills | ◐ | ◐ | — | ✓ |
+| Relative time / calendar period vs exact duration / strict parsing / ISO week calendar | ◐ | ◐ | ✓ | ✓ |
+| Image attribute report / size-checked difference metrics (PSNR) / quality-size ladder | ◐ | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -866,12 +868,12 @@ Listed newest version first; only the current latest version is expanded by defa
 | ✅ Shipped | First-paint performance work and cloud keep-awake |
 | ✅ Shipped | Browser-based end-to-end regression framework |
 
-### In progress / Planned
+### Merged to master / In progress / Planned
 
 | Status | Item |
 | --- | --- |
-| ✅ Shipped (PR #627, landed with #628) | dayjs / Joda-Time / date-fns parity: a new "Semantic time" tab in the time toolkit (relative time, calendar period vs exact duration, strict parsing, interval semantics, ISO week calendar and advanced format tokens), with 32 new unit tests plus one E2E file |
-| ✅ Shipped (PR #628) | Upscayl / ImageMagick / Squoosh parity: a new "Image inspection" tab in the image toolkit (attribute report, difference comparison, quality ladder, upscaling), with 16 new unit tests plus one E2E file |
+| ✅ Merged to master (PR #627, landed with #628; pending release) | dayjs / Joda-Time / date-fns parity: a new "Semantic time" tab in the time toolkit (relative time, calendar period vs exact duration, strict parsing, interval semantics, ISO week calendar and advanced format tokens), with 32 new unit tests plus one E2E file |
+| ✅ Merged to master (PR #628; pending release) | Upscayl / ImageMagick / Squoosh parity: a new "Image inspection" tab in the image toolkit (attribute report, difference comparison, quality ladder, upscaling), with 16 new unit tests plus one E2E file |
 | 🔄 In progress | Browser regression coverage for more tool pages |
 | 📋 Planned | More languages and tools (requests welcome in Issues) |
 
@@ -896,7 +898,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1274 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1280 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
