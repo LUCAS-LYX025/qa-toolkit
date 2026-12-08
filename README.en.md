@@ -24,7 +24,7 @@
 
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
 
-> **📢 News · v1.7.3**: Completion release — the v1.7.2 tag predates #620 / #621, so this version formally ships the crypto tools (automatic decode chains, recipe pipelines, Auto Bake and PIM/keyfile derivation from CyberChef / Ciphey / VeraCrypt) and the JSON tools (bounded repair, structure stats and search, comparison options with diff filtering and live queries from json_repair / json-formatter / JSONify). It also brings the dependency bumps, a global docs consistency pass, and homepage display polish (only 5 comparison projects visible, roadmap expanded to the latest version only, architecture overview updated with the CLI and TypeScript report viewer). Together with the three parity sets already in v1.7.2, all five now ship in a release. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.3).
+> **📢 News · v1.7.4**: The time toolkit gains a **Semantic time** tab (relative time, calendar periods vs exact durations, strict parsing, interval semantics, ISO week calendar and advanced format tokens, inspired by dayjs / Joda-Time / date-fns), and the image toolkit gains **Image inspection** (attribute reports, difference comparison with PSNR, quality-size ladder and upscaling, inspired by ImageMagick / Squoosh / Upscayl). A post-merge global docs pass also closed registration gaps in the capability table, tool table, demo pages and roadmap status. All 1280 tests pass. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.4).
 >
 > Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.3` (the CLI image uses `v1.7.3-cli`). Build both targets locally:
+Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.4` (the CLI image uses `v1.7.4-cli`). Build both targets locally:
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -740,6 +740,18 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 
 Listed newest version first; only the current latest version is expanded by default, while older versions and the roadmap ahead are collapsed below. Each version shows its release date.
 
+### v1.7.4 · 2026-12-08
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | dayjs / Joda-Time / date-fns parity: a "Semantic time" tab in the time toolkit (relative time, calendar periods vs exact durations, strict parsing, interval semantics, ISO week calendar, advanced format tokens), 32 new unit tests plus one E2E file (#627, landed with #628) |
+| ✅ Shipped | Upscayl / ImageMagick / Squoosh parity: an "Image inspection" tab in the image toolkit (attribute report, difference comparison, quality ladder, upscaling), 16 new unit tests plus one E2E file (#628) |
+| ✅ Shipped | Post-merge global docs pass: closed registration gaps in the capability table, tool table and both demo docs, added six regression locks with negative verification, aligned roadmap status (#629 / #630) |
+| ✅ Shipped | All 1280 tests pass; test-count wording synced across News, roadmap, security and contributing docs |
+
+<details>
+<summary>Show earlier versions and the roadmap ahead (v1.7.3 → v1.0.0, 14 versions)</summary>
+
 ### v1.7.3 · 2026-12-07
 
 | Status | Item |
@@ -748,9 +760,6 @@ Listed newest version first; only the current latest version is expanded by defa
 | ✅ Shipped | Dependency bumps (#623), CI action bump (#622), global README consistency pass (#625): fixed comparison-table collapse tags, synced counts and four-language docs |
 | ✅ Shipped | Homepage display polish: only the 5 newest comparison projects stay visible, the full table and "how to choose" are collapsed; the roadmap expands only the latest version; the architecture overview now shows the standalone CLI and TypeScript report viewer |
 | ✅ Shipped | Release messaging fix: News and roadmap now point to v1.7.3, with an honest note about what v1.7.2 actually shipped |
-
-<details>
-<summary>Show earlier versions and the roadmap ahead (v1.7.2 → v1.0.0, 13 versions)</summary>
 
 ### v1.7.2 · 2026-12-06
 
@@ -868,12 +877,10 @@ Listed newest version first; only the current latest version is expanded by defa
 | ✅ Shipped | First-paint performance work and cloud keep-awake |
 | ✅ Shipped | Browser-based end-to-end regression framework |
 
-### Merged to master / In progress / Planned
+### In progress / Planned
 
 | Status | Item |
 | --- | --- |
-| ✅ Merged to master (PR #627, landed with #628; pending release) | dayjs / Joda-Time / date-fns parity: a new "Semantic time" tab in the time toolkit (relative time, calendar period vs exact duration, strict parsing, interval semantics, ISO week calendar and advanced format tokens), with 32 new unit tests plus one E2E file |
-| ✅ Merged to master (PR #628; pending release) | Upscayl / ImageMagick / Squoosh parity: a new "Image inspection" tab in the image toolkit (attribute report, difference comparison, quality ladder, upscaling), with 16 new unit tests plus one E2E file |
 | 🔄 In progress | Browser regression coverage for more tool pages |
 | 📋 Planned | More languages and tools (requests welcome in Issues) |
 

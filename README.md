@@ -24,7 +24,7 @@
 
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
-> **📢 News · v1.7.3**：补齐发布——v1.7.2 的 tag 早于 #620 / #621 合并，本版把加密工具（CyberChef / Ciphey / VeraCrypt 的自动解码链、配方流水线、Auto Bake、PIM 与密钥文件派生）和 JSON 工具（json_repair / json-formatter / JSONify 的有界容错修复、结构统计与搜索、对比选项与差异筛选、实时查询）正式纳入发布版本；同时收进依赖升级、文档全局一致性检查，以及首页展示优化（对照表只常驻 5 项、路线图只展开最新版、架构概览补齐 CLI 与 TypeScript 报告渲染层）。加上 v1.7.2 已有的文本对比 / 字数统计 / 正则三组对标，五组改进现在全部随版本发布。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.3)。
+> **📢 News · v1.7.4**：时间工具新增「语义时间」（相对时间、日历期与精确时长、严格解析、区间语义、ISO 周历与高级格式 token，借鉴 dayjs / Joda-Time / date-fns），图片工具新增「图片体检」（属性报告、差异对比与 PSNR、质量体积阶梯、放大增强，借鉴 ImageMagick / Squoosh / Upscayl）；合并后又做了一轮全局文档检查，补齐能力表、工具表、演示文档与路线图的状态登记。全量 1280 条用例通过。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.4)。
 >
 > 操作说明见 [MANUAL.md](MANUAL.md)，界面与功能演示见 [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md)。
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.3`（CLI 版对应 `v1.7.3-cli`）。本地构建两个目标：
+浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.4`（CLI 版对应 `v1.7.4-cli`）。本地构建两个目标：
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -740,6 +740,18 @@ flowchart TB
 
 按版本倒序排列，仅当前最新版本默认展开，更早版本与后续计划折叠在下方。每个版本标注发布日期。
 
+### v1.7.4 · 2026-12-08
+
+| 状态 | 事项 |
+| --- | --- |
+| ✅ 已完成 | 对标 dayjs / Joda-Time / date-fns：时间工具新增「语义时间」（相对时间、日历期与精确时长、严格解析、区间语义、ISO 周历与高级格式 token），32 条新单测 + 1 个 E2E 文件（#627，随 #628 合入） |
+| ✅ 已完成 | 对标 Upscayl / ImageMagick / Squoosh：图片工具新增「图片体检」（属性报告、差异对比、质量阶梯、放大增强），16 条新单测 + 1 个 E2E 文件（#628） |
+| ✅ 已完成 | 合并后全局文档检查：补齐能力表、工具表、中英演示文档三处漏登记，新增 6 条回归锁并负向验证；路线图状态对齐合入事实（#629 / #630） |
+| ✅ 已完成 | 全量 1280 条用例通过，测试数口径与 News / 路线图 / 安全与贡献文档同步 |
+
+<details>
+<summary>展开查看更早版本与后续计划（v1.7.3 → v1.0.0，共 14 个版本）</summary>
+
 ### v1.7.3 · 2026-12-07
 
 | 状态 | 事项 |
@@ -748,9 +760,6 @@ flowchart TB
 | ✅ 已完成 | 依赖升级（#623）、CI 组件升级（#622）、README 全局一致性检查（#625）：对照表折叠标签修复、数量口径与四语说明同步 |
 | ✅ 已完成 | 首页展示优化：对照表只常驻最近 5 个项目、完整表与「怎么选」默认收起；路线图只展开当前最新版，其余版本与后续计划折叠；架构概览补齐独立 CLI 与 TypeScript 报告渲染层 |
 | ✅ 已完成 | 发布口径修正：News 与路线图统一指向 v1.7.3，如实标注 v1.7.2 的发布范围 |
-
-<details>
-<summary>展开查看更早版本与后续计划（v1.7.2 → v1.0.0，共 13 个版本）</summary>
 
 ### v1.7.2 · 2026-12-06
 
@@ -868,12 +877,10 @@ flowchart TB
 | ✅ 已完成 | 首屏性能优化与云端定时保活 |
 | ✅ 已完成 | 浏览器端端到端回归框架 |
 
-### 已合入 master / 进行中 / 计划中
+### 进行中 / 计划中
 
 | 状态 | 事项 |
 | --- | --- |
-| ✅ 已合入 master（PR #627，随 #628 合入；待发版） | 对标 dayjs / Joda-Time / date-fns：时间工具新增「语义时间」（相对时间、日历期与精确时长、严格解析、区间语义、ISO 周历与高级格式 token），32 条新单测 + 1 个 E2E 文件 |
-| ✅ 已合入 master（PR #628；待发版） | 对标 Upscayl / ImageMagick / Squoosh：图片工具新增「图片体检」（属性报告、差异对比、质量阶梯、放大增强），16 条新单测 + 1 个 E2E 文件 |
 | 🔄 进行中 | 更多工具页的浏览器回归覆盖 |
 | 📋 计划中 | 更多语言与工具（欢迎在 Issues 提需求） |
 
