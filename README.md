@@ -24,7 +24,7 @@
 
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
-> **📢 News · v1.7.4**：时间工具新增「语义时间」（相对时间、日历期与精确时长、严格解析、区间语义、ISO 周历与高级格式 token，借鉴 dayjs / Joda-Time / date-fns），图片工具新增「图片体检」（属性报告、差异对比与 PSNR、质量体积阶梯、放大增强，借鉴 ImageMagick / Squoosh / Upscayl）；合并后又做了一轮全局文档检查，补齐能力表、工具表、演示文档与路线图的状态登记。全量 1280 条用例通过。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.4)。
+> **📢 News · v1.7.5**：IP 工具新增「IP 语义层」（子网计算 + EUI-64、有界日志提取 IP、五字段归属对照、WHOIS 文本解析，借鉴 MyIP / ip2region / weppos/whois），接口性能测试页新增「性能语义层」（阶梯负载计划、阈值门禁 Pass/Fail、报告体检、配置估算，借鉴 k6 / Locust / Apache JMeter）；合入前把用户输入正则改为手写字符扫描，消除了 CodeQL 的多项式回溯告警。全量 1329 条用例通过。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.5)。
 >
 > 操作说明见 [MANUAL.md](MANUAL.md)，界面与功能演示见 [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md)。
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.4`（CLI 版对应 `v1.7.4-cli`）。本地构建两个目标：
+浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.5`（CLI 版对应 `v1.7.5-cli`）。本地构建两个目标：
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -758,6 +758,17 @@ flowchart TB
 
 按版本倒序排列，仅当前最新版本默认展开，更早版本与后续计划折叠在下方。每个版本标注发布日期。
 
+### v1.7.5 · 2026-12-08
+
+| 状态 | 事项 |
+| --- | --- |
+| ✅ 已完成 | 对标 MyIP / ip2region / weppos/whois：IP 工具新增「IP 语义层」（子网计算 + EUI-64、有界日志提取 IP、五字段归属并列对照、WHOIS 对象分类与文本解析），17 条新单测 + 1 个 E2E 文件（#632） |
+| ✅ 已完成 | 对标 k6 / Locust / Apache JMeter：性能测试页新增「性能语义层」（负载计划 / 阈值门禁 / 报告体检 / 配置估算），21 条新单测 + 1 个 E2E 文件（#634） |
+| ✅ 已完成 | 合入前把用户输入正则改为手写字符扫描，消除 CodeQL 多项式回溯告警；全量 1329 条用例通过，测试数口径与 News / 路线图 / 安全与贡献文档同步 |
+
+<details>
+<summary>展开查看更早版本与后续计划（v1.7.4 → v1.0.0，共 15 个版本）</summary>
+
 ### v1.7.4 · 2026-12-08
 
 | 状态 | 事项 |
@@ -766,9 +777,6 @@ flowchart TB
 | ✅ 已完成 | 对标 Upscayl / ImageMagick / Squoosh：图片工具新增「图片体检」（属性报告、差异对比、质量阶梯、放大增强），16 条新单测 + 1 个 E2E 文件（#628） |
 | ✅ 已完成 | 合并后全局文档检查：补齐能力表、工具表、中英演示文档三处漏登记，新增 6 条回归锁并负向验证；路线图状态对齐合入事实（#629 / #630） |
 | ✅ 已完成 | 全量 1280 条用例通过，测试数口径与 News / 路线图 / 安全与贡献文档同步 |
-
-<details>
-<summary>展开查看更早版本与后续计划（v1.7.3 → v1.0.0，共 14 个版本）</summary>
 
 ### v1.7.3 · 2026-12-07
 
@@ -899,8 +907,6 @@ flowchart TB
 
 | 状态 | 事项 |
 | --- | --- |
-| ✅ 已合入（#632） | 对标 MyIP / ip2region / weppos/whois：IP 工具新增「IP 语义层」（子网计算 + EUI-64、有界日志提取 IP、五字段归属并列对照、WHOIS 对象分类与文本解析），新单测 + 1 个 E2E 文件 |
-| ✅ 已合入（#634） | 对标 k6 / Locust / Apache JMeter：性能测试页新增「性能语义层」（负载计划 / 阈值门禁 / 报告体检 / 配置估算），新单测 + 1 个 E2E 文件；合入前把用户输入正则改为手写字符扫描，消除 CodeQL 多项式回溯告警 |
 | 🔄 进行中 | 更多工具页的浏览器回归覆盖 |
 | 📋 计划中 | 更多语言与工具（欢迎在 Issues 提需求） |
 

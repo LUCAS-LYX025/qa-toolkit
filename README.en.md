@@ -24,7 +24,7 @@
 
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
 
-> **📢 News · v1.7.4**: The time toolkit gains a **Semantic time** tab (relative time, calendar periods vs exact durations, strict parsing, interval semantics, ISO week calendar and advanced format tokens, inspired by dayjs / Joda-Time / date-fns), and the image toolkit gains **Image inspection** (attribute reports, difference comparison with PSNR, quality-size ladder and upscaling, inspired by ImageMagick / Squoosh / Upscayl). A post-merge global docs pass also closed registration gaps in the capability table, tool table, demo pages and roadmap status. All 1280 tests pass. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.4).
+> **📢 News · v1.7.5**: The IP toolkit gains an **IP semantics** tab (subnet math + EUI-64, bounded log extraction, five-field region comparison, WHOIS text parsing, inspired by MyIP / ip2region / weppos/whois), and the API performance page gains a **Performance semantics** panel (staged load plans, Pass/Fail threshold gates, report checkup, config estimates, inspired by k6 / Locust / Apache JMeter). Before merge, user-input regexes were replaced with a hand-written scanner, clearing two CodeQL polynomial-backtracking alerts. All 1329 tests pass. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.5).
 >
 > Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.4` (the CLI image uses `v1.7.4-cli`). Build both targets locally:
+Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.5` (the CLI image uses `v1.7.5-cli`). Build both targets locally:
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -758,6 +758,17 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 
 Listed newest version first; only the current latest version is expanded by default, while older versions and the roadmap ahead are collapsed below. Each version shows its release date.
 
+### v1.7.5 · 2026-12-08
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | MyIP / ip2region / weppos/whois parity: a new "IP semantics" tab in the IP toolkit (subnet math + EUI-64, bounded log extraction, five-field region comparison, WHOIS object classification and text parsing), 17 new unit tests plus one E2E file (#632) |
+| ✅ Shipped | k6 / Locust / Apache JMeter parity: a "Performance semantics" panel in the API performance page (load plan, threshold gate, report checkup, config estimate), 21 new unit tests plus one E2E file (#634) |
+| ✅ Shipped | User-input regexes replaced with a hand-written scanner before merge, clearing two CodeQL polynomial-backtracking alerts; all 1329 tests pass and test-count wording is synced across News, roadmap, security and contributing docs |
+
+<details>
+<summary>Show earlier versions and the roadmap ahead (v1.7.4 → v1.0.0, 15 versions)</summary>
+
 ### v1.7.4 · 2026-12-08
 
 | Status | Item |
@@ -766,9 +777,6 @@ Listed newest version first; only the current latest version is expanded by defa
 | ✅ Shipped | Upscayl / ImageMagick / Squoosh parity: an "Image inspection" tab in the image toolkit (attribute report, difference comparison, quality ladder, upscaling), 16 new unit tests plus one E2E file (#628) |
 | ✅ Shipped | Post-merge global docs pass: closed registration gaps in the capability table, tool table and both demo docs, added six regression locks with negative verification, aligned roadmap status (#629 / #630) |
 | ✅ Shipped | All 1280 tests pass; test-count wording synced across News, roadmap, security and contributing docs |
-
-<details>
-<summary>Show earlier versions and the roadmap ahead (v1.7.3 → v1.0.0, 14 versions)</summary>
 
 ### v1.7.3 · 2026-12-07
 
@@ -899,8 +907,6 @@ Listed newest version first; only the current latest version is expanded by defa
 
 | Status | Item |
 | --- | --- |
-| ✅ Merged (#632) | MyIP / ip2region / weppos/whois parity: a new "IP semantics" tab in the IP toolkit (subnet math + EUI-64, bounded log extraction, five-field region comparison, WHOIS object classification and text parsing), with new unit tests plus one E2E file |
-| ✅ Merged (#634) | k6 / Locust / Apache JMeter parity: "Performance semantics" panel in the API performance page (load plan, threshold gate, report checkup, config estimate), with new unit tests plus one E2E file; user-input regexes replaced with a hand-written scanner to clear CodeQL polynomial-backtracking alerts |
 | 🔄 In progress | Browser regression coverage for more tool pages |
 | 📋 Planned | More languages and tools (requests welcome in Issues) |
 
