@@ -575,6 +575,6 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 3. **报告体检**：从 P95/均值、最大值/P95、错误率、样本量提炼可行动提示；st.dataframe 是 canvas 渲染，提示写在 metric 与 caption 里，不塞进表格。
 4. **配置估算**：按线程组并发 / Ramp-Up / 循环 / Think Time 估每秒新增 VU 与迭代总量，提前发现 Ramp-Up=0 这类易把客户端当瓶颈的配置。
 
-**取舍**：不执行 JS 场景脚本（k6 tests-as-code）、不启动分布式 worker 或实时 Web UI（Locust）、不引入多协议采样器与录制器（JMeter）；不采集系统指标、不对接 Grafana Cloud、不做 P95 的精确直方图算法。所有估算都明说是容量规划值而非实测；阈值表达式手写固定正则白名单，不用 eval、不编译用户正则，避免 ReDoS 与代码注入；输入有段数/阈值数/时长/VU/字符等上限，粘贴大段配置不会卡页面。
+**取舍**：不执行 JS 场景脚本（k6 tests-as-code）、不启动分布式 worker 或实时 Web UI（Locust）、不引入多协议采样器与录制器（JMeter）；不采集系统指标、不对接 Grafana Cloud、不做 P95 的精确直方图算法。所有估算都明说是容量规划值而非实测；阈值与负载阶段用手写字符扫描（不用 eval、不编译用户正则），规避 CodeQL 报的多项式回溯（Polynomial regular expression）——首版用固定正则，CI 的 CodeQL 在 `_STAGE_TEXT` 与 `_THRESHOLD_PATTERN` 上各报一条 high，改成逐字符扫描后每个字符只消费一次；输入有段数/阈值数/时长/VU/字符等上限，粘贴大段配置不会卡页面。
 
-**验证**：15 条 `test_performance_parity.py` 单测 + 4 条页面 AppTest 锁；E2E 新增 `33-performance-semantics.e2e.ts`（6 条，覆盖入口、负载计划正路径、非法阶段、无结果提示、零样本体检、定时器策略边界），并回归 `13-api-performance.e2e.ts` 4 条全过。全量 1323 passed（1302 + 15 单测 + 4 页面锁）。文档同步中英 README（对照表 49→52、短表 5 项、怎么选、能力表、工具表、路线图、E2E 文件数 32→33、当前测试数）、MANUAL、四语工具内说明与注意事项、DESIGN、SECURITY / CONTRIBUTING 中英。历史轮次（第 51/52/53/54 节的 1256/1274/1280/1302）按惯例保留，不回改。
+**验证**：21 条 `test_performance_parity.py` 单测 + 4 条页面 AppTest 锁；E2E 新增 `33-performance-semantics.e2e.ts`（6 条，覆盖入口、负载计划正路径、非法阶段、无结果提示、零样本体检、定时器策略边界），并回归 `13-api-performance.e2e.ts` 4 条全过。全量 1329 passed（1302 + 21 单测 + 4 页面锁 + 2 文档锁）。文档同步中英 README（对照表 49→52、短表 5 项、怎么选、能力表、工具表、路线图、E2E 文件数 32→33、当前测试数）、MANUAL、四语工具内说明与注意事项、DESIGN、SECURITY / CONTRIBUTING 中英。历史轮次（第 51/52/53/54 节的 1256/1274/1280/1302）按惯例保留，不回改。

@@ -9,7 +9,6 @@
 from __future__ import annotations
 
 import math
-import re
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 MAX_STAGES = 32
@@ -46,18 +45,68 @@ _METRIC_LABELS: Dict[str, str] = {
     "wall_throughput_rps": "墙钟 RPS",
 }
 
-_THRESHOLD_PATTERN = re.compile(
-    r"^\s*(p50|p90|p95|p99|avg|max|error_rate|success_rate|rps|wall_rps)"
-    r"\s*(<=|>=|<|>|=)\s*"
-    r"(-?\d+(?:\.\d+)?)\s*(%)?\s*$",
-    re.IGNORECASE,
-)
+_DURATION_UNITS: Dict[str, float] = {
+    "": 1.0,
+    "s": 1.0,
+    "sec": 1.0,
+    "secs": 1.0,
+    "second": 1.0,
+    "seconds": 1.0,
+    "m": 60.0,
+    "min": 60.0,
+    "mins": 60.0,
+    "minute": 60.0,
+    "minutes": 60.0,
+}
 
-_STAGE_TEXT = re.compile(
-    r"^\s*(?:([0-9]+(?:\.[0-9]+)?)\s*(s|sec|m|min)?)?\s*[,:：]?\s*"
-    r"([0-9]+)\s*$",
-    re.IGNORECASE,
-)
+
+def _strict_number(text: str) -> Optional[float]:
+    """把「-12.5」这类纯数字串转成 float；任何多余字符都返回 None。
+
+    手写字符扫描而不是正则：用户输入直接进正则容易被构造成指数级回溯，
+    这里每个字符只消费一次，长度上限由调用方保证。
+    """
+    compact = "".join(str(text).split())
+    if not compact:
+        return None
+    index = 1 if compact[0] in "+-" else 0
+    if index >= len(compact):
+        return None
+    digits = 0
+    seen_dot = False
+    while index < len(compact):
+        char = compact[index]
+        if "0" <= char <= "9":
+            digits += 1
+        elif char == "." and not seen_dot:
+            seen_dot = True
+        else:
+            return None
+        index += 1
+    if not digits:
+        return None
+    return float(compact)
+
+
+def _split_number_unit(text: str) -> Tuple[Optional[float], str]:
+    """把「1.5min」拆成 (1.5, \"min\")，数字部分不合法时返回 (None, \"\")。"""
+    compact = "".join(str(text).split()).lower()
+    index = 0
+    seen_dot = False
+    while index < len(compact):
+        char = compact[index]
+        if "0" <= char <= "9":
+            index += 1
+        elif char == "." and not seen_dot:
+            seen_dot = True
+            index += 1
+        else:
+            break
+    number_text, unit = compact[:index], compact[index:]
+    number = _strict_number(number_text)
+    if number is None:
+        return None, ""
+    return number, unit
 
 
 def _bounded_number(value: Any, name: str, minimum: float, maximum: float) -> float:
@@ -76,13 +125,10 @@ def _duration_seconds(value: Any, default: float = 0.0) -> float:
     """解析 k6 风格时长：30s / 1m / 90（默认按秒）。"""
     if value is None or str(value).strip() == "":
         return default
-    text = str(value).strip().lower()
-    match = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)\s*(s|sec|seconds?|m|min|minutes?)?", text)
-    if not match:
+    number, unit = _split_number_unit(value)
+    if number is None or unit not in _DURATION_UNITS:
         raise ValueError(f"时长「{value}」无法解析，请用 30s / 1m 这样的写法")
-    number = float(match.group(1))
-    unit = (match.group(2) or "s")[0]
-    seconds = number * (60.0 if unit == "m" else 1.0)
+    seconds = number * _DURATION_UNITS[unit]
     return _bounded_number(seconds, "时长", 0.0, MAX_DURATION_SECONDS)
 
 
@@ -100,14 +146,23 @@ def parse_load_stages(text: str) -> List[Dict[str, Any]]:
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
-        match = _STAGE_TEXT.match(stripped)
-        if not match:
-            raise ValueError(f"无法解析负载阶段「{stripped}」，请用「30s 10」这样的写法")
-        duration_text = match.group(1) or "0"
-        if match.group(2):
-            duration_text += match.group(2)
+        # 逗号与冒号都当分隔符，兼容「30s,10」「30s：10」这类手写习惯。
+        for separator in (",", "，", ":", "："):
+            stripped = stripped.replace(separator, " ")
+        tokens = stripped.split()
+        if len(tokens) > 2:
+            raise ValueError(f"无法解析负载阶段「{line.strip()}」，请用「30s 10」这样的写法")
+        duration_text, users_text = ("0", tokens[0]) if len(tokens) == 1 else (tokens[0], tokens[1])
+        duration_number, duration_unit = _split_number_unit(duration_text)
+        if (
+            duration_number is None
+            or duration_unit not in _DURATION_UNITS
+            or not users_text.isascii()
+            or not users_text.isdigit()
+        ):
+            raise ValueError(f"无法解析负载阶段「{line.strip()}」，请用「30s 10」这样的写法")
         duration = _duration_seconds(duration_text, 0.0)
-        users = int(match.group(3))
+        users = int(users_text)
         if users < 0 or users > MAX_USERS:
             raise ValueError(f"VU 需在 0 ~ {MAX_USERS} 之间")
         stages.append({"duration_seconds": duration, "target_users": users})
@@ -244,16 +299,28 @@ def parse_threshold(text: str) -> Dict[str, Any]:
         raise ValueError("阈值表达式不能为空")
     if len(raw) > MAX_EXPRESSION_CHARS:
         raise ValueError(f"阈值表达式最多 {MAX_EXPRESSION_CHARS} 字符")
-    match = _THRESHOLD_PATTERN.match(raw)
-    if not match:
-        raise ValueError(
-            "阈值格式应为「指标 运算符 数值」，例如 p95 < 500 或 error_rate < 1%；"
-            "支持指标：p50/p90/p95/p99/avg/max/error_rate/success_rate/rps/wall_rps"
-        )
-    metric, operator, number_text, percent = match.groups()
-    metric = metric.lower()
+    invalid = ValueError(
+        "阈值格式应为「指标 运算符 数值」，例如 p95 < 500 或 error_rate < 1%；"
+        "支持指标：p50/p90/p95/p99/avg/max/error_rate/success_rate/rps/wall_rps"
+    )
+    # 手写分割而不是正则：避免用户输入把正则拖进指数级回溯。
+    operator_index = next((i for i, char in enumerate(raw) if char in "<>="), -1)
+    if operator_index <= 0:
+        raise invalid
+    metric = raw[:operator_index].strip().lower()
+    operator = raw[operator_index]
+    if operator in "<>" and raw[operator_index + 1 : operator_index + 2] == "=":
+        operator += "="
+    if metric not in _THRESHOLD_METRICS:
+        raise invalid
+    number_text = raw[operator_index + len(operator) :].strip()
+    percent = number_text.endswith("%")
+    if percent:
+        number_text = number_text[:-1].strip()
+    number = _strict_number(number_text)
+    if number is None:
+        raise invalid
     key = _THRESHOLD_METRICS[metric]
-    number = float(number_text)
     if percent:
         if key not in ("error_rate_pct", "success_rate"):
             raise ValueError("只有 error_rate / success_rate 支持百分号")

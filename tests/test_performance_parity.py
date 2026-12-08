@@ -143,3 +143,53 @@ def test_estimate_ramp_plan_constants_and_jitter():
 def test_estimate_ramp_plan_warns_on_zero_ramp():
     plan = estimate_ramp_plan(10, 0, 1)
     assert any("同时启动" in note for note in plan["提醒"])
+
+
+def test_parse_load_stages_accepts_comma_and_colon_separators():
+    stages = parse_load_stages("30s,10\n1m：20\n5")
+    assert [s["duration_seconds"] for s in stages] == [30.0, 60.0, 0.0]
+    assert [s["target_users"] for s in stages] == [10, 20, 5]
+
+
+def test_parse_load_stages_rejects_extra_tokens_and_bad_duration():
+    with pytest.raises(ValueError):
+        parse_load_stages("30s 10 20")
+    with pytest.raises(ValueError):
+        parse_load_stages("30x 10")
+
+
+def test_parse_threshold_handles_all_operators_and_spacing():
+    assert parse_threshold("p95 < 500")["目标值"] == 500.0
+    assert parse_threshold("p95<=500")["运算符"] == "<="
+    assert parse_threshold("  rps  >=  10  ")["目标值"] == 10.0
+    assert parse_threshold("avg = 120.5")["目标值"] == 120.5
+
+
+def test_parse_threshold_percent_only_for_rate_metrics():
+    spec = parse_threshold("error_rate < 1%")
+    assert spec["百分比输入"] is True
+    assert spec["目标值"] == 1.0
+    with pytest.raises(ValueError):
+        parse_threshold("p95 < 5%")
+
+
+def test_threshold_parsing_rejects_junk_without_backtracking():
+    for junk in ("p95", "< 500", "p101 < 5", "p95 < abc", "p95 < ", "p95 < 1.2.3"):
+        with pytest.raises(ValueError):
+            parse_threshold(junk)
+
+
+def test_parsers_are_linear_on_hostile_input():
+    """CodeQL 曾报多项式回溯：用重复空白/小数点做负向验证，必须快速报错。"""
+    import time
+
+    started = time.perf_counter()
+    assert parse_threshold("p50<0" + " " * 100)["目标值"] == 0.0
+    with pytest.raises(ValueError):
+        parse_threshold("p50" + " " * 5_000)
+    with pytest.raises(ValueError):
+        parse_threshold("p95 < " + "." * 5_000)
+    with pytest.raises(ValueError):
+        parse_load_stages("1" * 5_000 + " x")
+    elapsed = time.perf_counter() - started
+    assert elapsed < 1.0, f"解析耗时 {elapsed:.3f}s，疑似正则回溯"

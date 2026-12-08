@@ -33,7 +33,7 @@ streamlit run streamlit_app.py
 ### 检查命令
 
 ```bash
-pytest                                  # 全量(约 1323 条)
+pytest                                  # 全量(约 1329 条)
 pytest tests/test_data_generator.py -v  # 单个文件
 ```
 
