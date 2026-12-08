@@ -57,6 +57,9 @@ BENCHMARK_PROJECTS = {
     "MyIP": "jason5ng32/MyIP",
     "ip2region": "lionsoul2014/ip2region",
     "weppos/whois": "weppos/whois",
+    "k6": "grafana/k6",
+    "Locust": "locustio/locust",
+    "Apache JMeter": "apache/jmeter",
 }
 
 
@@ -111,6 +114,19 @@ def test_ip_parity_projects_registered_in_both_directions(readme):
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
+def test_performance_parity_projects_registered_in_both_directions(readme):
+    """本轮三个性能项目必须在字典和 README 双向登记。"""
+    text = _read(readme)
+    for name, slug in (
+        ("k6", "grafana/k6"),
+        ("Locust", "locustio/locust"),
+        ("Apache JMeter", "apache/jmeter"),
+    ):
+        assert BENCHMARK_PROJECTS.get(name) == slug, f"{name} 未登记进 BENCHMARK_PROJECTS"
+        assert slug in text, f"{readme} 对标表缺 {name}（{slug}）"
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
 def test_full_comparison_count_matches_actual_rows(readme):
     """顶层「最近新增」与完整表是两处独立表格：新增对标项目必须两处都加，
     且声明的项目数要等于完整表实际行数。曾出现只改了顶层表和计数、完整表漏加两行。"""
@@ -149,8 +165,8 @@ def test_full_comparison_count_matches_actual_rows(readme):
         if re.match(r"\|\s*\[[^\]]+\]\(https://github\.com/[^)]+\)", line)
     ]
     assert len(top_rows) == 5, f"{readme} 短表应只展示 5 个项目，实际 {len(top_rows)} 行"
-    assert "MyIP" in top_rows[0], f"{readme} 短表首行应是最新项目 MyIP"
-    assert "dayjs" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目 dayjs"
+    assert "grafana/k6" in top_rows[0], f"{readme} 短表首行应是最新项目 k6"
+    assert "lionsoul2014/ip2region" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目 ip2region"
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
@@ -338,12 +354,14 @@ def test_tool_table_lists_new_tabs(readme):
             ("🕒 时间处理工具", "语义时间"),
             ("🖼️ 图片处理工具", "图片体检"),
             ("🌐 IP/域名查询工具", "IP 语义层"),
+            ("🚀 接口性能测试", "性能语义层"),
         )
     else:
         need = (
             ("🕒 Time processor", "semantic time"),
             ("🖼️ Image processor", "image inspection"),
             ("🌐 IP/domain lookup", "IP semantics"),
+            ("🚀 API performance", "performance semantics"),
         )
     for row_prefix, needle in need:
         row = next((line for line in text.splitlines() if line.startswith("| " + row_prefix)), None)
@@ -544,13 +562,13 @@ def test_deep_docs_have_both_languages_and_entry_points():
 def test_contributing_records_browser_regression_scale():
     """E2E 文件数从 20 涨到 27 后，两份贡献文档都漏改过，这里锁住口径。"""
     for name, current, stale in (
-        ("CONTRIBUTING.md", "32 test files", "31 test files"),
-        ("docs/contributing.zh-CN.md", "32 个用例文件", "31 个用例文件"),
-        ("README.md", "32 个用例文件", "31 个用例文件"),
-        ("README.en.md", "32 test files", "31 test files"),
+        ("CONTRIBUTING.md", "33 test files", "32 test files"),
+        ("docs/contributing.zh-CN.md", "33 个用例文件", "32 个用例文件"),
+        ("README.md", "33 个用例文件", "32 个用例文件"),
+        ("README.en.md", "33 test files", "32 test files"),
     ):
         text = _read(name)
-        assert current in text, f"{name} 的 E2E 文件数没同步到 32"
+        assert current in text, f"{name} 的 E2E 文件数没同步到 33"
         assert stale not in text, f"{name} 仍残留旧文件数「{stale}」"
 
 
@@ -564,7 +582,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             zh_readme,
             (
                 "News · v1.7.4", "releases/tag/v1.7.4",
-                "最近新增的 5 个对照项目", "完整对照表（49 个项目）", "展开查看完整对照表（49 个项目）",
+                "最近新增的 5 个对照项目", "完整对照表（52 个项目）", "展开查看完整对照表（52 个项目）",
                 "✅ 已完成 | 对标 Superset / Metabase / Redash",
                 "✅ 已完成 | 对标 delta", "ZIP 文件对比",
                 "对标 Text-Statistics", "对标 text-count", "英文可读性评分",
@@ -572,6 +590,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
                 "对标 json_repair", "容错修复", "json-formatter", "子串搜索", "JSONify", "实时查询",
                 "对标 CyberChef", "对标 Ciphey", "对标 VeraCrypt", "Auto Bake", "密钥文件", "PIM",
                 "对标 MyIP", "ip2region", "weppos/whois", "IP 语义层", "EUI-64", "WHOIS 解析",
+                "[k6]", "Locust", "Apache JMeter", "性能语义层", "阈值门禁", "负载计划",
             ),
             ("预览 · v1.7.1", "预览 · v1.7.2", "News · v1.7.2", "🔄 待合入", "最近新增的 14 个对照项目", "最近新增的 9 个对照项目", "（29 个项目）"),
         ),
@@ -580,7 +599,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             en_readme,
             (
                 "News · v1.7.4", "releases/tag/v1.7.4",
-                "The 5 most recently added", "full comparison table (49 projects)", "49 projects",
+                "The 5 most recently added", "full comparison table (52 projects)", "52 projects",
                 "✅ Shipped | Superset / Metabase / Redash inspired",
                 "✅ Shipped | delta inspired", "ZIP file comparison",
                 "Text-Statistics inspired", "text-count inspired", "English readability scores",
@@ -588,6 +607,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
                 "json_repair", "bounded repair", "json-formatter", "substring search", "JSONify", "live queries",
                 "CyberChef inspired", "Ciphey inspired", "VeraCrypt inspired", "Auto Bake", "keyfile", "PIM",
                 "MyIP", "ip2region", "weppos/whois", "IP semantics", "EUI-64", "WHOIS parsing",
+                "[k6]", "Locust", "JMeter", "performance semantics", "threshold gate", "load plan",
             ),
             ("Preview · v1.7.1", "Preview · v1.7.2", "News · v1.7.2", "🔄 Pending merge", "14 most recently added", "9 most recently added", "29 projects"),
         ),

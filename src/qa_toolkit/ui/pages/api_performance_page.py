@@ -16,6 +16,7 @@ from qa_toolkit.core.api_test_core import InterfaceAutoTestCore
 from qa_toolkit.core.task_runner import get_session_task_runner
 from qa_toolkit.ui.components.env_profile_panel import render_env_profile_panel
 from qa_toolkit.ui.components.session_state_bridge import make_multi_setter, make_setter
+from qa_toolkit.ui.components.performance_semantics_panel import render_performance_semantics_panel
 from qa_toolkit.ui.components.status_feedback import render_action_error
 from qa_toolkit.ui.components.task_run_panel import render_task_run_panel
 from qa_toolkit.ui.components.workflow_panels import render_download_panel, render_workflow_guide
@@ -2893,6 +2894,15 @@ def render_api_performance_test_page():
     with panel_col:
         st.markdown('<div class="jmeter-section"><div class="jmeter-panel-title">Property Panel</div>当前选中节点的配置属性会显示在这里。</div>', unsafe_allow_html=True)
         _render_active_panel(selected_node, parser, perf_interfaces)
+
+    _render_horizontal_splitter("性能语义层（k6 / Locust / JMeter）")
+    st.markdown(
+        '<div class="jmeter-dock"><div class="jmeter-panel-title">性能语义层</div>'
+        '对标 k6 的 stages / thresholds、Locust 的 load shape / wait_time 与 JMeter 的聚合报告视角，'
+        '只做本地估算与结果解读，不会发起请求。</div>',
+        unsafe_allow_html=True,
+    )
+    render_performance_semantics_panel()
 
     _render_horizontal_splitter("Listener Dock")
     st.markdown('<div class="jmeter-dock"><div class="jmeter-panel-title">Listener Dock</div>模拟 JMeter 底部 Listener 区，执行后可切换查看不同报表。</div>', unsafe_allow_html=True)

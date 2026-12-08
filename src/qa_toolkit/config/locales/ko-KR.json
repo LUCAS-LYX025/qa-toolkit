@@ -2027,8 +2027,8 @@
         },
         "api_performance_test": {
             "title": "🚀 API 성능 테스트",
-            "usage": "### API 성능 테스트\n\n**주요 기능**\n- JMeter 스타일 계획: Thread Group, HTTP Sampler, Assertions, Timer, Listener.\n- CSV 데이터 세트로 계정, 주문 번호, 토큰을 매개변수화해 재생합니다.\n- Transaction Controller로 다단계 체인과 트랜잭션 단위 통계.\n- HTML, JSON, CSV 리포트 내보내기.\n\n**사용 방법**\n1. API 문서를 가져오고 샘플러를 선택합니다.\n2. 스레드, 단언, 타이머, 선택적 CSV/트랜잭션을 설정합니다.\n3. 계획을 생성해 검토합니다.\n4. 테스트를 실행하고 리포트를 다운로드합니다.",
-            "notes": "### 주의사항\n\n- 프로세스 내 부하 테스트이며 분산 성능 플랫폼이 아닙니다.\n- 큰 동시성은 Streamlit 프로세스를 막을 수 있으니 부하를 조절하거나 별도 실행하세요.\n- CSV 변수는 경로, 헤더, 쿼리, 본문에서 `${name}`으로 치환됩니다.\n- 재생 전에 `All Threads`와 `Current Thread` 공유 방식을 확인하세요."
+            "usage": "### API 성능 테스트\n\n**주요 기능**\n- JMeter 스타일 계획: Thread Group, HTTP Sampler, Assertions, Timer, Listener.\n- CSV 데이터 세트로 계정, 주문 번호, 토큰을 매개변수화해 재생합니다.\n- Transaction Controller로 다단계 체인과 트랜잭션 단위 통계.\n- HTML, JSON, CSV 리포트 내보내기.\n\n**사용 방법**\n1. API 문서를 가져오고 샘플러를 선택합니다.\n2. 스레드, 단언, 타이머, 선택적 CSV/트랜잭션을 설정합니다.\n3. 계획을 생성해 검토합니다.\n4. 테스트를 실행하고 리포트를 다운로드합니다.\n\n**성능 시맨틱**\n- k6 stages / Locust load shape 형식의 다단계 부하 곡선으로 기간, 최대 VU, 요청 수를 로컬에서 추정합니다.\n- `p95 < 500`, `error_rate < 1%` 같은 임계값으로 이전 결과를 Pass/Fail로 판정합니다.\n- 긴 꼬리와 오류율을 실행 가능한 힌트로 바꾸고, 실행 전 램프 설정을 점검합니다.",
+            "notes": "### 주의사항\n\n- 프로세스 내 부하 테스트이며 분산 성능 플랫폼이 아닙니다.\n- 큰 동시성은 Streamlit 프로세스를 막을 수 있으니 부하를 조절하거나 별도 실행하세요.\n- CSV 변수는 경로, 헤더, 쿼리, 본문에서 `${name}`으로 치환됩니다.\n- 재생 전에 `All Threads`와 `Current Thread` 공유 방식을 확인하세요.\n\n**성능 시맨틱 한계**\n- 기존 결과에 대한 로컬 추정과 판정만 수행하며 새 요청이나 분산 부하 생성을 하지 않습니다.\n- `error_rate`는 항상 백분율 기준입니다. `error_rate < 0.01`은 1%가 아닌 0.01%를 뜻합니다.\n- 임계값 표현식은 화이트리스트 파서로 처리하며 사용자 코드를 실행하지 않습니다."
         },
         "api_security_test": {
             "title": "🛡️ 애플리케이션 보안 테스트",

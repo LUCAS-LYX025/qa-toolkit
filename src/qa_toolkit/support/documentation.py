@@ -1043,6 +1043,7 @@ class ToolDocumentationManager:
             - CSV Data Set Config：支持 `${变量名}` 注入路径、Header、Query、Body
             - Transaction Controller：支持多步骤链路压测和事务级聚合统计
             - Listener/Report：支持 Summary、Aggregate、时间线、错误样本、HTML/JSON/CSV 导出
+            - 性能语义层：负载计划（k6 stages / Locust load shape）、阈值门禁（Pass/Fail）、报告体检、配置估算
 
             **推荐流程:**
             1. 导入接口文档，选择参与压测的 HTTP Sampler
@@ -1066,6 +1067,11 @@ class ToolDocumentationManager:
             - Summary 更适合看整体成功率、吞吐量、平均响应和分位数
             - Aggregate Report 适合观察单接口瓶颈
             - Transaction Controller Report 更适合观察整条业务链路的稳定性
+
+            **性能语义层边界:**
+            - 只做本地估算与既有结果解读，不会重新发请求，也不启动分布式压测
+            - `error_rate` 统一按百分比口径：`error_rate < 0.01` 表示 0.01%，不是 1%
+            - 阈值表达式是白名单解析（指标 + 运算符 + 数值），不执行用户代码
             """
             },
             "api_security_test": {
