@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1302%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1323%20passed-blue)](#tests)
 
 </div>
 
@@ -287,7 +287,7 @@ Switch tools from the sidebar. Every tool page has its own docs; four pages — 
 | 📊 Defect performance analysis | Defect turnaround and SLA stats, with ZenTao / JIRA / TAPD / Yunxiao | CSV |
 | 🔧 API dev tools | Spec standardization, version diff, Mock and debug code (7 languages), assertion templates | JSON, Markdown, scripts |
 | 🤖 API automation | Generate and run scripts from specs or pasted curl, three-scope variables + pre/post scripts for dependent requests, structured assertion/extraction selectors, reusable collections, JUnit XML export, failure categories + regression/flaky + history trends, JSON Schema contract assertions, jq-style queries, Git-friendly YAML collections, CSV data-driven runs, per-case controls, response snapshots, polling assertions + execution traces, tag filtering and environment matrix, HAR replay with noise fields, CLI/webhook notifications | Scripts + HTML / JUnit / CSV report |
-| 🚀 API performance | Lightweight load testing, sequential APIs, CSV params, transaction aggregation, P50/P90/P95/P99 percentiles | HTML, JSON, CSV |
+| 🚀 API performance | Lightweight load testing, CSV params, transactions, P50/P90/P95/P99 percentiles; performance semantics (load plan, threshold gate, report checkup, config estimate) | HTML, JSON, CSV |
 | 🛡️ API security | API baseline, APK/IPA/APPX static scan, web scan, Nuclei templates | Markdown, JSON, CSV, PDF |
 | 📜 Log analysis | Format detection, gzip/zip import, level histogram, label facets, saved condition presets, alert thresholds, status code / IP / endpoint and anomaly insights | Stats tables, CSV |
 | 🧩 JSON tools | Format, validate, diff, JSONPath extraction | JSON, text |
@@ -398,6 +398,7 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Layered dependencies / distributable wheel / CI test suite | — | ◐ | — | ✓ |
 | Data constraints: unique / empty-by-ratio / values-match-rule | — | ◐ | — | ✓ |
 | Built-in data quality check after generation (uniqueness / empties / distribution) | — | ◐ | — | ✓ |
+| Encode load-test SLOs as thresholds with automatic Pass/Fail | — | ◐ | — | ✓ |
 | Field templates first + primary-key constraint validation | — | ◐ | — | ✓ |
 | LLM eval exports (JSONL / Alpaca / ShareGPT) | ◐ | ◐ | — | ✓ |
 | Replay noise fields (dynamic values checked for presence only) | — | ◐ | — | ✓ |
@@ -434,16 +435,16 @@ The 5 most recently added comparison projects:
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
 | --- | --- | --- | --- | --- |
+| [k6](https://github.com/grafana/k6) | Modern load testing (tests as code, staged ramps, thresholds as SLO assertions) | Medium (Go binary + JS) | Developer-friendly, CI-native load tests | Staged load shapes and Pass/Fail threshold gates inspired the performance semantics panel; no JS runtime, system metrics, or Grafana Cloud |
+| [Locust](https://github.com/locustio/locust) | Plain-Python load testing (HttpUser, task weights, hatch rate, live web UI) | Medium (pip + Python scenarios) | High-concurrency user behavior | wait_time and load-shape design inspired config estimates and side-by-side curve comparison; no distributed workers or live web UI |
+| [Apache JMeter](https://github.com/apache/jmeter) | Long-standing load test platform (test plan tree, thread groups, listeners, aggregate reports) | Medium (JDK + GUI) | Multi-protocol, recordable projects | The plan tree and listeners are already the tool's backbone; this pass adds a report checkup turning P95/average, max/P95 and error rate into actionable hints |
 | [MyIP](https://github.com/jason5ng32/MyIP) | All-in-one IP toolbox (multi-source IP cards, DNS/WebRTC leak checks, bulk log lookup, subnet calculator, WHOIS) | Mid (Docker/Node to self-host) | Network troubleshooting and privacy diagnosis | Subnet math, bulk IP extraction from logs, side-by-side source comparison and snapshot diffs informed the IP toolkit's semantic tab; no distributed probes, browser fingerprints or speed tests — everything runs locally |
 | [ip2region](https://github.com/lionsoul2014/ip2region) | Offline IP localization library and xdb data framework (10-microsecond queries, unified IPv4/IPv6) | Low (library + xdb data) | Offline, bulk IP geolocation | The country\|province\|city\|ISP\|ISO five-field format informed "Region comparison" for lining up multiple sources and spotting disagreements; no xdb data shipped and no accuracy promise |
-| [weppos/whois](https://github.com/weppos/whois) | Pure Ruby WHOIS client and parser (auto server selection by TLD/IP/ASN, 5-second timeout) | Low (gem) | Domain and IP registration lookups | Object classification, server hints, timeout discipline and structured parsing informed "WHOIS parsing"; this tool only parses pasted raw text and never contacts registries |
-| [Upscayl](https://github.com/upscayl/upscayl) | AI image upscaler (Real-ESRGAN + Vulkan, multiple models and before/after comparison) | Mid (Vulkan GPU required) | Enlarging low-resolution images | Before/after comparison and an honest capability boundary informed the image tool's upscaling tab; interpolation + USM sharpening only, no GPU/models |
-| [dayjs](https://github.com/iamkun/dayjs) | 2kB lightweight date library (immutable, chainable, on-demand plugins and i18n) | Low (npm package) | Front-end date handling, relative time and formatting | relativeTime, customParseFormat strict parsing and advancedFormat Q/Do/X/x/WW tokens informed the time toolkit's semantic tab (no chainable API or browser bundle) |
 
 <details>
-<summary>Show the full comparison table (49 projects) and how to choose</summary>
+<summary>Show the full comparison table (52 projects) and how to choose</summary>
 
-**Full comparison table** (grouped by category, 49 projects)
+**Full comparison table** (grouped by category, 52 projects)
 
 > API debugging & traffic
 
@@ -569,6 +570,9 @@ The 5 most recently added comparison projects:
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
 | --- | --- | --- | --- | --- |
+| [k6](https://github.com/grafana/k6) | Modern load testing (tests as code / stages / thresholds) | Medium (Go + JS) | CI-native load tests | Staged load shapes and threshold gates inspired the performance semantics panel; no JS runtime or system metrics |
+| [Locust](https://github.com/locustio/locust) | Plain-Python load testing (HttpUser / task weights / hatch rate / live UI) | Medium (pip + Python) | High-concurrency user simulation | wait_time / load-shape design inspired config estimates and curve comparison; no distributed workers |
+| [Apache JMeter](https://github.com/apache/jmeter) | Load test platform (plan tree / thread groups / listeners / aggregate reports) | Medium (JDK + GUI) | Multi-protocol, recordable projects | Plan tree and listeners were the model; this pass adds a report checkup for long tails and error rates |
 | [MyIP](https://github.com/jason5ng32/MyIP) | All-in-one IP toolbox (multi-source IP cards, WebRTC/DNS leaks, speed tests, WHOIS, subnet calculator) | Mid (self-hosted) | Full network troubleshooting and privacy diagnosis | Subnet math, bulk log extraction, side-by-side sources and snapshot diffs informed the IP semantic tab; no global probes, browser fingerprints, speed tests or PWA — all local |
 | [ip2region](https://github.com/lionsoul2014/ip2region) | Offline IP localization library and xdb data framework (10-microsecond queries, unified IPv4/IPv6 API) | Low (library + data) | Offline, bulk geolocation | The country\|province\|city\|ISP\|ISO format informed region comparison; no bundled xdb and no accuracy promise, just normalization and side-by-side review |
 | [weppos/whois](https://github.com/weppos/whois) | Pure Ruby WHOIS client and parser (auto server choice, 5-second timeout, structured fields) | Low (gem) | Domain/IP/ASN registration lookups | Object classification, server hints, timeout discipline and structured fields informed WHOIS parsing; pasted text only, no network calls and no claim of registry-equivalent verdicts |
@@ -588,6 +592,7 @@ The 5 most recently added comparison projects:
 - Want a local open-source alternative to Postman (mostly API calls) → Bruno is the better fit
 - Just want to turn timestamps into plain language, tell "1 month" from 30 days, or check cross-year week ownership → the time toolkit's semantic tab answers directly; pick dayjs / date-fns as a library inside your project, or Joda-Time on the JVM (prefer java.time for new code)
 - Need to inspect image attributes, quantify how much two screenshots differ, or pick a small-enough compression level → the image toolkit's inspection tab gives you a report; for AI upscaling use Upscayl (needs a GPU), for scripted batch work use ImageMagick, for browser-local compression use Squoosh
+- To decide whether a load test meets its SLO or plan a staged ramp first, use the API performance tool's "Performance semantics" panel for Pass/Fail verdicts and capacity estimates; choose k6 for CI-ready scripted tests, Locust for high-concurrency user simulation, or Apache JMeter for multi-protocol, recordable projects
 - To calculate subnets, pull every IP out of a long log, or line up two geolocation sources field by field, use the IP tool's "IP semantics" tab; choose MyIP for full IP cards, leak checks and global probes (self-hosted), ip2region for an offline bulk localization library, or weppos/whois for real WHOIS network lookups
 - Need a team-level Web/mobile BDD platform with visual AI steps → Cometa is the better fit (if you can handle Docker/K8s)
 - Writing Web UI end-to-end tests → Playwright / Cypress is the right tool (we don't ship a browser engine; we only borrow their determinism mechanisms)
@@ -895,6 +900,7 @@ Listed newest version first; only the current latest version is expanded by defa
 | Status | Item |
 | --- | --- |
 | ✅ Merged (#632) | MyIP / ip2region / weppos/whois parity: a new "IP semantics" tab in the IP toolkit (subnet math + EUI-64, bounded log extraction, five-field region comparison, WHOIS object classification and text parsing), with new unit tests plus one E2E file |
+| ✅ Merged (pending PR) | k6 / Locust / Apache JMeter parity: "Performance semantics" panel in the API performance page (load plan, threshold gate, report checkup, config estimate), with new unit tests plus one E2E file |
 | 🔄 In progress | Browser regression coverage for more tool pages |
 | 📋 Planned | More languages and tools (requests welcome in Issues) |
 
@@ -919,11 +925,11 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1302 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1323 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
-| Browser E2E regression | Maintained in a separate local E2E project (32 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
+| Browser E2E regression | Maintained in a separate local E2E project (33 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
 | Full manual | [MANUAL.md](MANUAL.md) |
 
 </details>

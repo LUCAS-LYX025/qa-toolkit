@@ -553,3 +553,19 @@ qa-toolkit report-viewer results.json --output report.html --attachments traces/
 > Want to add or update demo material? See "Demo asset spec" in the [contributing guide](../CONTRIBUTING.md). Note the written demo entries currently live in the [Chinese page](SCREENSHOTS.zh-CN.md).
 
 > **No new animations were recorded for this round**: the defect-performance health score and trend shift sit below the summary table; `report-from-zip`, `--anonymize` and layered `settings` are CLI subcommands with no UI animation. See the [MANUAL](../MANUAL.md) and the [report viewer deep dive](tools/report-viewer.md) for steps.
+
+### 6.5 Performance semantics
+
+**What it does**: Work out the ramp-up curve and capacity before a load test, then judge Pass/Fail against SLOs afterwards. These four sub-tabs live under "Performance semantics" on the API performance page, inspired by k6 stages/thresholds, Locust load shapes and JMeter aggregate reports.
+
+**How to use**:
+
+1. Open "API performance" and scroll to "Performance semantics".
+2. In "Load plan", fill a multi-line curve such as `30s 10 / 1m 20 / 20s 0` and click "Generate load plan". Fill plan B and click "Compare" for a side-by-side view.
+3. After a run, open "Threshold gate", enter `p95 < 500` / `error_rate < 1%` and click "Evaluate thresholds" for per-rule verdicts and the overall gate.
+4. Open "Report checkup" and click "Check last run", or "Config estimate" to fill concurrency, ramp-up, loops and think time before clicking "Estimate config".
+
+**What to watch**: Peak VUs in the load plan are an instantaneous ceiling; average VUs drive capacity — a big gap means ramp-up dominates. In thresholds, `error_rate < 0.01` means 0.01%, not 1%; use the `%` suffix for the intuitive percent form. In the report checkup, watch P95/average: above 3 signals a long tail, so investigate slow requests rather than the mean. Everything runs on existing numbers and local arithmetic; nothing sends new requests.
+
+> No demo animation was recorded this round. All four sub-tabs are under "Performance semantics" on the API performance page.
+

@@ -189,12 +189,14 @@ def test_new_tabs_are_documented_in_demo(en):
             "6.1": ("Semantic time", "Advanced", "not in the animation"),
             "6.3": ("IP semantics", "not in the animation", "WHOIS parsing"),
             "6.4": ("Image inspection", "not in the animation", "40 dB"),
+            "6.5": ("Performance semantics", "Threshold gate", "No demo animation"),
         }
     else:
         need = {
             "6.1": ("语义时间", "高级能力", "没有录入动图"),
             "6.3": ("IP 语义层", "没有录入动图", "WHOIS"),
             "6.4": ("图片体检", "没有录入动图", "40dB"),
+            "6.5": ("性能语义层", "阈值门禁", "没有录入动图"),
         }
     for number, needles in need.items():
         body = sections.get(number, "")

@@ -564,3 +564,17 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 **取舍**：MyIP 的全球探针、浏览器指纹、DNS/WebRTC 泄漏、网络测速与 PWA 都不做——它们要后端、浏览器能力或第三方服务，和「本地可审计」冲突；ip2region 的 xdb 数据不随包分发；weppos/whois 的 Ruby gem 与真实网络查询不引入。WHOIS 没有统一字段标准，只认常见英文/中文字段名，正式结论以注册局原始返回为准。
 
 **验证**：17 条 `test_ip_parity.py` 单测 + 1 条页面 AppTest 锁；E2E 新增 `32-ip-semantics.e2e.ts`（7 条：页签可达、正路径、非法前缀、EUI-64、日志聚合、归属分歧、WHOIS 分类/解析/伪协议拒绝），并回归 `12-ip-lookup.e2e.ts` 4 条全过。全量 1302 passed（1280 + 17 单测 + 1 页面锁 + 2 条文档双向登记锁 + 2 条工具内说明锁）。文档同步中英 README（对照表 46→49、短表 5 项、怎么选、能力表、工具表、路线图、E2E 文件数 31→32、当前测试数）、MANUAL、四语工具内说明与注意事项、中英演示文档 6.3、DESIGN、SECURITY / CONTRIBUTING 中英。历史轮次（第 51/52/53 节的 1256/1274/1280）按惯例保留，不回改。
+
+## 55. 对标 k6 / Locust / Apache JMeter：性能语义层
+
+**背景**：接口性能测试页已有完整的 JMeter 风格执行骨架（测试计划树、线程组、CSV 参数化、事务、断言、定时器、8 个监听器、HTML/JSON/CSV 导出），执行能力不是缺口。缺的是「执行前把负载算清楚」和「执行后把结果判定清楚」：k6 把 stages 与 thresholds 写成代码，Locust 强调先设计 load shape / wait_time，JMeter 的 Aggregate Report 会给出长尾与错误分布，但现有页面只把数字摆出来，没人告诉用户该盯哪个数。
+
+**决策**：新增 `utils/performance_parity.py` 纯函数 + `ui/components/performance_semantics_panel.py` 薄接入，在既有压测页 Listener Dock 上方加一块「性能语义层」，四个子区不改任何既 execution/监听行为：
+1. **负载计划**：解析 k6 风格 `30s 10 / 1m 20 / 20s 0`，按梯形积分逐段估算 VU、时长、请求量；两套曲线并列对照只标差异、不判优劣。
+2. **阈值门禁**：白名单解析 `p95 < 500` / `error_rate < 1%` / `rps > 10`，对上一次结果逐条给实测值、目标值与 Pass/Fail，最后给一个总门禁结论。`error_rate` 统一按百分比口径，`error_rate < 0.01` 明确表示 0.01%，避免 k6 比例写法被误读成 1%。
+3. **报告体检**：从 P95/均值、最大值/P95、错误率、样本量提炼可行动提示；st.dataframe 是 canvas 渲染，提示写在 metric 与 caption 里，不塞进表格。
+4. **配置估算**：按线程组并发 / Ramp-Up / 循环 / Think Time 估每秒新增 VU 与迭代总量，提前发现 Ramp-Up=0 这类易把客户端当瓶颈的配置。
+
+**取舍**：不执行 JS 场景脚本（k6 tests-as-code）、不启动分布式 worker 或实时 Web UI（Locust）、不引入多协议采样器与录制器（JMeter）；不采集系统指标、不对接 Grafana Cloud、不做 P95 的精确直方图算法。所有估算都明说是容量规划值而非实测；阈值表达式手写固定正则白名单，不用 eval、不编译用户正则，避免 ReDoS 与代码注入；输入有段数/阈值数/时长/VU/字符等上限，粘贴大段配置不会卡页面。
+
+**验证**：15 条 `test_performance_parity.py` 单测 + 4 条页面 AppTest 锁；E2E 新增 `33-performance-semantics.e2e.ts`（6 条，覆盖入口、负载计划正路径、非法阶段、无结果提示、零样本体检、定时器策略边界），并回归 `13-api-performance.e2e.ts` 4 条全过。全量 1323 passed（1302 + 15 单测 + 4 页面锁）。文档同步中英 README（对照表 49→52、短表 5 项、怎么选、能力表、工具表、路线图、E2E 文件数 32→33、当前测试数）、MANUAL、四语工具内说明与注意事项、DESIGN、SECURITY / CONTRIBUTING 中英。历史轮次（第 51/52/53/54 节的 1256/1274/1280/1302）按惯例保留，不回改。

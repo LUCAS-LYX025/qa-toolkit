@@ -56,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1302%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1323%20passed-blue)](#测试)
 
 </div>
 
@@ -287,7 +287,7 @@ flowchart LR
 | 📊 缺陷绩效分析 | 统计缺陷处理时效与 SLA，接禅道 / JIRA / TAPD / 云效 | CSV |
 | 🔧 接口研发辅助 | 文档标准化、版本对比、Mock 和调试代码（7 种语言）、断言模板 | JSON、Markdown、脚本 |
 | 🤖 接口自动化测试 | 按文档或粘贴 Curl 生成脚本并执行，三层变量作用域 + 前后置脚本打通依赖链，结构化断言/提取选择器，集合可保存复用，JUnit XML 导出，失败归类 + 回归/Flaky + 历史趋势，JSON Schema 契约断言，jq 统一查询，集合目录 YAML 导出，CSV 数据驱动，用例级控制与随机数据，响应快照回归，轮询断言与执行过程留痕，标签筛选与环境矩阵，HAR 回放与噪声字段，CLI/webhook 通知 | 脚本 + HTML / JUnit / CSV 报告 |
-| 🚀 接口性能测试 | 轻量压测，多接口顺序执行、CSV 参数化、事务聚合、P50/P90/P95/P99 分位数 | HTML、JSON、CSV |
+| 🚀 接口性能测试 | 轻量压测，多接口顺序执行、CSV 参数化、事务聚合、P50/P90/P95/P99 分位数；性能语义层（负载计划、阈值门禁、报告体检、配置估算） | HTML、JSON、CSV |
 | 🛡️ 接口安全测试 | API 基线、APK/IPA/APPX 静态扫描、Web 扫描、Nuclei 模板 | Markdown、JSON、CSV、PDF |
 | 📜 日志分析工具 | 格式自动识别、gzip/zip 导入、级别直方图、标签分面、条件预设、阈值告警、状态码/IP/接口分布与异常洞察 | 统计表、CSV |
 | 🧩 JSON 处理工具 | 格式化、校验、JSON 对比、JSONPath 取值 | JSON、文本 |
@@ -398,6 +398,7 @@ register_workflow(WorkflowSpec(
 | 依赖分层 / 可分发 wheel / CI 全量测试 | — | ◐ | — | ✓ |
 | 造数据约束：不重复 / 按比例留空 / 值需满足 | — | ◐ | — | ✓ |
 | 造完数据自带质量体检（唯一性/空值/分布） | — | ◐ | — | ✓ |
+| 把压测 SLO 写成阈值并自动判 Pass/Fail | — | ◐ | — | ✓ |
 | 字段模板先行 + 主键约束校验 | — | ◐ | — | ✓ |
 | LLM 评测集导出（JSONL / Alpaca / ShareGPT） | ◐ | ◐ | — | ✓ |
 | 回放噪声字段：动态值只校验字段存在 | — | ◐ | — | ✓ |
@@ -434,16 +435,16 @@ register_workflow(WorkflowSpec(
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
 | --- | --- | --- | --- | --- |
+| [k6](https://github.com/grafana/k6) | 现代负载测试工具（tests as code、stages 阶梯加压、thresholds 把 SLO 写成断言） | 中（Go 二进制 + JS 脚本） | 开发者的 CI 友好压测 | stages 多段负载曲线与 thresholds Pass/Fail 门禁被吸收进性能语义层；不执行 JS 脚本、不采集系统指标、不对接 Grafana Cloud |
+| [Locust](https://github.com/locustio/locust) | 纯 Python 负载测试（HttpUser / task 权重 / hatch rate / 实时 Web UI） | 中（pip + Python 场景） | 高并发用户行为模拟 | wait_time 与 load shape 的「先设计负载再执行」思路被吸收进配置估算与并列负载曲线；不启动分布式 worker、不做实时 Web UI |
+| [Apache JMeter](https://github.com/apache/jmeter) | 老牌负载测试平台（测试计划树 / 线程组 / 监听器 / 聚合报告 / 非 GUI 模式） | 中（JDK + GUI） | 多协议、可录制的压测工程 | 测试计划树、监听器与聚合报告视角已是本工具既有骨架；本次补的报告体检把 P95/均值、最大值/P95 与错误率做成可行动提示，不做多协议与分布式压测 |
 | [MyIP](https://github.com/jason5ng32/MyIP) | 一站式 IP 工具箱（多源 IP 卡、DNS/WebRTC 泄漏、批量日志定位、子网计算器、WHOIS） | 中（自托管需 Docker/Node） | 网络排查与隐私诊断的完整工作台 | 子网计算、日志批量提取 IP、多源并列对照与快照 diff 的思路被吸收进 IP 工具「IP 语义层」；不做分布式探针、浏览器指纹与网络测速，全部本地计算 |
 | [ip2region](https://github.com/lionsoul2014/ip2region) | 离线 IP 归属库与 xdb 数据框架（十微秒级查询、IPv4/IPv6 统一） | 低（库 + xdb 数据） | 离线、批量 IP 归属地查询 | 国家\|省份\|城市\|运营商\|ISO 五字段格式被吸收进「归属对照」，用于并列多源结果、逐字段找分歧；不分发 xdb 数据、不承诺归属精度 |
-| [weppos/whois](https://github.com/weppos/whois) | 纯 Ruby WHOIS 客户端与解析器（按 TLD/IP/ASN 自动选服务器、5 秒超时） | 低（gem） | 域名与 IP 注册信息查询 | 对象分类、服务器提示、超时纪律与结构化解析被吸收进「WHOIS 解析」；本工具只解析粘贴的原始文本，不联网查询注册局 |
-| [Upscayl](https://github.com/upscayl/upscayl) | AI 图片超分工具（Real-ESRGAN + Vulkan，多模型与前后对比） | 中（需 Vulkan GPU） | 低分辨率图片放大增强 | 前后对比与诚实能力边界被吸收进图片工具「放大增强」；只做插值放大 + USM 锐化，不引入 GPU/模型 |
-| [dayjs](https://github.com/iamkun/dayjs) | 2kB 轻量日期库（不可变 + 链式 + 按需插件与 i18n） | 低（npm 包） | 前端处理日期、相对时间与格式化 | relativeTime 相对时间、customParseFormat 严格解析、advancedFormat 的 Q/Do/X/x/WW token 被吸收进时间工具「语义时间」（不做链式 API 与浏览器分发） |
 
 <details>
-<summary>展开查看完整对照表（49 个项目）与选择指南</summary>
+<summary>展开查看完整对照表（52 个项目）与选择指南</summary>
 
-**完整对照表**（按类别分组，共 49 个项目）
+**完整对照表**（按类别分组，共 52 个项目）
 
 > 接口调试与流量
 
@@ -569,6 +570,9 @@ register_workflow(WorkflowSpec(
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
 | --- | --- | --- | --- | --- |
+| [k6](https://github.com/grafana/k6) | 现代负载测试工具（tests as code / stages / thresholds） | 中（Go + JS） | CI 内脚本化压测 | stages 多段负载曲线与 thresholds Pass/Fail 门禁被吸收进性能语义层；不执行 JS 脚本、不采集系统指标、不对接 Grafana Cloud |
+| [Locust](https://github.com/locustio/locust) | 纯 Python 负载测试（HttpUser / task 权重 / hatch rate / 实时 Web UI） | 中（pip + Python） | 高并发用户行为模拟 | wait_time 与 load shape 的负载设计思路被吸收进配置估算与并列曲线；不启动分布式 worker、不做实时 Web UI |
+| [Apache JMeter](https://github.com/apache/jmeter) | 老牌负载测试平台（测试计划树 / 线程组 / 监听器 / 聚合报告） | 中（JDK + GUI） | 多协议、可录制的压测工程 | 既有测试计划树与监听器就是 JMeter 风格；本次补的报告体检把长尾与错误率做成可行动提示，不做多协议与分布式压测 |
 | [MyIP](https://github.com/jason5ng32/MyIP) | 一站式 IP 工具箱（多源 IP 卡、WebRTC/DNS 泄漏、网络测速、WHOIS、子网计算器） | 中（需自托管） | 完整的网络排查与隐私诊断工作台 | 子网计算、日志批量提取、多源并列对照与快照 diff 的设计被吸收进「IP 语义层」；不做全球探针、浏览器指纹、网络测速与 PWA，全部本地计算 |
 | [ip2region](https://github.com/lionsoul2014/ip2region) | 离线 IP 归属地库与 xdb 数据框架（十微秒级、IPv4/IPv6 统一接口） | 低（库 + 数据） | 离线、批量归属查询 | 国家\|省份\|城市\|运营商\|ISO 五字段格式被吸收进「归属对照」；不捆绑 xdb、不承诺数据精度，只做格式归一与多源并列 |
 | [weppos/whois](https://github.com/weppos/whois) | 纯 Ruby WHOIS 客户端与解析器（按对象自动选服务器、5 秒超时、字段解析） | 低（gem） | 域名/IP/ASN 注册信息查询 | 对象分类、服务器提示、超时纪律与结构化字段被吸收进「WHOIS 解析」；只解析粘贴文本，不联网、不宣称等价注册局结论 |
@@ -588,6 +592,7 @@ register_workflow(WorkflowSpec(
 - 想要 Postman 的本地开源替代（调接口为主） → Bruno 更对口
 - 只想把时间戳说成人话、分清「1 个月」和 30 天、或核对跨年周归属 → 时间处理工具的「语义时间」页直接给答案；需在项目里用日期库再选 dayjs / date-fns，JVM 项目用 Joda-Time（新项目优先 java.time）
 - 要核对图片属性、比对两张截图差了多少、或挑一个够用的压缩档位 → 图片处理工具的「图片体检」直接给报告；要 AI 超分放大请选 Upscayl（需 GPU），要脚本化批处理选 ImageMagick，要浏览器本地压缩选 Squoosh
+- 要按 SLO 判定一次压测是否达标、或先把阶梯加压曲线算清楚 → 接口性能测试「性能语义层」直接出 Pass/Fail 与容量预估；要做 CI 内的脚本化压测选 k6，要高并发用户行为模拟选 Locust，要多协议与录制工程选 JMeter
 - 要算网段、从一大段日志里揪出所有 IP、或并列比对两个数据源的归属地 → IP 查询工具「IP 语义层」直接出本地结果；要完整的 IP 卡、泄漏检测与全球探针请选 MyIP（需自托管），要离线批量归属库选 ip2region，要真正联网查 WHOIS 选 weppos/whois
 - 需要团队级 Web/移动 BDD 平台、可视化 AI 步骤 → Cometa 更对口（前提是能扛 Docker/K8s 部署）
 - 要写 Web UI 的端到端测试 → Playwright / Cypress 才是正解（我们不碰浏览器引擎，只借鉴它们的确定性机制）
@@ -895,6 +900,7 @@ flowchart TB
 | 状态 | 事项 |
 | --- | --- |
 | ✅ 已合入（#632） | 对标 MyIP / ip2region / weppos/whois：IP 工具新增「IP 语义层」（子网计算 + EUI-64、有界日志提取 IP、五字段归属并列对照、WHOIS 对象分类与文本解析），新单测 + 1 个 E2E 文件 |
+| ✅ 已合入（待 PR） | 对标 k6 / Locust / Apache JMeter：性能测试页新增「性能语义层」（负载计划 / 阈值门禁 / 报告体检 / 配置估算），新单测 + 1 个 E2E 文件 |
 | 🔄 进行中 | 更多工具页的浏览器回归覆盖 |
 | 📋 计划中 | 更多语言与工具（欢迎在 Issues 提需求） |
 
@@ -919,11 +925,11 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1302 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1323 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
-| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（32 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
+| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（33 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
 | 完整操作手册 | [MANUAL.md](MANUAL.md) |
 
 </details>
