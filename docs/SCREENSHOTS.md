@@ -569,3 +569,17 @@ qa-toolkit report-viewer results.json --output report.html --attachments traces/
 
 > No demo animation was recorded this round. All four sub-tabs are under "Performance semantics" on the API performance page.
 
+### 6.6 Security semantics
+
+**What it does**: Run a pre-release security self-check — list the attack surface, rank the findings you already have, set a CI gate, and confirm config secrets aren't in plain text. These five sub-tabs sit at the bottom of the "API security" page, inspired by Strix's phased pentest and evidence validation, Astra's auth-flow coverage and CI gates, and VulnAPI's discover reconnaissance and CVSS grading.
+
+**How to use**:
+
+1. Open "API security" → "API docs", import an API document (e.g. a Postman Collection), then click "Generate security plan" and "Run passive audit" to produce findings.
+2. Scroll to "Security semantics" → "Attack surface": optionally fill in a Base URL, click "Generate discovery list", and review candidate exposures and fingerprint hints; a four-stage test plan sits below.
+3. Switch to "Risk grading" and click "Calculate risk grades" for per-finding scores and the top level; in "Auth & evidence", click "Check auth-flow coverage" and "Audit evidence sufficiency".
+4. In "CI gates", the default `critical = 0 / high = 0 / medium = 2` is ready — click "Evaluate gate"; in "Secret references", click "Audit secret references", then swap in a plain-text token to see the contrast.
+
+**What to look at**: Every path in the discovery list is "to be verified" — it does not mean the exposure exists; confirm each in an authorized scope. Risk scores borrow only the 0-10 CVSS range for local ordering; they are not official scores and don't replace human triage. When "needs evidence" outnumbers "reviewable" in the evidence audit, most automatic findings are placeholders — collect evidence before concluding. Rules like `high = 0` in the CI gate show at a glance whether high-severity findings are cleared. A "possible plain text" verdict in the secret audit means switching to `env:` / `file:` references. All five sub-tabs read only existing results and local text; they never send requests or run attack actions.
+
+> No demo animation was recorded this round. All five sub-tabs are under "Security semantics" on the API security page; follow the steps above in the tool.

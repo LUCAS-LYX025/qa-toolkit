@@ -33,7 +33,7 @@ streamlit run streamlit_app.py
 ### 检查命令
 
 ```bash
-pytest                                  # 全量(约 1329 条)
+pytest                                  # 全量(约 1370 条)
 pytest tests/test_data_generator.py -v  # 单个文件
 ```
 
@@ -43,7 +43,7 @@ pytest tests/test_data_generator.py -v  # 单个文件
 pytest --basetemp=/tmp/qa-pytest-<your-name>
 ```
 
-浏览器端到端回归使用维护者本地的独立 Playwright 工程（33 个用例文件），未随仓库发布。被测应用必须用仓库 `.venv` 启动（`pyproject.toml` 固定 Streamlit 1.65）：若用系统 Python 的旧版 Streamlit，selectbox 选择器（如 `input[aria-label="导出数据源"]`）会静默匹配不到节点，看起来像产品回归，实为环境错配。公开贡献者以 `pytest` 全量测试为验收标准；如需 E2E 验证，请在 Issue 中说明场景，由维护者执行。
+浏览器端到端回归使用维护者本地的独立 Playwright 工程（34 个用例文件），未随仓库发布。被测应用必须用仓库 `.venv` 启动（`pyproject.toml` 固定 Streamlit 1.65）：若用系统 Python 的旧版 Streamlit，selectbox 选择器（如 `input[aria-label="导出数据源"]`）会静默匹配不到节点，看起来像产品回归，实为环境错配。公开贡献者以 `pytest` 全量测试为验收标准；如需 E2E 验证，请在 Issue 中说明场景，由维护者执行。
 
 ### 代码位置
 
