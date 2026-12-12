@@ -12,7 +12,7 @@ Include the affected version or commit, operating system, how you run the app (l
 
 ## How reports are handled
 
-After confirming impact, maintainers fix the issue on a private branch and run the relevant regressions — currently 1329 `pytest` cases plus browser end-to-end checks for key flows. Impact and upgrade guidance are published with the release once the fix ships. This policy does not promise a response deadline or long-term support for old versions.
+After confirming impact, maintainers fix the issue on a private branch and run the relevant regressions — currently 1370 `pytest` cases plus browser end-to-end checks for key flows. Impact and upgrade guidance are published with the release once the fix ships. This policy does not promise a response deadline or long-term support for old versions.
 
 ## Deployment guidance
 
@@ -22,6 +22,7 @@ This is a local-first Streamlit application with no backend service:
 - Keep API keys in `.streamlit/secrets.toml` (local) or the Streamlit Cloud backend — never in code or public repos. The repository only ships `secrets.toml.example`.
 - The Cloud demo uses ephemeral instances; don't upload sensitive data there, and download outputs when done.
 - The security-testing tools (API baseline, mobile package static scan, web scan) are baseline self-checks. Use them only against targets you're authorized to test; automated scans don't replace manual security testing.
+- The "Security semantics" sub-tabs only read existing results and local text: attack-surface discovery matches paths without sending requests, and secret auditing accepts only env/file/command/oauth2 references without reading what they point to. All text parsing uses hand-written character scans (no regex, no eval) with length/count caps. Risk scores are not official CVSS and "reviewable" evidence doesn't mean a real vulnerability — conclusions need human review.
 - Generated test cases are drafts — review business rules and edge cases yourself. Don't start high-concurrency load tests in Streamlit; verify a small run first.
 - Template parameters and replay noise fields are pure declarative data: template parameters are injected as prompt text and never executed; noise fields only affect response comparison and never trigger extra requests. Both are validated by allow-lists (reserved keys rejected, regular expressions capped at 128 characters), so they don't become a code-execution path.
 - Report zip reverse-render (`report-from-zip`) reads `results.json` and traces in memory with size/count guardrails and never extracts to disk. `--anonymize` writes its mapping outside the zip with mode 600, and anonymized bundles omit raw trace attachments so real case names can't bypass redaction.

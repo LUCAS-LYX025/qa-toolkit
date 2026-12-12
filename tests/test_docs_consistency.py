@@ -60,6 +60,9 @@ BENCHMARK_PROJECTS = {
     "k6": "grafana/k6",
     "Locust": "locustio/locust",
     "Apache JMeter": "apache/jmeter",
+    "Strix": "usestrix/strix",
+    "Astra": "flipkart-incubator/Astra",
+    "VulnAPI": "cerberauth/vulnapi",
 }
 
 
@@ -127,6 +130,19 @@ def test_performance_parity_projects_registered_in_both_directions(readme):
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
+def test_security_parity_projects_registered_in_both_directions(readme):
+    """本轮三个安全项目必须在字典和 README 双向登记（只删一边也要能发现）。"""
+    text = _read(readme)
+    for name, slug in (
+        ("Strix", "usestrix/strix"),
+        ("Astra", "flipkart-incubator/Astra"),
+        ("VulnAPI", "cerberauth/vulnapi"),
+    ):
+        assert BENCHMARK_PROJECTS.get(name) == slug, f"{name} 未登记进 BENCHMARK_PROJECTS"
+        assert slug in text, f"{readme} 对标表缺 {name}（{slug}）"
+
+
+@pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
 def test_full_comparison_count_matches_actual_rows(readme):
     """顶层「最近新增」与完整表是两处独立表格：新增对标项目必须两处都加，
     且声明的项目数要等于完整表实际行数。曾出现只改了顶层表和计数、完整表漏加两行。"""
@@ -165,8 +181,8 @@ def test_full_comparison_count_matches_actual_rows(readme):
         if re.match(r"\|\s*\[[^\]]+\]\(https://github\.com/[^)]+\)", line)
     ]
     assert len(top_rows) == 5, f"{readme} 短表应只展示 5 个项目，实际 {len(top_rows)} 行"
-    assert "grafana/k6" in top_rows[0], f"{readme} 短表首行应是最新项目 k6"
-    assert "lionsoul2014/ip2region" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目 ip2region"
+    assert "usestrix/strix" in top_rows[0], f"{readme} 短表首行应是最新项目 Strix"
+    assert "locustio/locust" in top_rows[-1], f"{readme} 短表末行应是第 5 新的项目 Locust"
 
 
 @pytest.mark.parametrize("readme", ["README.md", "README.en.md"])
@@ -272,6 +288,7 @@ def test_roadmap_records_this_round(readme):
             "对标 DevPulse", "对标 coverity_metrics", "对标 MantisBT",
             "UI 工程判断 6 项改进", "响应式三级断点", "反馈文案诚实化", "版本面板",
             "内核整理三项", "typed store", "执行句柄",
+            "对标 Strix / Astra / VulnAPI", "安全语义层", "攻击面发现", "CI 门禁", "密钥引用审计",
             "v1.7.1", "对标 lnav / Graylog / Loki", "对标 Superset / Metabase / Redash", "全局文档同步",
             "v1.7.2", "对标 delta", "对标 difftastic", "对标 WinMerge", "ZIP 文件对比",
             "对标 Text-Statistics", "对标 text-count", "英文可读性评分", "平假名/片假名", "社交渠道字数检查",
@@ -289,6 +306,7 @@ def test_roadmap_records_this_round(readme):
             "DevPulse inspired", "coverity_metrics inspired", "MantisBT inspired",
             "Six UI engineering fixes", "responsive breakpoints", "skip link", "honest feedback copy", "version panel",
             "Three core refactors", "typed store", "streaming subprocess",
+            "Strix / Astra / VulnAPI parity", "Security semantics", "attack-surface discovery", "CI gates", "secret-reference audit",
             "v1.7.1", "lnav / Graylog / Loki inspired", "Superset / Metabase / Redash inspired", "Global docs sync",
             "v1.7.2", "delta inspired", "difftastic inspired", "WinMerge inspired", "ZIP file comparison",
             "Text-Statistics inspired", "text-count inspired", "English readability scores", "hiragana/katakana", "social platform",
@@ -364,6 +382,7 @@ def test_tool_table_lists_new_tabs(readme):
             ("🖼️ 图片处理工具", "图片体检"),
             ("🌐 IP/域名查询工具", "IP 语义层"),
             ("🚀 接口性能测试", "性能语义层"),
+            ("🛡️ 接口安全测试", "安全语义层"),
         )
     else:
         need = (
@@ -371,6 +390,7 @@ def test_tool_table_lists_new_tabs(readme):
             ("🖼️ Image processor", "image inspection"),
             ("🌐 IP/domain lookup", "IP semantics"),
             ("🚀 API performance", "performance semantics"),
+            ("🛡️ API security", "Security semantics"),
         )
     for row_prefix, needle in need:
         row = next((line for line in text.splitlines() if line.startswith("| " + row_prefix)), None)
@@ -456,6 +476,13 @@ def test_design_records_the_benchmark_decision():
         "质量阶梯", "USM", "不生成真实细节", "configure_image_limits",
     ):
         assert needle in section_52, f"DESIGN 第 52 节缺「{needle}」的取舍"
+    assert "## 56." in text, "DESIGN 缺第 56 节安全语义层对标决策"
+    section_56 = text.split("## 56.", 1)[1]
+    for needle in (
+        "Strix", "Astra", "VulnAPI", "discover", "CVSS", "密钥",
+        "认证流", "CI 门禁", "PoC", "证据", "不发包", "1370 passed",
+    ):
+        assert needle in section_56, f"DESIGN 第 56 节缺「{needle}」的取舍"
 
 
 @pytest.mark.parametrize("doc", ["docs/SCREENSHOTS.zh-CN.md", "docs/SCREENSHOTS.md"])
@@ -465,12 +492,12 @@ def test_demo_doc_points_to_manual_for_new_features(doc):
     if doc.endswith(".zh-CN.md"):
         needles = (
             "模板参数", "生成质量体检", "回放噪声字段", "质量健康分", "report-from-zip", "settings",
-            "条件预设在「过滤」页", "危险表达式会被拒绝",
+            "条件预设在「过滤」页", "危险表达式会被拒绝", "安全语义层", "攻击面发现", "证据体检",
         )
     else:
         needles = (
             "template parameters", "generation quality check", "replay noise fields", "health score", "report-from-zip", "settings",
-            "saved filters live in **Filter**", "hostile expressions are rejected",
+            "saved filters live in **Filter**", "hostile expressions are rejected", "Security semantics", "attack surface", "evidence audit",
         )
     for needle in needles:
         assert needle.lower() in text.lower(), f"{doc} 没标注新增能力「{needle}」"
@@ -508,8 +535,8 @@ def test_readme_dependency_pins_follow_requirements(readme, needles, stale):
 def test_security_policies_cover_new_input_surfaces():
     """英文 SECURITY.md 曾长期停在 749 条用例和旧依赖版本，这里把两边一起锁住。"""
     for name, needles in (
-        ("SECURITY.md", ("Template parameters", "noise fields", "streamlit==1.65.0", "report-from-zip", "--anonymize", "AST allowlist", "no decompressed-size cap")),
-        ("docs/security.zh-CN.md", ("模板参数", "噪声字段", "streamlit==1.65.0", "report-from-zip", "--anonymize", "AST 白名单", "没有解压后体积上限")),
+        ("SECURITY.md", ("Template parameters", "noise fields", "streamlit==1.65.0", "report-from-zip", "--anonymize", "AST allowlist", "no decompressed-size cap", "Security semantics", "no regex, no eval", "not official CVSS")),
+        ("docs/security.zh-CN.md", ("模板参数", "噪声字段", "streamlit==1.65.0", "report-from-zip", "--anonymize", "AST 白名单", "没有解压后体积上限", "安全语义层", "不用正则也不调用 eval", "非官方 CVSS")),
     ):
         text = _read(name)
         for needle in needles:
@@ -571,13 +598,13 @@ def test_deep_docs_have_both_languages_and_entry_points():
 def test_contributing_records_browser_regression_scale():
     """E2E 文件数从 20 涨到 27 后，两份贡献文档都漏改过，这里锁住口径。"""
     for name, current, stale in (
-        ("CONTRIBUTING.md", "33 test files", "32 test files"),
-        ("docs/contributing.zh-CN.md", "33 个用例文件", "32 个用例文件"),
-        ("README.md", "33 个用例文件", "32 个用例文件"),
-        ("README.en.md", "33 test files", "32 test files"),
+        ("CONTRIBUTING.md", "34 test files", "33 test files"),
+        ("docs/contributing.zh-CN.md", "34 个用例文件", "33 个用例文件"),
+        ("README.md", "34 个用例文件", "33 个用例文件"),
+        ("README.en.md", "34 test files", "33 test files"),
     ):
         text = _read(name)
-        assert current in text, f"{name} 的 E2E 文件数没同步到 33"
+        assert current in text, f"{name} 的 E2E 文件数没同步到 34"
         assert stale not in text, f"{name} 仍残留旧文件数「{stale}」"
 
 
@@ -591,7 +618,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             zh_readme,
             (
                 "News · v1.7.5", "releases/tag/v1.7.5",
-                "最近新增的 5 个对照项目", "完整对照表（52 个项目）", "展开查看完整对照表（52 个项目）",
+                "最近新增的 5 个对照项目", "完整对照表（55 个项目）", "展开查看完整对照表（55 个项目）",
                 "✅ 已完成 | 对标 Superset / Metabase / Redash",
                 "✅ 已完成 | 对标 delta", "ZIP 文件对比",
                 "对标 Text-Statistics", "对标 text-count", "英文可读性评分",
@@ -600,6 +627,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
                 "对标 CyberChef", "对标 Ciphey", "对标 VeraCrypt", "Auto Bake", "密钥文件", "PIM",
                 "对标 MyIP", "ip2region", "weppos/whois", "IP 语义层", "EUI-64", "WHOIS 解析",
                 "[k6]", "Locust", "Apache JMeter", "性能语义层", "阈值门禁", "负载计划",
+                "[Strix]", "[Astra]", "[VulnAPI]", "安全语义层", "攻击面发现", "CI 门禁", "密钥引用审计",
             ),
             ("预览 · v1.7.1", "预览 · v1.7.2", "News · v1.7.2", "🔄 待合入", "最近新增的 14 个对照项目", "最近新增的 9 个对照项目", "（29 个项目）"),
         ),
@@ -608,7 +636,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             en_readme,
             (
                 "News · v1.7.5", "releases/tag/v1.7.5",
-                "The 5 most recently added", "full comparison table (52 projects)", "52 projects",
+                "The 5 most recently added", "full comparison table (55 projects)", "55 projects",
                 "✅ Shipped | Superset / Metabase / Redash inspired",
                 "✅ Shipped | delta inspired", "ZIP file comparison",
                 "Text-Statistics inspired", "text-count inspired", "English readability scores",
@@ -617,6 +645,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
                 "CyberChef inspired", "Ciphey inspired", "VeraCrypt inspired", "Auto Bake", "keyfile", "PIM",
                 "MyIP", "ip2region", "weppos/whois", "IP semantics", "EUI-64", "WHOIS parsing",
                 "[k6]", "Locust", "JMeter", "performance semantics", "threshold gate", "load plan",
+                "[Strix]", "[Astra]", "[VulnAPI]", "Security semantics", "attack-surface", "CI gates", "secret-reference audit",
             ),
             ("Preview · v1.7.1", "Preview · v1.7.2", "News · v1.7.2", "🔄 Pending merge", "14 most recently added", "9 most recently added", "29 projects"),
         ),
@@ -635,6 +664,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
         "容错修复", "修复动作", "结构统计", "子串搜索", "忽略数组顺序", "仅比较结构", "实时查询",
         "智能解码", "配方流水线", "Auto Bake", "PIM", "密钥文件", "线索子串", "人工复核", "不兼容 VeraCrypt",
         "子网计算", "日志提取 IP", "归属对照", "WHOIS 解析", "20 万字符",
+        "安全语义层", "攻击面发现", "风险分级", "CI 门禁", "密钥引用", "非官方评分",
     ):
         assert needle in manual, f"MANUAL 缺平台对标能力「{needle}」"
 
