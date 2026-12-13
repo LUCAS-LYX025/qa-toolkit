@@ -429,3 +429,29 @@ class TestIpDocs:
             text = _text(_locale_docs(locale)["ip_domain_query"])
             for needle in self.LOCALE_NEEDLES[locale]:
                 assert needle.lower() in text.lower(), f"{locale} IP 说明缺「{needle}」"
+
+
+class TestApiSecurityDocs:
+    """Strix / Astra / VulnAPI 对标后，源文与四语都要写清安全语义层能力和诚实边界。"""
+
+    SOURCE_NEEDLES = (
+        "安全语义层", "攻击面发现", "CVSS", "认证流覆盖", "CI 门禁", "密钥",
+        "不发请求", "不是官方 CVSS", "env/file/command/oauth2",
+    )
+    LOCALE_NEEDLES = {
+        "zh-CN": ("安全语义层", "攻击面发现", "CVSS", "认证流覆盖", "CI 门禁", "密钥", "不发请求", "不是官方 CVSS", "env/file/command/oauth2"),
+        "en-US": ("Security semantics", "attack-surface", "CVSS", "auth-flow", "CI gates", "secret", "no requests", "not official CVSS", "env/file/command/oauth2"),
+        "zh-TW": ("安全語義層", "攻擊面發現", "CVSS", "認證流覆蓋", "CI 門禁", "密鑰", "不發請求", "不是官方 CVSS", "env/file/command/oauth2"),
+        "ko-KR": ("보안 시맨틱", "공격 표면", "CVSS", "인증 흐름", "CI 게이트", "시크릿", "요청이나 공격을 실행하지", "공식 CVSS가 아니", "env/file/command/oauth2"),
+    }
+
+    def test_source_mentions_security_semantics_and_limits(self):
+        text = _text(_source_docs()["api_security_test"])
+        for needle in self.SOURCE_NEEDLES:
+            assert needle in text, f"源文安全说明缺「{needle}」"
+
+    def test_every_locale_mentions_security_semantics_and_limits(self):
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["api_security_test"])
+            for needle in self.LOCALE_NEEDLES[locale]:
+                assert needle.lower() in text.lower(), f"{locale} 安全说明缺「{needle}」"

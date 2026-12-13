@@ -1102,6 +1102,7 @@ class ToolDocumentationManager:
             - Nuclei 模板：导出安全基线回归 YAML 模板，便于后续自动复测
             - 回归套件：把自动发现和权限矩阵转成可复测的安全回归场景
             - 安全剧本/报告：生成 Markdown/JSON/CSV 结果，方便回归和归档
+            - 安全语义层：攻击面发现（待核实清单 + 技术指纹）、CVSS 风格风险分级、认证流覆盖、证据充分性体检、CI 门禁判定、密钥安全引用审计
 
             **推荐流程:**
             1. 导入接口文档，确认测试范围、Base URL 和授权头
@@ -1132,6 +1133,9 @@ class ToolDocumentationManager:
             - MobSF 集成能力来自其官方 REST API 和 Docker 启动方式，建议优先参考官方仓库说明同步升级
             - Streamlit Community Cloud 中本地配置文件只适合临时缓存，长期配置建议放进 `st.secrets`
             - 二次整理更适合测试视角复测和缺陷流转，不会替代 MobSF 原始 JSON/PDF 报告
+            - 安全语义层只解读已有结果与本地文本，不发请求、不执行攻击动作；攻击面清单中的路径都要在授权范围内人工核实
+            - 风险分只借 CVSS 的 0-10 区间做本地排序，不是官方 CVSS 评分，也不能替代人工安全定级
+            - 证据体检的「可复核」只表示字段足够人工核对，不代表漏洞真实存在；密钥审计只认 env/file/command/oauth2 引用，明文会标红提示
             """
             },
             "interface_auto_test": {

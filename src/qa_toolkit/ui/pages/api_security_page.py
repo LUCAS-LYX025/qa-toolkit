@@ -19,6 +19,7 @@ from qa_toolkit.core.env_profile_manager import get_session_env_profile_manager
 from qa_toolkit.core.task_runner import get_session_task_runner
 from qa_toolkit.reporting.mobsf_pdf_report import build_mobsf_chinese_pdf
 from qa_toolkit.ui.components.env_profile_panel import render_env_profile_panel
+from qa_toolkit.ui.components.security_semantics_panel import render_security_semantics_panel
 from qa_toolkit.ui.components.session_state_bridge import make_multi_setter
 from qa_toolkit.ui.components.status_feedback import render_action_error
 from qa_toolkit.ui.components.task_run_panel import render_task_run_panel
@@ -3427,6 +3428,15 @@ def render_api_security_test_page():
             )
             _render_action_bar(tool, interfaces)
             _render_results(tool)
+            st.divider()
+            st.markdown(
+                '<div class="jmeter-dock"><div class="jmeter-panel-title">安全语义层</div>'
+                '对标 Strix 的分阶段渗透与证据验证、Astra 的认证流覆盖与 CI 门禁、'
+                'VulnAPI 的 discover 侦察 / CVSS 分级 / 密钥安全引用，'
+                '只解读已有结果与本地文本，不发请求、不执行攻击动作。</div>',
+                unsafe_allow_html=True,
+            )
+            render_security_semantics_panel()
 
     elif active_top_tab == "移动包 / MobSF":
         _render_mobile_security_tab(app_tool, run_center)

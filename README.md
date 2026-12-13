@@ -56,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1329%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1370%20passed-blue)](#测试)
 
 </div>
 
@@ -288,7 +288,7 @@ flowchart LR
 | 🔧 接口研发辅助 | 文档标准化、版本对比、Mock 和调试代码（7 种语言）、断言模板 | JSON、Markdown、脚本 |
 | 🤖 接口自动化测试 | 按文档或粘贴 Curl 生成脚本并执行，三层变量作用域 + 前后置脚本打通依赖链，结构化断言/提取选择器，集合可保存复用，JUnit XML 导出，失败归类 + 回归/Flaky + 历史趋势，JSON Schema 契约断言，jq 统一查询，集合目录 YAML 导出，CSV 数据驱动，用例级控制与随机数据，响应快照回归，轮询断言与执行过程留痕，标签筛选与环境矩阵，HAR 回放与噪声字段，CLI/webhook 通知 | 脚本 + HTML / JUnit / CSV 报告 |
 | 🚀 接口性能测试 | 轻量压测，多接口顺序执行、CSV 参数化、事务聚合、P50/P90/P95/P99 分位数；性能语义层（负载计划、阈值门禁、报告体检、配置估算） | HTML、JSON、CSV |
-| 🛡️ 接口安全测试 | API 基线、APK/IPA/APPX 静态扫描、Web 扫描、Nuclei 模板 | Markdown、JSON、CSV、PDF |
+| 🛡️ 接口安全测试 | API 基线、APK/IPA/APPX 静态扫描、Web 扫描、Nuclei 模板；安全语义层（攻击面发现、风险分级、认证与证据、CI 门禁、密钥引用） | Markdown、JSON、CSV、PDF |
 | 📜 日志分析工具 | 格式自动识别、gzip/zip 导入、级别直方图、标签分面、条件预设、阈值告警、状态码/IP/接口分布与异常洞察 | 统计表、CSV |
 | 🧩 JSON 处理工具 | 格式化、校验、JSON 对比、JSONPath 取值 | JSON、文本 |
 | 📊 BI 数据分析工具 | 验数与数据可视化：全局过滤联动、计算指标、图表预设与多卡片仪表盘、字段 X-Ray、指标告警、质量诊断与报告导出 | 图表、Excel / CSV / HTML 报告 |
@@ -420,6 +420,7 @@ register_workflow(WorkflowSpec(
 | 相对时间 / 日历期与精确时长 / 严格解析 / ISO 周历 | ◐ | ◐ | ✓ | ✓ |
 | 图片属性报告 / 尺寸一致才比的差异量化（PSNR）/ 质量体积阶梯 | ◐ | ◐ | — | ✓ |
 | IP 子网计算 / 有界日志提取 / 五字段归属并列对照 / WHOIS 文本解析 | ◐ | ◐ | — | ✓ |
+| 攻击面发现清单 / CVSS 风格风险分级 / 认证流覆盖 / 证据体检 / CI 门禁 / 密钥引用审计 | — | ◐ | — | ✓ |
 | 中文界面与多语言 | ◐ | — | ✓ | ✓ |
 | 开箱即用，无需搭建 | ✓ | — | ✓ | ✓ |
 
@@ -435,16 +436,16 @@ register_workflow(WorkflowSpec(
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
 | --- | --- | --- | --- | --- |
+| [Strix](https://github.com/usestrix/strix) | 开源 AI 自主渗透测试（多智能体分工、真实 PoC 验证、修复建议与合规报告） | 高（要接 LLM 与沙箱） | 自动化红队与漏洞验证 | 分阶段渗透计划与「证据充分才算可复核」的降误报思路被吸收进安全语义层；不启动 AI 智能体、不执行利用动作，证据体检只标可复核/需补证 |
+| [Astra](https://github.com/flipkart-incubator/Astra) | 自动化 REST API 安全测试（Postman/Swagger 集合驱动、登录态自动检测、CI 集成） | 高（Mongo + Celery + RabbitMQ） | 开发流程里的 API 漏洞扫描 | 认证流覆盖检查与严重级别 CI 门禁被吸收进安全语义层；不接消息队列、不执行 SQLi/XXE 等主动漏洞利用 |
+| [VulnAPI](https://github.com/cerberauth/vulnapi) | 开源 API DAST（discover 侦察、curl/OpenAPI 扫描、CVSS/OWASP 报告、密钥安全引用） | 中（Go 二进制） | 授权 API 的自动化漏洞发现 | discover 攻击面清单、CVSS 风格分级与 env/file/command/oauth2 密钥引用纪律被吸收进安全语义层；不发请求、不是官方 CVSS 评分、不做真实扫描 |
 | [k6](https://github.com/grafana/k6) | 现代负载测试工具（tests as code、stages 阶梯加压、thresholds 把 SLO 写成断言） | 中（Go 二进制 + JS 脚本） | 开发者的 CI 友好压测 | stages 多段负载曲线与 thresholds Pass/Fail 门禁被吸收进性能语义层；不执行 JS 脚本、不采集系统指标、不对接 Grafana Cloud |
 | [Locust](https://github.com/locustio/locust) | 纯 Python 负载测试（HttpUser / task 权重 / hatch rate / 实时 Web UI） | 中（pip + Python 场景） | 高并发用户行为模拟 | wait_time 与 load shape 的「先设计负载再执行」思路被吸收进配置估算与并列负载曲线；不启动分布式 worker、不做实时 Web UI |
-| [Apache JMeter](https://github.com/apache/jmeter) | 老牌负载测试平台（测试计划树 / 线程组 / 监听器 / 聚合报告 / 非 GUI 模式） | 中（JDK + GUI） | 多协议、可录制的压测工程 | 测试计划树、监听器与聚合报告视角已是本工具既有骨架；本次补的报告体检把 P95/均值、最大值/P95 与错误率做成可行动提示，不做多协议与分布式压测 |
-| [MyIP](https://github.com/jason5ng32/MyIP) | 一站式 IP 工具箱（多源 IP 卡、DNS/WebRTC 泄漏、批量日志定位、子网计算器、WHOIS） | 中（自托管需 Docker/Node） | 网络排查与隐私诊断的完整工作台 | 子网计算、日志批量提取 IP、多源并列对照与快照 diff 的思路被吸收进 IP 工具「IP 语义层」；不做分布式探针、浏览器指纹与网络测速，全部本地计算 |
-| [ip2region](https://github.com/lionsoul2014/ip2region) | 离线 IP 归属库与 xdb 数据框架（十微秒级查询、IPv4/IPv6 统一） | 低（库 + xdb 数据） | 离线、批量 IP 归属地查询 | 国家\|省份\|城市\|运营商\|ISO 五字段格式被吸收进「归属对照」，用于并列多源结果、逐字段找分歧；不分发 xdb 数据、不承诺归属精度 |
 
 <details>
-<summary>展开查看完整对照表（52 个项目）与选择指南</summary>
+<summary>展开查看完整对照表（55 个项目）与选择指南</summary>
 
-**完整对照表**（按类别分组，共 52 个项目）
+**完整对照表**（按类别分组，共 55 个项目）
 
 > 接口调试与流量
 
@@ -577,6 +578,14 @@ register_workflow(WorkflowSpec(
 | [ip2region](https://github.com/lionsoul2014/ip2region) | 离线 IP 归属地库与 xdb 数据框架（十微秒级、IPv4/IPv6 统一接口） | 低（库 + 数据） | 离线、批量归属查询 | 国家\|省份\|城市\|运营商\|ISO 五字段格式被吸收进「归属对照」；不捆绑 xdb、不承诺数据精度，只做格式归一与多源并列 |
 | [weppos/whois](https://github.com/weppos/whois) | 纯 Ruby WHOIS 客户端与解析器（按对象自动选服务器、5 秒超时、字段解析） | 低（gem） | 域名/IP/ASN 注册信息查询 | 对象分类、服务器提示、超时纪律与结构化字段被吸收进「WHOIS 解析」；只解析粘贴文本，不联网、不宣称等价注册局结论 |
 
+> 接口安全测试
+
+| 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
+| --- | --- | --- | --- | --- |
+| [Strix](https://github.com/usestrix/strix) | 开源 AI 自主渗透测试（侦察/利用/验证多智能体、PoC 验证后才算发现） | 高（接 LLM + 沙箱） | 自动化红队与真实漏洞验证 | 分阶段渗透计划、证据充分性体检（可复核/需补证）被吸收进安全语义层；不启动智能体、不执行利用动作，不替代人工越权测试 |
+| [Astra](https://github.com/flipkart-incubator/Astra) | 自动化 REST API 安全测试（Postman/Swagger 集合、登录登出自动检测、CI/CD） | 高（Mongo + Celery + RabbitMQ） | 开发流程内 API 漏洞扫描 | 认证流覆盖检查与严重级别 CI 门禁被吸收进安全语义层；不接消息队列、不做主动注入/爆破 |
+| [VulnAPI](https://github.com/cerberauth/vulnapi) | API DAST（discover 侦察、curl/OpenAPI 扫描、CVSS/OWASP 报告、配置文件引用密钥） | 中（Go 二进制） | 授权 API 的漏洞发现与报告 | discover 攻击面清单、CVSS 风格风险分级、env/file/command/oauth2 密钥引用纪律被吸收进安全语义层；不发请求、非官方 CVSS、不做真实扫描 |
+
 > 本工具
 
 | 项目 | 它是什么 | 上手成本 | 最适合 | 与 QA Toolkit 的关系 |
@@ -593,6 +602,7 @@ register_workflow(WorkflowSpec(
 - 只想把时间戳说成人话、分清「1 个月」和 30 天、或核对跨年周归属 → 时间处理工具的「语义时间」页直接给答案；需在项目里用日期库再选 dayjs / date-fns，JVM 项目用 Joda-Time（新项目优先 java.time）
 - 要核对图片属性、比对两张截图差了多少、或挑一个够用的压缩档位 → 图片处理工具的「图片体检」直接给报告；要 AI 超分放大请选 Upscayl（需 GPU），要脚本化批处理选 ImageMagick，要浏览器本地压缩选 Squoosh
 - 要按 SLO 判定一次压测是否达标、或先把阶梯加压曲线算清楚 → 接口性能测试「性能语义层」直接出 Pass/Fail 与容量预估；要做 CI 内的脚本化压测选 k6，要高并发用户行为模拟选 Locust，要多协议与录制工程选 JMeter
+- 要为授权 API 做上线前安全自查、列攻击面清单、按严重级别设 CI 门禁、或核对话单密钥有没有写明文 → 接口安全测试「安全语义层」直接出本地清单与 Pass/Fail；要 AI 自主渗透验证请选 Strix，要集合驱动的全量 API 漏洞扫描选 Astra，要 CVSS/OWASP 报告的 DAST 选 VulnAPI
 - 要算网段、从一大段日志里揪出所有 IP、或并列比对两个数据源的归属地 → IP 查询工具「IP 语义层」直接出本地结果；要完整的 IP 卡、泄漏检测与全球探针请选 MyIP（需自托管），要离线批量归属库选 ip2region，要真正联网查 WHOIS 选 weppos/whois
 - 需要团队级 Web/移动 BDD 平台、可视化 AI 步骤 → Cometa 更对口（前提是能扛 Docker/K8s 部署）
 - 要写 Web UI 的端到端测试 → Playwright / Cypress 才是正解（我们不碰浏览器引擎，只借鉴它们的确定性机制）
@@ -764,6 +774,7 @@ flowchart TB
 | --- | --- |
 | ✅ 已完成 | 对标 MyIP / ip2region / weppos/whois：IP 工具新增「IP 语义层」（子网计算 + EUI-64、有界日志提取 IP、五字段归属并列对照、WHOIS 对象分类与文本解析），17 条新单测 + 1 个 E2E 文件（#632） |
 | ✅ 已完成 | 对标 k6 / Locust / Apache JMeter：性能测试页新增「性能语义层」（负载计划 / 阈值门禁 / 报告体检 / 配置估算），21 条新单测 + 1 个 E2E 文件（#634） |
+| ✅ 已完成 | 对标 Strix / Astra / VulnAPI：接口安全测试新增「安全语义层」（攻击面发现 / CVSS 风格风险分级 / 认证流覆盖 / 证据体检 / CI 门禁 / 密钥引用审计），31 条单测 + 6 条 AppTest 页测 + 1 个 E2E 文件 |
 | ✅ 已完成 | 合入前把用户输入正则改为手写字符扫描，消除 CodeQL 多项式回溯告警；全量 1329 条用例通过，测试数口径与 News / 路线图 / 安全与贡献文档同步 |
 
 <details>
@@ -931,11 +942,11 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1329 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1370 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
-| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（33 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
+| 浏览器端到端回归 | 维护者本地维护的独立 E2E 工程（34 个用例文件），未随仓库发布；公开贡献者以 `pytest` 全量测试为验收标准，如需 E2E 验证请在 Issue 中说明场景 |
 | 完整操作手册 | [MANUAL.md](MANUAL.md) |
 
 </details>

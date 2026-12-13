@@ -578,3 +578,18 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 **取舍**：不执行 JS 场景脚本（k6 tests-as-code）、不启动分布式 worker 或实时 Web UI（Locust）、不引入多协议采样器与录制器（JMeter）；不采集系统指标、不对接 Grafana Cloud、不做 P95 的精确直方图算法。所有估算都明说是容量规划值而非实测；阈值与负载阶段用手写字符扫描（不用 eval、不编译用户正则），规避 CodeQL 报的多项式回溯（Polynomial regular expression）——首版用固定正则，CI 的 CodeQL 在 `_STAGE_TEXT` 与 `_THRESHOLD_PATTERN` 上各报一条 high，改成逐字符扫描后每个字符只消费一次；输入有段数/阈值数/时长/VU/字符等上限，粘贴大段配置不会卡页面。
 
 **验证**：21 条 `test_performance_parity.py` 单测 + 4 条页面 AppTest 锁；E2E 新增 `33-performance-semantics.e2e.ts`（6 条，覆盖入口、负载计划正路径、非法阶段、无结果提示、零样本体检、定时器策略边界），并回归 `13-api-performance.e2e.ts` 4 条全过。全量 1329 passed（1302 + 21 单测 + 4 页面锁 + 2 文档锁）。文档同步中英 README（对照表 49→52、短表 5 项、怎么选、能力表、工具表、路线图、E2E 文件数 32→33、当前测试数）、MANUAL、四语工具内说明与注意事项、DESIGN、SECURITY / CONTRIBUTING 中英。历史轮次（第 51/52/53/54 节的 1256/1274/1280/1302）按惯例保留，不回改。
+
+## 56. 对标 Strix / Astra / VulnAPI：安全语义层，只做本地清单与判定，不做扫描与利用
+
+三款都是 API/应用安全扫描工具，强项在「发现真实漏洞」。本工具已有注册式规则引擎（被动审计、低风险基线探测、OWASP 清单、Nuclei 模板），不做重复建设。这一轮只把它们**表达层**的好用之处落进 `utils/security_parity.py` 纯函数与一个薄面板，坚持不发包、不执行攻击动作。
+
+**取什么**：
+1. **VulnAPI 的 discover / CVSS / 密钥纪律**：从接口路径匹配 well-known 路径、契约文档、运维端点与暴露文件，生成「待人工核实」的攻击面清单，并对 Swagger / GraphQL / Actuator 等做技术指纹线索；风险分级取 CVSS 0–10 区间与 OWASP 高风险类别的表达，按严重级别基础分 + 证据线索加权，明说不是官方 CVSS 评分；配置项只认 `env:` / `file:` / `command:` / `oauth2:` 引用，明文 Token 直接标「疑似明文」。
+2. **Astra 的认证流自动检测 / CI 门禁**：按 login / logout / refresh / reset / register / MFA 关键词检查接口清单覆盖，给出缺口与复核要点；把「不允许 critical、高危不超过 N 条」写成逐条 Pass/Fail 的 CI 门禁。
+3. **Strix 的多智能体分工 / PoC 验证**：把侦察 → 验证 → 复核 → 回归四阶段与每阶段护栏写成计划；证据体检把「占位文案 / 证据过短 / 缺目标 / 缺建议」标成「需补证」，呼应「真实 PoC 才算发现」的降误报思路。
+
+**为什么这样切**：安全扫描的真价值在发包与利用，那部分要么需要授权环境、要么需要外部引擎，与本工具「本地、确定性、零安装」的定位冲突。语义层只做**能本地判定**的部分：能不能列清单、能不能分级、能不能判门禁、证据够不够复核，且每个结论都标注「不是官方评分 / 不是真实漏洞 / 需人工复核」。面板五个子区互不触发对方的动作，只读 session 里已执行动作产生的 findings。
+
+**护栏**：全部输入有长度、条数与数值上限（findings 500、配置 2 万字符、发现候选 40 条等）；文本解析逐字符/子串扫描，不用 `re`、不用 `eval`，避免 ReDoS 与代码注入；discover 只拼展示路径、校验 Base URL 只接受 http/https 且拒绝 userinfo；密钥审计不读取引用指向的文件或环境变量，只做本地文本匹配。
+
+**验证**：31 条 `test_security_parity.py` 单测 + 6 条 `test_api_security_semantics_page.py` AppTest；E2E 新增 `34-security-semantics.e2e.ts`（5 条，覆盖五子区可见、discover 清单、风险分级 + 门禁、密钥安全/明文、非法门禁优雅提示），并回归 `14-api-security.e2e.ts` 4 条全过。全量 1370 passed（1329 + 31 单测 + 6 页面锁 + 4 文档锁）。文档同步中英 README（对照表 52→55、短表 5 项、怎么选、能力表、工具表、路线图、E2E 文件数 33→34、当前测试数）、MANUAL、四语工具内说明与注意事项、DESIGN、SECURITY / CONTRIBUTING 中英。历史轮次（第 51–55 节的数字）按惯例保留，不回改。
