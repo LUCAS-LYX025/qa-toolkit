@@ -117,3 +117,40 @@ def test_large_text_similarity_is_sampled():
     elapsed = time.perf_counter() - start
     assert result["summary"]["text_similarity_sampled"] is True
     assert elapsed < 2.0, f"2000 行对比耗时 {elapsed:.1f}s，疑似 O(n²) 退化"
+
+
+def test_large_text_token_diff_is_sampled():
+    """性能回归：token 级 diff 同为 O(n²)，超大文本必须随 text_similarity 一起采样。
+
+    优化前 compare_token_texts 对 14 万字符全文做 SequenceMatcher 约 3.7s，
+    优化后采样到 2 万字符约 0.08s。这里用宽松上限 1.5s 兼顾慢速 CI，
+    同时断言采样标记，避免悄悄退回全文计算。
+    """
+    import time
+    from qa_toolkit.utils.text_comparison import compare_texts
+
+    def _make(n: int) -> str:
+        base = "".join(chr(0x4E00 + (i % 2000)) for i in range(40))
+        return "\n".join(f"{i:05d} {base}" for i in range(n))
+
+    left = _make(2500)
+    right = "\n".join(
+        (f"CHANGED {i:05d} " + "修" * 40) if i % 10 == 0 else line
+        for i, line in enumerate(left.split("\n"))
+    )
+    start = time.perf_counter()
+    result = compare_texts(left, right)
+    elapsed = time.perf_counter() - start
+    assert result["summary"]["token_diff_sampled"] is True
+    assert result["summary"]["text_similarity_sampled"] is True
+    assert elapsed < 1.5, f"2500 行 token diff 耗时 {elapsed:.1f}s，疑似未采样"
+
+
+def test_small_text_token_diff_not_sampled():
+    """采样保护不能影响常规规模：小文本仍走全文且标记未采样。"""
+    from qa_toolkit.utils.text_comparison import compare_texts
+
+    result = compare_texts("payload=<id>1001", "payload=<id>1002")
+    assert result["summary"]["token_diff_sampled"] is False
+    assert result["summary"]["text_similarity_sampled"] is False
+    assert result["token_diff"]["segments"]

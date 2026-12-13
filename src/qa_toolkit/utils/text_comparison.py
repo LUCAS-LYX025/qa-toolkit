@@ -671,17 +671,25 @@ def compare_texts(
         right_line_numbers=right_normalized["line_numbers"],
         matcher_name=matcher_name,
     )
+    # 性能基准（v1.7.6）：全文 token 级 SequenceMatcher 同为 O(n²)。
+    # 3000 行 / 14 万字符的 compare_token_texts 约 3.7s，与 text_similarity 一起构成
+    # compare_texts 的主要耗时（cProfile 显示 find_longest_match 占 >90%）。
+    # 与下方 text_similarity 采用一致的前缀采样策略，避免 UI 每次 rerun 卡死。
+    lt = left_normalized["text"]
+    rt = right_normalized["text"]
+    text_similarity_sampled = max(len(lt), len(rt)) > MAX_FULLTEXT_RATIO_CHARS
+    if text_similarity_sampled:
+        token_left, token_right = lt[:MAX_FULLTEXT_RATIO_CHARS], rt[:MAX_FULLTEXT_RATIO_CHARS]
+    else:
+        token_left, token_right = lt, rt
     token_diff = compare_token_texts(
-        left_normalized["text"],
-        right_normalized["text"],
+        token_left,
+        token_right,
         tokenizer_name=tokenizer_name,
         matcher_name=matcher_name,
     )
     # #560: 全文字符级 SequenceMatcher 是 O(n²)，常规规模（数千行）就会卡死。
     # 超过阈值时改用前缀采样（保留字符级语义），并在结果中标记 sampled。
-    lt = left_normalized["text"]
-    rt = right_normalized["text"]
-    text_similarity_sampled = max(len(lt), len(rt)) > MAX_FULLTEXT_RATIO_CHARS
     if text_similarity_sampled:
         text_similarity = get_matcher(matcher_name).build(
             lt[:MAX_FULLTEXT_RATIO_CHARS], rt[:MAX_FULLTEXT_RATIO_CHARS]
@@ -714,6 +722,7 @@ def compare_texts(
         "summary": {
             "text_similarity": round(text_similarity, 4),
             "text_similarity_sampled": text_similarity_sampled,
+            "token_diff_sampled": text_similarity_sampled,
             "changed": bool(line_diff["rows"]),
             "change_row_count": len(line_diff["rows"]),
             "change_group_count": line_diff["summary"]["change_groups"],
