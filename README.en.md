@@ -24,7 +24,7 @@
 
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
 
-> **📢 News · v1.7.5**: The IP toolkit gains an **IP semantics** tab (subnet math + EUI-64, bounded log extraction, five-field region comparison, WHOIS text parsing, inspired by MyIP / ip2region / weppos/whois), and the API performance page gains a **Performance semantics** panel (staged load plans, Pass/Fail threshold gates, report checkup, config estimates, inspired by k6 / Locust / Apache JMeter). Before merge, user-input regexes were replaced with a hand-written scanner, clearing two CodeQL polynomial-backtracking alerts. All 1329 tests pass. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.5).
+> **📢 News · v1.7.6**: API security gains a **Security semantics** panel (attack-surface discovery, CVSS-style risk grading, auth-flow coverage, evidence checkup, CI gates and secret-reference audit, inspired by Strix / Astra / VulnAPI), and API dev tools gains an **API collaboration semantics** panel (spec dialect audit, multi-language example plans, mock scenario planning and Karate Gherkin skeletons, inspired by Swagger UI / Scalar / MSW / Karate). Both Chinese and English demo docs now include three panel screenshots. All 1415 tests pass. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.6).
 >
 > Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1413%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1415%20passed-blue)](#tests)
 
 </div>
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.5` (the CLI image uses `v1.7.5-cli`). Build both targets locally:
+Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.6` (the CLI image uses `v1.7.6-cli`). Build both targets locally:
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -779,18 +779,24 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 
 Listed newest version first; only the current latest version is expanded by default, while older versions and the roadmap ahead are collapsed below. Each version shows its release date.
 
+### v1.7.6 · 2026-12-13
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | Strix / Astra / VulnAPI parity: a "Security semantics" panel in API security (attack-surface discovery / CVSS-style risk grading / auth-flow coverage / evidence audit / CI gates / secret-reference audit), 31 unit tests + 6 AppTest page tests + 1 E2E file (#637) |
+| ✅ Shipped | Swagger UI / Scalar / MSW / Karate parity: an "API collaboration semantics" panel in API dev tools (spec audit / example languages / mock scenarios / Karate skeleton), 32 unit tests + 7 AppTest page tests + 1 E2E file (#638) |
+| ✅ Shipped | Both demo docs gain three panel screenshots, plus new regression locks for section order and cross-chapter sync; all 1415 tests pass and test-count wording is synced across News, roadmap, security and contributing docs |
+
+<details>
+<summary>Show earlier versions and the roadmap ahead (v1.7.5 → v1.0.0, 16 versions)</summary>
+
 ### v1.7.5 · 2026-12-08
 
 | Status | Item |
 | --- | --- |
 | ✅ Shipped | MyIP / ip2region / weppos/whois parity: a new "IP semantics" tab in the IP toolkit (subnet math + EUI-64, bounded log extraction, five-field region comparison, WHOIS object classification and text parsing), 17 new unit tests plus one E2E file (#632) |
 | ✅ Shipped | k6 / Locust / Apache JMeter parity: a "Performance semantics" panel in the API performance page (load plan, threshold gate, report checkup, config estimate), 21 new unit tests plus one E2E file (#634) |
-| ✅ Shipped | Strix / Astra / VulnAPI parity: a "Security semantics" panel in API security (attack-surface discovery / CVSS-style risk grading / auth-flow coverage / evidence audit / CI gates / secret-reference audit), 31 unit tests + 6 AppTest page tests + 1 E2E file |
-| ✅ Shipped | Swagger UI / Scalar / MSW / Karate parity: an "API collaboration semantics" panel in API dev tools (spec audit / example languages / mock scenarios / Karate skeleton), 32 unit tests + 7 AppTest page tests + 1 E2E file |
 | ✅ Shipped | User-input regexes replaced with a hand-written scanner before merge, clearing two CodeQL polynomial-backtracking alerts; all 1329 tests pass and test-count wording is synced across News, roadmap, security and contributing docs |
-
-<details>
-<summary>Show earlier versions and the roadmap ahead (v1.7.4 → v1.0.0, 15 versions)</summary>
 
 ### v1.7.4 · 2026-12-08
 
@@ -954,7 +960,7 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1413 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1415 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
