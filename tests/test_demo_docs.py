@@ -97,12 +97,23 @@ def test_en_doc_matches_zh_section_structure():
     en_nums = [re.match(r"^[\d.]+", s).group(0) for s in en_sections]
     assert zh_nums == en_nums, "中英小节的编号顺序对不上"
 
+    # 新增的 6.5 / 6.6 / 6.7 曾被直接追加到「演示说明」之后，章节看着还在第六章、
+    # 实际排在第八章和附录后面。这里锁住编号递增与附录位置，防止再次「追加了事」。
+    tuples = [tuple(int(part) for part in num.strip(".").split(".")) for num in zh_nums]
+    assert tuples == sorted(tuples), f"演示小节编号不是按章节递增：{zh_nums}"
+    lines = _doc_text().splitlines()
+    last_sub = max(i for i, line in enumerate(lines) if line.startswith("### "))
+    notes = next(i for i, line in enumerate(lines) if line.startswith("## ") and "演示说明" in line)
+    assert notes > last_sub, "「演示说明」必须排在所有编号小节之后"
+
 
 def test_contributing_documents_demo_asset_rules():
     for name in ("CONTRIBUTING.md", "docs/contributing.zh-CN.md"):
         text = (ROOT / name).read_text(encoding="utf-8")
         assert "docs/images/demo-" in text, f"{name} 没写明动图存放位置"
         assert "webp" in text.lower(), f"{name} 没写明动图格式"
+    assert "About the demos" in (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+    assert "演示说明" in (ROOT / "docs/contributing.zh-CN.md").read_text(encoding="utf-8")
 
 
 # 每个小节该配哪张动图。批量插图时最容易犯的错就是插串到相邻章节，

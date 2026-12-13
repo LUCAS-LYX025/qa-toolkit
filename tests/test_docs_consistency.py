@@ -385,9 +385,17 @@ def test_capability_table_lists_semantic_time_and_image_inspection(readme):
     assert head in text, f"{readme} 找不到能力对比表"
     table = text.split(head, 1)[1].split("</details>", 1)[0]
     if readme == "README.md":
-        need = ("相对时间", "ISO 周历", "图片属性报告", "PSNR", "质量体积阶梯", "IP 子网计算", "WHOIS 文本解析", "规范方言兼容体检", "Mock 场景编排", "Gherkin 断言骨架")
+        need = (
+            "相对时间", "ISO 周历", "图片属性报告", "PSNR", "质量体积阶梯", "IP 子网计算", "WHOIS 文本解析",
+            "攻击面发现清单", "CVSS 风格风险分级", "认证流覆盖", "证据体检", "CI 门禁", "密钥引用审计",
+            "规范方言兼容体检", "Mock 场景编排", "Gherkin 断言骨架",
+        )
     else:
-        need = ("Relative time", "ISO week calendar", "Image attribute report", "PSNR", "quality-size ladder", "IP subnet math", "WHOIS text parsing", "Spec dialect compatibility audit", "mock scenario planning", "Gherkin assertion skeleton")
+        need = (
+            "Relative time", "ISO week calendar", "Image attribute report", "PSNR", "quality-size ladder", "IP subnet math", "WHOIS text parsing",
+            "Attack-surface list", "CVSS-style risk grading", "auth-flow coverage", "evidence audit", "CI gates", "secret-reference audit",
+            "Spec dialect compatibility audit", "mock scenario planning", "Gherkin assertion skeleton",
+        )
     for needle in need:
         assert needle.lower() in table.lower(), f"{readme} 能力对比表缺「{needle}」"
 
@@ -726,6 +734,13 @@ def test_global_docs_cover_platform_parity_and_honest_status():
         text = _read(name)
         for needle in needles:
             assert needle in text, f"{name} 缺全局同步内容「{needle}」"
+
+    # 「怎么选」是按场景给指引的另一处入口：对标项目只在对照表里出现不算同步。
+    for readme, marker in (("README.md", "**怎么选**"), ("README.en.md", "**How to choose")):
+        text = _read(readme)
+        guide = text.split(marker, 1)[1].split("</details>", 1)[0]
+        for name in ("Strix", "Astra", "VulnAPI", "Swagger UI", "Scalar", "MSW", "Karate"):
+            assert name in guide, f"{readme}「怎么选」缺 {name} 的场景指引"
 
     # 流程也要锁：下次只改工具表、忘了跨章节同步时，贡献文档里的清单还在，人能照着做。
     for name, needle in (

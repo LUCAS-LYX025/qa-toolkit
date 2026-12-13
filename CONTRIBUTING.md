@@ -64,7 +64,7 @@ Keep the Chinese and English READMEs in sync, and keep the language links at the
 
 1. README in both languages: News, 17-tool table, capability table, "compared with open-source projects" + "how to choose", roadmap entry, and the test-count badge/text.
 2. In-app docs: `src/qa_toolkit/support/documentation.py` plus all four `src/qa_toolkit/config/locales/*.json` — both usage notes and caveats.
-3. `MANUAL.md`, both `docs/SCREENSHOTS*.md`: add a short note if the animation does not show the new controls, and say where to click.
+3. `MANUAL.md`, both `docs/SCREENSHOTS*.md`: add a short note if the animation does not show the new controls, and say where to click. Put numbered subsections inside their own chapter (e.g. `6.6` under chapter 6, before chapter 7) — don't append them after "About the demos".
 4. `DESIGN.md`: record the decision and the trade-off, including what you deliberately did **not** build.
 5. `SECURITY.md` / `docs/security.zh-CN.md`: document new input surfaces and their limits.
 6. Extend `tests/test_docs_consistency.py`, `tests/test_tool_docs_consistency.py` and `tests/test_demo_docs.py`; run `pytest tests/test_docs_consistency.py tests/test_tool_docs_consistency.py tests/test_demo_docs.py` before opening a PR.
