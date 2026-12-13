@@ -583,3 +583,18 @@ qa-toolkit report-viewer results.json --output report.html --attachments traces/
 **What to look at**: Every path in the discovery list is "to be verified" — it does not mean the exposure exists; confirm each in an authorized scope. Risk scores borrow only the 0-10 CVSS range for local ordering; they are not official scores and don't replace human triage. When "needs evidence" outnumbers "reviewable" in the evidence audit, most automatic findings are placeholders — collect evidence before concluding. Rules like `high = 0` in the CI gate show at a glance whether high-severity findings are cleared. A "possible plain text" verdict in the secret audit means switching to `env:` / `file:` references. All five sub-tabs read only existing results and local text; they never send requests or run attack actions.
 
 > No demo animation was recorded this round. All five sub-tabs are under "Security semantics" on the API security page; follow the steps above in the tool.
+
+### 6.7 API collaboration semantics
+
+**What it does**: Pick up a new API document and spend 30 seconds checking whether it is trustworthy and renderable, then line up which languages need examples, how mock dependencies are staged, and finally start a BDD skeleton to fill in assertions. These four sub-tabs sit at the bottom of the "API dev tools" page, inspired by Swagger UI's compatibility matrix, Scalar's multi-language examples, MSW's handler scenario planning and Karate's Gherkin + match assertions.
+
+**How to use**:
+
+1. Open "API dev tools" and scroll to "API collaboration semantics" → "Spec audit": paste an OpenAPI/Swagger document (a 3.1 sample is pre-filled), click "Audit spec dialect", and read the three metrics — dialect, renderability and version.
+2. Switch to "Example languages": fill an interface-list JSON array (e.g. `[{"method":"GET","path":"/users/{id}"}]`), choose languages like `curl, requests`, and click "Generate language coverage plan"; if you already parsed a document in another tab, those interfaces are reused automatically.
+3. Switch to "Mock scenarios": fill the same interface list, choose `success, empty, error, delay`, optionally set a Base URL, and click "Plan mock scenarios" to see the handler plan count and path-parameter hints.
+4. Switch to "Karate skeleton": fill a single interface object plus Examples rows, click "Generate Karate skeleton", and read the Gherkin code with its match assertion hint table.
+
+**What to look at**: When "renderable by Swagger UI" is "No", first check the detected dialect — AsyncAPI, Arazzo and unrecognized text are simply outside the OpenAPI compatibility matrix, not document errors. The language plan count equals interfaces × languages; an odd number usually means an empty or malformed interface list. When "interfaces with path parameters" is above zero, supply example values in the real mock or placeholder paths like `{id}` will never match. The Karate skeleton is only a starting point: the match table lists what to assert, not runnable tests. All four sub-tabs read only local text and existing interfaces — no requests, no mock server, no user-script execution; a `ftp://` Base URL is rejected outright.
+
+> No demo animation was recorded this round. All four sub-tabs are under "API collaboration semantics" on the API dev tools page; follow the steps above in the tool.

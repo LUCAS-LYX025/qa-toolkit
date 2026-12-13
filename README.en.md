@@ -56,7 +56,7 @@ Python 3.10+ is recommended for source setup. Streamlit is pinned to 1.65.0, pan
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-tools-by-scenario)
-[![tests](https://img.shields.io/badge/tests-1370%20passed-blue)](#tests)
+[![tests](https://img.shields.io/badge/tests-1413%20passed-blue)](#tests)
 
 </div>
 
@@ -285,7 +285,7 @@ Switch tools from the sidebar. Every tool page has its own docs; four pages — 
 | 🧬 Data generator | Integration data, form validation, boundary design; unique / empty-by-ratio / rule-filtered values, post-generation quality check, field templates and primary-key validation | Text, CSV, JSON, JSONL / Alpaca / ShareGPT |
 | 📑 Test case generator | Turn requirement text or screenshots into a case draft, OCR + multiple models; requirement-case traceability matrix, coverage gaps, change diff, six test design methods; template parameters for extra constraints, post-generation quality check with failed-attempt trail | Excel, CSV, Markdown, JSON |
 | 📊 Defect performance analysis | Defect turnaround and SLA stats, with ZenTao / JIRA / TAPD / Yunxiao | CSV |
-| 🔧 API dev tools | Spec standardization, version diff, Mock and debug code (7 languages), assertion templates | JSON, Markdown, scripts |
+| 🔧 API dev tools | Spec standardization, version diff, Mock and debug code (7 languages), assertion templates; API collaboration semantics (spec audit / example languages / mock scenarios / Karate skeleton) | JSON, Markdown, scripts |
 | 🤖 API automation | Generate and run scripts from specs or pasted curl, three-scope variables + pre/post scripts for dependent requests, structured assertion/extraction selectors, reusable collections, JUnit XML export, failure categories + regression/flaky + history trends, JSON Schema contract assertions, jq-style queries, Git-friendly YAML collections, CSV data-driven runs, per-case controls, response snapshots, polling assertions + execution traces, tag filtering and environment matrix, HAR replay with noise fields, CLI/webhook notifications | Scripts + HTML / JUnit / CSV report |
 | 🚀 API performance | Lightweight load testing, CSV params, transactions, P50/P90/P95/P99 percentiles; performance semantics (load plan, threshold gate, report checkup, config estimate) | HTML, JSON, CSV |
 | 🛡️ API security | API baseline, APK/IPA/APPX static scan, web scan, Nuclei templates; security semantics (attack-surface discovery, risk grading, auth & evidence, CI gates, secret references) | Markdown, JSON, CSV, PDF |
@@ -421,6 +421,7 @@ The `check` field must be one of the 10 checkers above; `manual` items are confi
 | Image attribute report / size-checked difference metrics (PSNR) / quality-size ladder | ◐ | ◐ | — | ✓ |
 | IP subnet math / bounded log extraction / five-field region comparison / WHOIS text parsing | ◐ | ◐ | — | ✓ |
 | Attack-surface list / CVSS-style risk grading / auth-flow coverage / evidence audit / CI gates / secret-reference audit | — | ◐ | — | ✓ |
+| Spec dialect compatibility audit / multi-language example plan / mock scenario planning / Gherkin assertion skeleton | — | ◐ | — | ✓ |
 | Chinese UI and multiple languages | ◐ | — | ✓ | ✓ |
 | Ready to use, no setup | ✓ | — | ✓ | ✓ |
 
@@ -436,16 +437,16 @@ The 5 most recently added comparison projects:
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
 | --- | --- | --- | --- | --- |
+| [Swagger UI](https://github.com/swagger-api/swagger-ui) | OpenAPI visualization and interactive "try it out" (2.0 / 3.0.x / 3.1.x / 3.2.0 compatibility matrix, plugin API, deep linking) | Low (static assets) | Reading docs and trying APIs in the browser | Spec dialect detection, the compatibility matrix and example-value audit informed the API collaboration semantics panel; no Swagger UI rendering, no $ref resolution, not an official schema validator |
+| [Scalar](https://github.com/scalar/scalar) | Modern API reference and client (OpenAPI rendering, built-in API tester, multi-language code examples, themes and plugins) | Low (self-host or managed) | Good-looking, interactive API references | Multi-language example coverage planning and "audit first, then generate" informed the API collaboration semantics panel; no docs hosting, no runnable SDKs, no framework binding |
+| [MSW](https://github.com/mswjs/msw) | Network-level API mocking (Service Worker interception, Express-like routing, one handler set across browser/Node/E2E) | Medium (npm integration) | Frontend integration and dependency decoupling | method + path + scenario handler planning plus path-parameter and duplicate-route checks informed the API collaboration semantics panel; no mock server, no request interception, no user-script execution |
+| [Karate](https://github.com/karatelabs/karate) | Unified test framework (Gherkin DSL, match assertions, built-in mocks and performance; v2 rebuilt on Java 21) | Medium-high (JVM / Maven) | BDD-style API automation and data-driven tests | Gherkin skeletons and match assertion hints informed the API collaboration semantics panel; no DSL execution, no Java runtime, no real test runs |
 | [Strix](https://github.com/usestrix/strix) | Open-source AI penetration testing (multi-agent recon/exploit/validate, real PoC verification, remediation reports) | High (LLM + sandbox) | Automated red teaming and vulnerability validation | Phased pentest planning and the "evidence before review" idea informed the security semantics panel; no AI agents or exploit actions, evidence audit only labels reviewable/needs-evidence |
-| [Astra](https://github.com/flipkart-incubator/Astra) | Automated REST API security testing (Postman/Swagger collections, auto login/logout detection, CI integration) | High (Mongo + Celery + RabbitMQ) | API vulnerability scanning inside the dev flow | Auth-flow coverage checks and severity-based CI gates informed the security semantics panel; no message queue, no active SQLi/XXE exploitation |
-| [VulnAPI](https://github.com/cerberauth/vulnapi) | Open-source API DAST (discover, curl/OpenAPI scans, CVSS/OWASP reports, safe secret references) | Medium (Go binary) | Authorized API vulnerability discovery and reporting | Discover surface list, CVSS-style risk grading and env/file/command/oauth2 secret-reference discipline informed the security semantics panel; no requests, not an official CVSS score, no real scanning |
-| [k6](https://github.com/grafana/k6) | Modern load testing (tests as code, staged ramps, thresholds as SLO assertions) | Medium (Go binary + JS) | Developer-friendly, CI-native load tests | Staged load shapes and Pass/Fail threshold gates inspired the performance semantics panel; no JS runtime, system metrics, or Grafana Cloud |
-| [Locust](https://github.com/locustio/locust) | Plain-Python load testing (HttpUser, task weights, hatch rate, live web UI) | Medium (pip + Python scenarios) | High-concurrency user behavior | wait_time and load-shape design inspired config estimates and side-by-side curve comparison; no distributed workers or live web UI |
 
 <details>
-<summary>Show the full comparison table (55 projects) and how to choose</summary>
+<summary>Show the full comparison table (59 projects) and how to choose</summary>
 
-**Full comparison table** (grouped by category, 55 projects)
+**Full comparison table** (grouped by category, 59 projects)
 
 > API debugging & traffic
 
@@ -578,6 +579,15 @@ The 5 most recently added comparison projects:
 | [ip2region](https://github.com/lionsoul2014/ip2region) | Offline IP localization library and xdb data framework (10-microsecond queries, unified IPv4/IPv6 API) | Low (library + data) | Offline, bulk geolocation | The country\|province\|city\|ISP\|ISO format informed region comparison; no bundled xdb and no accuracy promise, just normalization and side-by-side review |
 | [weppos/whois](https://github.com/weppos/whois) | Pure Ruby WHOIS client and parser (auto server choice, 5-second timeout, structured fields) | Low (gem) | Domain/IP/ASN registration lookups | Object classification, server hints, timeout discipline and structured fields informed WHOIS parsing; pasted text only, no network calls and no claim of registry-equivalent verdicts |
 
+> API docs & collaboration
+
+| Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
+| --- | --- | --- | --- | --- |
+| [Swagger UI](https://github.com/swagger-api/swagger-ui) | OpenAPI visualization and interactive try-out; maintains a 2.0/3.0/3.1/3.2 compatibility matrix, plugins and deep linking | Low (static assets) | Sharing docs and trying APIs in the browser | Dialect/version detection, the compatibility matrix and example/schema audits informed the API collaboration semantics panel; no page rendering, no $ref resolution, not an official validator |
+| [Scalar](https://github.com/scalar/scalar) | Modern API reference and client with OpenAPI rendering, try-it-out, multi-language code examples and theme plugins | Low (self-host or managed) | Polished, interactive API documentation | Multi-language example coverage planning informed the API collaboration semantics panel; no docs hosting, no SDK generation, no frontend-framework binding |
+| [MSW](https://github.com/mswjs/msw) | Network-level API mocking with Service Worker interception, Express-like routing and one handler set reused across browser/Node/E2E | Medium (npm integration) | Frontend integration and dependency-decoupled tests | method + path + scenario handler planning with path-parameter and duplicate-route checks informed the API collaboration semantics panel; no server, no interception, no user-script execution |
+| [Karate](https://github.com/karatelabs/karate) | Unified framework combining Gherkin DSL, match assertions, built-in mocks and performance testing (v2 on Java 21) | Medium-high (JVM/Maven) | BDD-style API automation and data-driven tests | Gherkin skeletons and match assertion hints informed the API collaboration semantics panel; no DSL execution, no JVM, no real test runs |
+
 > API security testing
 
 | Project | What it is | Setup cost | Best for | How it relates to QA Toolkit |
@@ -602,6 +612,7 @@ The 5 most recently added comparison projects:
 - Just want to turn timestamps into plain language, tell "1 month" from 30 days, or check cross-year week ownership → the time toolkit's semantic tab answers directly; pick dayjs / date-fns as a library inside your project, or Joda-Time on the JVM (prefer java.time for new code)
 - Need to inspect image attributes, quantify how much two screenshots differ, or pick a small-enough compression level → the image toolkit's inspection tab gives you a report; for AI upscaling use Upscayl (needs a GPU), for scripted batch work use ImageMagick, for browser-local compression use Squoosh
 - To decide whether a load test meets its SLO or plan a staged ramp first, use the API performance tool's "Performance semantics" panel for Pass/Fail verdicts and capacity estimates; choose k6 for CI-ready scripted tests, Locust for high-concurrency user simulation, or Apache JMeter for multi-protocol, recordable projects
+- To check whether an OpenAPI document can be rendered, line up multi-language examples, plan mock scenarios, or start a BDD skeleton before filling in assertions, use API dev tools' "API collaboration semantics" panel; pick Swagger UI for docs and try-it-out, Scalar for modern docs with code examples, MSW for reusable network-level mock handlers, or Karate for real BDD + performance runs
 - To self-check an authorized API before release, list its attack surface, set severity CI gates, or verify secrets aren't committed in plain text, use the API security tool's "Security semantics" panel; choose Strix for AI-driven pentest validation, Astra for collection-driven full API scanning, or VulnAPI for CVSS/OWASP DAST reports
 - To calculate subnets, pull every IP out of a long log, or line up two geolocation sources field by field, use the IP tool's "IP semantics" tab; choose MyIP for full IP cards, leak checks and global probes (self-hosted), ip2region for an offline bulk localization library, or weppos/whois for real WHOIS network lookups
 - Need a team-level Web/mobile BDD platform with visual AI steps → Cometa is the better fit (if you can handle Docker/K8s)
@@ -775,6 +786,7 @@ Listed newest version first; only the current latest version is expanded by defa
 | ✅ Shipped | MyIP / ip2region / weppos/whois parity: a new "IP semantics" tab in the IP toolkit (subnet math + EUI-64, bounded log extraction, five-field region comparison, WHOIS object classification and text parsing), 17 new unit tests plus one E2E file (#632) |
 | ✅ Shipped | k6 / Locust / Apache JMeter parity: a "Performance semantics" panel in the API performance page (load plan, threshold gate, report checkup, config estimate), 21 new unit tests plus one E2E file (#634) |
 | ✅ Shipped | Strix / Astra / VulnAPI parity: a "Security semantics" panel in API security (attack-surface discovery / CVSS-style risk grading / auth-flow coverage / evidence audit / CI gates / secret-reference audit), 31 unit tests + 6 AppTest page tests + 1 E2E file |
+| ✅ Shipped | Swagger UI / Scalar / MSW / Karate parity: an "API collaboration semantics" panel in API dev tools (spec audit / example languages / mock scenarios / Karate skeleton), 32 unit tests + 7 AppTest page tests + 1 E2E file |
 | ✅ Shipped | User-input regexes replaced with a hand-written scanner before merge, clearing two CodeQL polynomial-backtracking alerts; all 1329 tests pass and test-count wording is synced across News, roadmap, security and contributing docs |
 
 <details>
@@ -942,11 +954,11 @@ Issues, docs and code are all welcome. Before you start, please read the [Code o
 
 | Goal | Read |
 | --- | --- |
-| Run tests | `pytest` (1370 cases) or `pytest tests/test_data_generator.py -v` |
+| Run tests | `pytest` (1413 cases) or `pytest tests/test_data_generator.py -v` |
 | Add a tool | See page modules under `src/qa_toolkit/ui/pages/` and `config/tool_routes.py` |
 | Add a language | `src/qa_toolkit/config/locales/*.json`, add entries as "Chinese source text → translation" |
 | Add a verification workflow | `src/qa_toolkit/core/workflow_registry.py` |
-| Browser E2E regression | Maintained in a separate local E2E project (34 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
+| Browser E2E regression | Maintained in a separate local E2E project (35 test files), not shipped with this repository; public contributors use the full `pytest` suite as the acceptance gate, and can request an E2E run by describing the scenario in an Issue |
 | Full manual | [MANUAL.md](MANUAL.md) |
 
 </details>

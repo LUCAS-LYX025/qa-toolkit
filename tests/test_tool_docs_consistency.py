@@ -455,3 +455,29 @@ class TestApiSecurityDocs:
             text = _text(_locale_docs(locale)["api_security_test"])
             for needle in self.LOCALE_NEEDLES[locale]:
                 assert needle.lower() in text.lower(), f"{locale} 安全说明缺「{needle}」"
+
+
+class TestInterfaceDevDocs:
+    """Swagger UI / Scalar / MSW / Karate 对标后，源文与四语都要写清 API 协作语义层能力和诚实边界。"""
+
+    SOURCE_NEEDLES = (
+        "API 协作语义层", "规范体检", "示例语言", "Mock 场景", "Karate",
+        "不发请求", "不是官方 Schema 校验", "不解析 `$ref`", "不执行用户脚本",
+    )
+    LOCALE_NEEDLES = {
+        "zh-CN": ("API 协作语义层", "规范体检", "示例语言", "Mock 场景", "Karate", "不发请求", "不是官方 Schema 校验", "不解析 $ref", "不执行用户脚本"),
+        "en-US": ("API collaboration semantics", "spec dialect", "multi-language example", "mock scenario", "Karate", "no requests", "not an official schema validator", "does not resolve $ref", "no user-script execution"),
+        "zh-TW": ("API 協作語義層", "規範體檢", "範例語言", "Mock 場景", "Karate", "不發請求", "不是官方 Schema 校驗", "不解析 $ref", "不執行使用者指令碼"),
+        "ko-KR": ("API 협업 시맨틱", "호환성 검사", "다국어 예제", "목 시나리오", "Karate", "요청", "공식 Schema 검증기가 아니", "$ref를 해석하지", "스크립트 실행"),
+    }
+
+    def test_source_mentions_api_dev_semantics_and_limits(self):
+        text = _text(_source_docs()["interface_dev_tools"])
+        for needle in self.SOURCE_NEEDLES:
+            assert needle in text, f"源文接口研发说明缺「{needle}」"
+
+    def test_every_locale_mentions_api_dev_semantics_and_limits(self):
+        for locale in LOCALES:
+            text = _text(_locale_docs(locale)["interface_dev_tools"])
+            for needle in self.LOCALE_NEEDLES[locale]:
+                assert needle.lower() in text.lower(), f"{locale} 接口研发说明缺「{needle}」"
