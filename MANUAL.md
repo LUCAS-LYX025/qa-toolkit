@@ -342,7 +342,18 @@ Step 8  追踪与 Diff（结果页第 4 个 tab）
 
 ### 工具定位
 
-接口文档质量参差不齐：字段缺描述、必填项不明确、版本更新后变化不透明。这个工具帮你在开始测试之前先把文档梳理清楚，并按需生成回归清单、Mock 脚本和调试代码。
+接口文档质量参差不齐：字段缺描述、必填项不明确、版本更新后变化不透明。这个工具帮你在开始测试之前先把文档梳理清楚，并按需生成回归清单、Mock 脚本和调试代码。页面底部还有「API 协作语义层」——借鉴 Swagger UI / Scalar 的规范兼容矩阵、MSW 的 handler 场景编排和 Karate 的 Gherkin + match 断言，只做本地体检与计划。
+
+### API 协作语义层（对标 Swagger UI / Scalar / MSW / Karate）
+
+七个 tab 下方新增四个子区，不发包、不启动服务、不执行用户脚本：
+
+1. **规范体检**：粘贴 OpenAPI / Swagger 文档，识别方言（Swagger 2.0 / OpenAPI 3.0.x / 3.1.x / 3.2.0）与 example / schema 字段线索，判断能否被 Swagger UI 渲染；不是官方 Schema 校验，不解析 `$ref`，「可渲染」不等于文档合法。
+2. **示例语言**：按接口列出 cURL / Python requests / JavaScript fetch / Go / Karate 五种示例的覆盖计划与缺失项；真实代码片段仍由「请求代码片段」生成，这里不拼可执行脚本。
+3. **Mock 场景**：把接口编成「method + 路径 + 成功/空数据/错误/延迟」的 handler 计划，提示路径参数与重复路由；不启动 Mock 服务、不拦截真实请求，Base URL 只接受 http/https。
+4. **Karate 骨架**：为单个接口生成 Given/When/Then 骨架与 match 断言线索，Examples 只做数据驱动提示；不执行 DSL、不依赖 Java 运行时。
+
+> **典型用法：** 拿到一份新文档，先在「规范体检」确认方言与示例字段，再去「示例语言」排要出哪些语言的示例；联调前用「Mock 场景」列出依赖接口的四种响应，最后用「Karate 骨架」起一份 BDD 测试骨架再人工补断言。
 
 ### 七大功能详解
 

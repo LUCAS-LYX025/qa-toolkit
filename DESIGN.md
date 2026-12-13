@@ -593,3 +593,19 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 **护栏**：全部输入有长度、条数与数值上限（findings 500、配置 2 万字符、发现候选 40 条等）；文本解析逐字符/子串扫描，不用 `re`、不用 `eval`，避免 ReDoS 与代码注入；discover 只拼展示路径、校验 Base URL 只接受 http/https 且拒绝 userinfo；密钥审计不读取引用指向的文件或环境变量，只做本地文本匹配。
 
 **验证**：31 条 `test_security_parity.py` 单测 + 6 条 `test_api_security_semantics_page.py` AppTest；E2E 新增 `34-security-semantics.e2e.ts`（5 条，覆盖五子区可见、discover 清单、风险分级 + 门禁、密钥安全/明文、非法门禁优雅提示），并回归 `14-api-security.e2e.ts` 4 条全过。全量 1370 passed（1329 + 31 单测 + 6 页面锁 + 4 文档锁）。文档同步中英 README（对照表 52→55、短表 5 项、怎么选、能力表、工具表、路线图、E2E 文件数 33→34、当前测试数）、MANUAL、四语工具内说明与注意事项、DESIGN、SECURITY / CONTRIBUTING 中英。历史轮次（第 51–55 节的数字）按惯例保留，不回改。
+
+## 57. 对标 Swagger UI / Scalar / MSW / Karate：API 协作语义层，只做文档与场景计划，不渲染不发包
+
+四款都是「API 生命周期工具」，强项分别是规范可视化与试调用、现代文档与代码生成、网络层 mock、Gherkin 驱动的一体化测试。本工具的接口研发辅助已有标准化导出、变更分析、文档体检、断言模板、Mock 服务、代码片断七个能力，这一轮只补它们**表达层**好用的部分，不引入前端运行时、Java 或网络拦截。
+
+**取什么**：
+1. **Swagger UI / Scalar 的兼容矩阵与示例视角** -> `inspect_spec_dialect` 识别 Swagger 2.0 / OpenAPI 3.0.x / 3.1.x / 3.2.0 与 JSON Schema / AsyncAPI 方言，给出「能否被 Swagger UI 渲染」的本地提示；`audit_example_values` 用只读子串计数看 example / schema / path 线索是否齐全。明说不是官方 Schema 校验、不解析 `$ref`、不渲染任何页面。
+2. **Scalar 的多语言代码示例视角** -> `plan_code_example_matrix` 按接口 × 语言（cURL / requests / fetch / Go / Karate）列出覆盖计划与缺失项；真实代码片段继续由既有的 `InterfaceDevTools.generate_request_snippet` 生成，本层不拼可执行脚本。
+3. **MSW 的 request handler 视角** -> `plan_mock_scenarios` 把接口编成 method + 路径 + 场景（成功 / 空数据 / 错误 / 延迟）的 handler 计划，提示路径参数与重复路由；不启动 mock 服务、不拦截真实请求、不执行用户脚本。
+4. **Karate 的 Gherkin + match 视角** -> `build_karate_outline` 为单接口生成 Given/When/Then 骨架与 match 断言线索，Examples 只做本地数据驱动提示；不执行 DSL、不依赖 JVM。
+
+**为什么这样切**： Swagger UI / Scalar 的价值在渲染与试调用，MSW 的价值在真实拦截，Karate 的价值在执行测试——三者都需要外部运行时或网络动作，与本工具「本地、确定性、零安装」的定位冲突。语义层只做**能本地判定**的部分：这份文档属于哪个方言、能不能被渲染、示例字段缺不缺、要出哪些语言的示例、mock 场景怎么排、断言线索有哪些，且每个结论都标注边界。面板四个子区互不触发对方动作，只读会话中已有的接口清单或用户粘贴的本地文本。
+
+**护栏**：所有输入有长度与条数上限（文档 20 万字符、接口 500、场景 12、示例 50 行等）；字段提取与路径计数用手写子串/逐行扫描，不编译用户正则、不用 `eval`，避免 ReDoS 与代码注入；Base URL 只接受 http/https 且拒绝 userinfo；不读取文件、不访问环境变量、不发请求。
+
+**验证**：32 条 `test_api_dev_parity.py` 单测 + 7 条 `test_api_dev_semantics_page.py` AppTest；E2E 新增 `35-api-dev-semantics.e2e.ts`（6 条，覆盖四子区可见、规范体检、语言覆盖计划、Mock 场景、Karate 骨架、非法 Base URL 优雅提示），并回归 `15-api-dev-tools.e2e.ts` 4 条全过。全量 1413 passed（基线 1370 + 32 单测 + 7 页测 + 4 文档锁）。文档同步中英 README（对照表 55→59、短表 5 项、怎么选、能力表、工具表、路线图、E2E 文件数 34→35、当前测试数）、MANUAL、四语工具内说明与注意事项、DESIGN、SECURITY / CONTRIBUTING 中英、SCREENSHOTS 中英。历史轮次（第 51–56 节的数字）按惯例保留，不回改。

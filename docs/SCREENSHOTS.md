@@ -474,6 +474,51 @@ These four tools have one thing in common: none is individually complex, but eve
 
 ![Image processor](../assets/images/screenshots/17_image_processor.png)
 
+### 6.5 Performance semantics
+
+**What it does**: Work out the ramp-up curve and capacity before a load test, then judge Pass/Fail against SLOs afterwards. These four sub-tabs live under "Performance semantics" on the API performance page, inspired by k6 stages/thresholds, Locust load shapes and JMeter aggregate reports.
+
+**How to use**:
+
+1. Open "API performance" and scroll to "Performance semantics".
+2. In "Load plan", fill a multi-line curve such as `30s 10 / 1m 20 / 20s 0` and click "Generate load plan". Fill plan B and click "Compare" for a side-by-side view.
+3. After a run, open "Threshold gate", enter `p95 < 500` / `error_rate < 1%` and click "Evaluate thresholds" for per-rule verdicts and the overall gate.
+4. Open "Report checkup" and click "Check last run", or "Config estimate" to fill concurrency, ramp-up, loops and think time before clicking "Estimate config".
+
+**What to watch**: Peak VUs in the load plan are an instantaneous ceiling; average VUs drive capacity — a big gap means ramp-up dominates. In thresholds, `error_rate < 0.01` means 0.01%, not 1%; use the `%` suffix for the intuitive percent form. In the report checkup, watch P95/average: above 3 signals a long tail, so investigate slow requests rather than the mean. Everything runs on existing numbers and local arithmetic; nothing sends new requests.
+
+> No demo animation was recorded this round. All four sub-tabs are under "Performance semantics" on the API performance page.
+
+### 6.6 Security semantics
+
+**What it does**: Run a pre-release security self-check — list the attack surface, rank the findings you already have, set a CI gate, and confirm config secrets aren't in plain text. These five sub-tabs sit at the bottom of the "API security" page, inspired by Strix's phased pentest and evidence validation, Astra's auth-flow coverage and CI gates, and VulnAPI's discover reconnaissance and CVSS grading.
+
+**How to use**:
+
+1. Open "API security" → "API docs", import an API document (e.g. a Postman Collection), then click "Generate security plan" and "Run passive audit" to produce findings.
+2. Scroll to "Security semantics" → "Attack surface": optionally fill in a Base URL, click "Generate discovery list", and review candidate exposures and fingerprint hints; a four-stage test plan sits below.
+3. Switch to "Risk grading" and click "Calculate risk grades" for per-finding scores and the top level; in "Auth & evidence", click "Check auth-flow coverage" and "Audit evidence sufficiency".
+4. In "CI gates", the default `critical = 0 / high = 0 / medium = 2` is ready — click "Evaluate gate"; in "Secret references", click "Audit secret references", then swap in a plain-text token to see the contrast.
+
+**What to look at**: Every path in the discovery list is "to be verified" — it does not mean the exposure exists; confirm each in an authorized scope. Risk scores borrow only the 0-10 CVSS range for local ordering; they are not official scores and don't replace human triage. When "needs evidence" outnumbers "reviewable" in the evidence audit, most automatic findings are placeholders — collect evidence before concluding. Rules like `high = 0` in the CI gate show at a glance whether high-severity findings are cleared. A "possible plain text" verdict in the secret audit means switching to `env:` / `file:` references. All five sub-tabs read only existing results and local text; they never send requests or run attack actions.
+
+> No demo animation was recorded this round. All five sub-tabs are under "Security semantics" on the API security page; follow the steps above in the tool.
+
+### 6.7 API collaboration semantics
+
+**What it does**: Pick up a new API document and spend 30 seconds checking whether it is trustworthy and renderable, then line up which languages need examples, how mock dependencies are staged, and finally start a BDD skeleton to fill in assertions. These four sub-tabs sit at the bottom of the "API dev tools" page, inspired by Swagger UI's compatibility matrix, Scalar's multi-language examples, MSW's handler scenario planning and Karate's Gherkin + match assertions.
+
+**How to use**:
+
+1. Open "API dev tools" and scroll to "API collaboration semantics" → "Spec audit": paste an OpenAPI/Swagger document (a 3.1 sample is pre-filled), click "Audit spec dialect", and read the three metrics — dialect, renderability and version.
+2. Switch to "Example languages": fill an interface-list JSON array (e.g. `[{"method":"GET","path":"/users/{id}"}]`), choose languages like `curl, requests`, and click "Generate language coverage plan"; if you already parsed a document in another tab, those interfaces are reused automatically.
+3. Switch to "Mock scenarios": fill the same interface list, choose `success, empty, error, delay`, optionally set a Base URL, and click "Plan mock scenarios" to see the handler plan count and path-parameter hints.
+4. Switch to "Karate skeleton": fill a single interface object plus Examples rows, click "Generate Karate skeleton", and read the Gherkin code with its match assertion hint table.
+
+**What to look at**: When "renderable by Swagger UI" is "No", first check the detected dialect — AsyncAPI, Arazzo and unrecognized text are simply outside the OpenAPI compatibility matrix, not document errors. The language plan count equals interfaces × languages; an odd number usually means an empty or malformed interface list. When "interfaces with path parameters" is above zero, supply example values in the real mock or placeholder paths like `{id}` will never match. The Karate skeleton is only a starting point: the match table lists what to assert, not runnable tests. All four sub-tabs read only local text and existing interfaces — no requests, no mock server, no user-script execution; a `ftp://` Base URL is rejected outright.
+
+> No demo animation was recorded this round. All four sub-tabs are under "API collaboration semantics" on the API dev tools page; follow the steps above in the tool.
+
 ---
 
 ## 7. Verification workflow and human sign-off
@@ -553,33 +598,3 @@ qa-toolkit report-viewer results.json --output report.html --attachments traces/
 > Want to add or update demo material? See "Demo asset spec" in the [contributing guide](../CONTRIBUTING.md). Note the written demo entries currently live in the [Chinese page](SCREENSHOTS.zh-CN.md).
 
 > **No new animations were recorded for this round**: the defect-performance health score and trend shift sit below the summary table; `report-from-zip`, `--anonymize` and layered `settings` are CLI subcommands with no UI animation. See the [MANUAL](../MANUAL.md) and the [report viewer deep dive](tools/report-viewer.md) for steps.
-
-### 6.5 Performance semantics
-
-**What it does**: Work out the ramp-up curve and capacity before a load test, then judge Pass/Fail against SLOs afterwards. These four sub-tabs live under "Performance semantics" on the API performance page, inspired by k6 stages/thresholds, Locust load shapes and JMeter aggregate reports.
-
-**How to use**:
-
-1. Open "API performance" and scroll to "Performance semantics".
-2. In "Load plan", fill a multi-line curve such as `30s 10 / 1m 20 / 20s 0` and click "Generate load plan". Fill plan B and click "Compare" for a side-by-side view.
-3. After a run, open "Threshold gate", enter `p95 < 500` / `error_rate < 1%` and click "Evaluate thresholds" for per-rule verdicts and the overall gate.
-4. Open "Report checkup" and click "Check last run", or "Config estimate" to fill concurrency, ramp-up, loops and think time before clicking "Estimate config".
-
-**What to watch**: Peak VUs in the load plan are an instantaneous ceiling; average VUs drive capacity — a big gap means ramp-up dominates. In thresholds, `error_rate < 0.01` means 0.01%, not 1%; use the `%` suffix for the intuitive percent form. In the report checkup, watch P95/average: above 3 signals a long tail, so investigate slow requests rather than the mean. Everything runs on existing numbers and local arithmetic; nothing sends new requests.
-
-> No demo animation was recorded this round. All four sub-tabs are under "Performance semantics" on the API performance page.
-
-### 6.6 Security semantics
-
-**What it does**: Run a pre-release security self-check — list the attack surface, rank the findings you already have, set a CI gate, and confirm config secrets aren't in plain text. These five sub-tabs sit at the bottom of the "API security" page, inspired by Strix's phased pentest and evidence validation, Astra's auth-flow coverage and CI gates, and VulnAPI's discover reconnaissance and CVSS grading.
-
-**How to use**:
-
-1. Open "API security" → "API docs", import an API document (e.g. a Postman Collection), then click "Generate security plan" and "Run passive audit" to produce findings.
-2. Scroll to "Security semantics" → "Attack surface": optionally fill in a Base URL, click "Generate discovery list", and review candidate exposures and fingerprint hints; a four-stage test plan sits below.
-3. Switch to "Risk grading" and click "Calculate risk grades" for per-finding scores and the top level; in "Auth & evidence", click "Check auth-flow coverage" and "Audit evidence sufficiency".
-4. In "CI gates", the default `critical = 0 / high = 0 / medium = 2` is ready — click "Evaluate gate"; in "Secret references", click "Audit secret references", then swap in a plain-text token to see the contrast.
-
-**What to look at**: Every path in the discovery list is "to be verified" — it does not mean the exposure exists; confirm each in an authorized scope. Risk scores borrow only the 0-10 CVSS range for local ordering; they are not official scores and don't replace human triage. When "needs evidence" outnumbers "reviewable" in the evidence audit, most automatic findings are placeholders — collect evidence before concluding. Rules like `high = 0` in the CI gate show at a glance whether high-severity findings are cleared. A "possible plain text" verdict in the secret audit means switching to `env:` / `file:` references. All five sub-tabs read only existing results and local text; they never send requests or run attack actions.
-
-> No demo animation was recorded this round. All five sub-tabs are under "Security semantics" on the API security page; follow the steps above in the tool.

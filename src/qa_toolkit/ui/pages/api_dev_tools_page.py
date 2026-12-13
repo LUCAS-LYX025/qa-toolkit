@@ -17,6 +17,7 @@ from qa_toolkit.core.i18n import t
 from qa_toolkit.core.api_dev_tools import InterfaceDevTools
 from qa_toolkit.core.api_test_core import InterfaceAutoTestCore
 from qa_toolkit.support.documentation import show_doc
+from qa_toolkit.ui.components.api_dev_semantics_panel import render_api_dev_semantics_panel
 from qa_toolkit.ui.components.status_feedback import render_action_error
 from qa_toolkit.ui.components.workflow_panels import render_download_panel, render_workflow_guide
 
@@ -1110,3 +1111,12 @@ def render_api_dev_tools_page() -> None:
                     use_container_width=True,
                     key="download_request_snippet",
                 )
+
+    st.divider()
+    st.markdown(
+        '<div class="jmeter-dock"><div class="jmeter-panel-title">API 协作语义层</div>'
+        '对标 Swagger UI / Scalar 的规范兼容矩阵与多语言示例、MSW 的 handler 场景编排、'
+        'Karate 的 Gherkin + match 断言。只做本地体检与计划，不发请求、不启动服务、不执行用户脚本。</div>',
+        unsafe_allow_html=True,
+    )
+    render_api_dev_semantics_panel()

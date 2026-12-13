@@ -33,7 +33,7 @@ The app runs at `http://localhost:8501`. Some tools need extra system packages (
 ### Checks
 
 ```bash
-pytest                                  # full suite (~1370 cases)
+pytest                                  # full suite (~1413 cases)
 pytest tests/test_data_generator.py -v  # a single file
 ```
 
@@ -43,7 +43,7 @@ If pytest fails with `FileExistsError` on a `pytest-of-*` temp directory, pass a
 pytest --basetemp=/tmp/qa-pytest-<your-name>
 ```
 
-Browser end-to-end regressions use a separate Playwright project maintained locally by the maintainers (34 test files); it is not included in this repository. The E2E app must be launched with the repository `.venv` (Streamlit 1.65 is pinned in `pyproject.toml`): with an older system Python/Streamlit, selectbox selectors such as `input[aria-label="导出数据源"]` silently match no nodes and look like product regressions. Public contributors use the full `pytest` suite as the acceptance gate. If an E2E scenario needs verification, describe it in an Issue and the maintainers will run it.
+Browser end-to-end regressions use a separate Playwright project maintained locally by the maintainers (35 test files); it is not included in this repository. The E2E app must be launched with the repository `.venv` (Streamlit 1.65 is pinned in `pyproject.toml`): with an older system Python/Streamlit, selectbox selectors such as `input[aria-label="导出数据源"]` silently match no nodes and look like product regressions. Public contributors use the full `pytest` suite as the acceptance gate. If an E2E scenario needs verification, describe it in an Issue and the maintainers will run it.
 
 ### Where things live
 
@@ -64,7 +64,7 @@ Keep the Chinese and English READMEs in sync, and keep the language links at the
 
 1. README in both languages: News, 17-tool table, capability table, "compared with open-source projects" + "how to choose", roadmap entry, and the test-count badge/text.
 2. In-app docs: `src/qa_toolkit/support/documentation.py` plus all four `src/qa_toolkit/config/locales/*.json` — both usage notes and caveats.
-3. `MANUAL.md`, both `docs/SCREENSHOTS*.md`: add a short note if the animation does not show the new controls, and say where to click.
+3. `MANUAL.md`, both `docs/SCREENSHOTS*.md`: add a short note if the animation does not show the new controls, and say where to click. Put numbered subsections inside their own chapter (e.g. `6.6` under chapter 6, before chapter 7) — don't append them after "About the demos".
 4. `DESIGN.md`: record the decision and the trade-off, including what you deliberately did **not** build.
 5. `SECURITY.md` / `docs/security.zh-CN.md`: document new input surfaces and their limits.
 6. Extend `tests/test_docs_consistency.py`, `tests/test_tool_docs_consistency.py` and `tests/test_demo_docs.py`; run `pytest tests/test_docs_consistency.py tests/test_tool_docs_consistency.py tests/test_demo_docs.py` before opening a PR.
