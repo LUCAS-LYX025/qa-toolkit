@@ -216,6 +216,30 @@ def test_new_tabs_are_documented_in_demo(en):
 
 
 @pytest.mark.parametrize("en", [False, True])
+def test_semantics_sections_have_their_own_panel_screenshot(en):
+    """6.5 / 6.6 / 6.7 没有动图，必须各留一张面板截图，别把补图又弄丢。"""
+    text = _doc_text(en=en)
+    expected = {
+        "6.5": "20_performance_semantics.png",
+        "6.6": "21_security_semantics.png",
+        "6.7": "22_api_dev_semantics.png",
+    }
+    current = None
+    found = {}
+    for line in text.splitlines():
+        if line.startswith("## "):
+            current = None
+        elif line.startswith("### "):
+            match = re.match(r"^([\d.]+)", line[4:].strip())
+            current = match.group(1) if match else None
+        elif current in expected:
+            for name in expected.values():
+                if name in line:
+                    found[current] = name
+    assert found == expected, f"语义层小节截图缺失或串节：{found}"
+
+
+@pytest.mark.parametrize("en", [False, True])
 def test_no_animation_is_reused_across_sections(en):
     sections = _section_images(_doc_text(en=en))
     seen = {}

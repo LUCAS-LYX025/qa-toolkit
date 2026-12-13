@@ -487,7 +487,9 @@ These four tools have one thing in common: none is individually complex, but eve
 
 **What to watch**: Peak VUs in the load plan are an instantaneous ceiling; average VUs drive capacity — a big gap means ramp-up dominates. In thresholds, `error_rate < 0.01` means 0.01%, not 1%; use the `%` suffix for the intuitive percent form. In the report checkup, watch P95/average: above 3 signals a long tail, so investigate slow requests rather than the mean. Everything runs on existing numbers and local arithmetic; nothing sends new requests.
 
-> No demo animation was recorded this round. All four sub-tabs are under "Performance semantics" on the API performance page.
+> No demo animation was recorded this round; a panel screenshot was added instead. It stops on "Load plan", showing the curve input and the side-by-side comparison entry.
+
+![Performance semantics panel: load plan and comparison entry](../assets/images/screenshots/20_performance_semantics.png)
 
 ### 6.6 Security semantics
 
@@ -502,7 +504,9 @@ These four tools have one thing in common: none is individually complex, but eve
 
 **What to look at**: Every path in the discovery list is "to be verified" — it does not mean the exposure exists; confirm each in an authorized scope. Risk scores borrow only the 0-10 CVSS range for local ordering; they are not official scores and don't replace human triage. When "needs evidence" outnumbers "reviewable" in the evidence audit, most automatic findings are placeholders — collect evidence before concluding. Rules like `high = 0` in the CI gate show at a glance whether high-severity findings are cleared. A "possible plain text" verdict in the secret audit means switching to `env:` / `file:` references. All five sub-tabs read only existing results and local text; they never send requests or run attack actions.
 
-> No demo animation was recorded this round. All five sub-tabs are under "Security semantics" on the API security page; follow the steps above in the tool.
+> No demo animation was recorded this round; a panel screenshot was added instead. It stops on "Attack surface" and shows the discovery entry and the four-stage plan. An OpenAPI YAML sample was imported first, but "Generate discovery list" was not clicked, so no candidate paths appear yet.
+
+![Security semantics panel: attack surface and four-stage plan](../assets/images/screenshots/21_security_semantics.png)
 
 ### 6.7 API collaboration semantics
 
@@ -517,7 +521,9 @@ These four tools have one thing in common: none is individually complex, but eve
 
 **What to look at**: When "renderable by Swagger UI" is "No", first check the detected dialect — AsyncAPI, Arazzo and unrecognized text are simply outside the OpenAPI compatibility matrix, not document errors. The language plan count equals interfaces × languages; an odd number usually means an empty or malformed interface list. When "interfaces with path parameters" is above zero, supply example values in the real mock or placeholder paths like `{id}` will never match. The Karate skeleton is only a starting point: the match table lists what to assert, not runnable tests. All four sub-tabs read only local text and existing interfaces — no requests, no mock server, no user-script execution; a `ftp://` Base URL is rejected outright.
 
-> No demo animation was recorded this round. All four sub-tabs are under "API collaboration semantics" on the API dev tools page; follow the steps above in the tool.
+> No demo animation was recorded this round; a panel screenshot was added instead. It stops on "Spec audit", showing the pre-filled OpenAPI 3.1 sample and the audit entry.
+
+![API collaboration semantics panel: spec audit entry](../assets/images/screenshots/22_api_dev_semantics.png)
 
 ---
 
