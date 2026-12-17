@@ -7,7 +7,7 @@ requests==2.34.2
 PyYAML==6.0.4
 jsonschema==4.26.0
 regex>=2023.12.25
-cryptography==51.0.0
+cryptography==51.0.1
 faker==40.69.0
 # dateutil 3.x 无兼容的 holidays 版本（0.107~0.109 要 <3，0.110 要 >=4）；锁在 2.9。
 python-dateutil==2.9.0.post0
