@@ -24,7 +24,7 @@
 
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
-> **📢 News · v1.7.6**：接口安全测试新增「安全语义层」（攻击面发现、CVSS 风格风险分级、认证流覆盖、证据体检、CI 门禁与密钥引用审计，借鉴 Strix / Astra / VulnAPI），接口研发辅助新增「API 协作语义层」（规范方言体检、多语言示例计划、Mock 场景编排与 Karate Gherkin 骨架，借鉴 Swagger UI / Scalar / MSW / Karate）；中英演示文档补上三张语义层面板截图。全量 1415 条用例通过。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.6)。
+> **📢 News · v1.7.7**：接口文本对比新增「大文本采样保护」，token 级 diff 在长文本上提速约 10 倍（#641）；全部演示截图与动图按当前界面重制（#640）；cryptography 升至 51.0.1 安全补丁（#642）。全量 1417 条用例通过。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.7)。
 >
 > 操作说明见 [MANUAL.md](MANUAL.md)，界面与功能演示见 [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md)。
 
@@ -56,7 +56,7 @@ Windows 用户把 `source .venv/bin/activate` 换成 `.venv\Scripts\activate`（
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-1.65.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 [![tools](https://img.shields.io/badge/tools-17-4CAF50)](#17-个工具按场景归组)
-[![tests](https://img.shields.io/badge/tests-1415%20passed-blue)](#测试)
+[![tests](https://img.shields.io/badge/tests-1417%20passed-blue)](#测试)
 
 </div>
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.6`（CLI 版对应 `v1.7.6-cli`）。本地构建两个目标：
+浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.7`（CLI 版对应 `v1.7.7-cli`）。本地构建两个目标：
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -779,6 +779,18 @@ flowchart TB
 
 按版本倒序排列，仅当前最新版本默认展开，更早版本与后续计划折叠在下方。每个版本标注发布日期。
 
+### v1.7.7 · 2026-12-17
+
+| 状态 | 事项 |
+| --- | --- |
+| ✅ 已完成 | 对标性能工程实践：接口文本对比 token 级 diff 增加大文本采样保护，长文本场景约 10x 加速，补对应单测（#641） |
+| ✅ 已完成 | 按当前 UI 重制全部 19 张静态截图与 20 条演示动图（#640），文档演示素材与界面同步 |
+| ✅ 已完成 | 依赖维护：cryptography 升至 51.0.1 安全补丁；reportlab / python-dateutil / openai 因与现有版本锁冲突保持锁定（#642） |
+| ✅ 已完成 | 全量 1417 条用例通过，测试数口径与 News / 路线图 / 安全与贡献文档同步 |
+
+<details>
+<summary>展开查看更早版本与后续计划（v1.7.6 → v1.0.0，共 17 个版本）</summary>
+
 ### v1.7.6 · 2026-12-13
 
 | 状态 | 事项 |
@@ -786,9 +798,6 @@ flowchart TB
 | ✅ 已完成 | 对标 Strix / Astra / VulnAPI：接口安全测试新增「安全语义层」（攻击面发现 / CVSS 风格风险分级 / 认证流覆盖 / 证据体检 / CI 门禁 / 密钥引用审计），31 条单测 + 6 条 AppTest 页测 + 1 个 E2E 文件（#637） |
 | ✅ 已完成 | 对标 Swagger UI / Scalar / MSW / Karate：接口研发辅助新增「API 协作语义层」（规范体检 / 示例语言 / Mock 场景 / Karate 骨架），32 条单测 + 7 条 AppTest 页测 + 1 个 E2E 文件（#638） |
 | ✅ 已完成 | 中英演示文档补上三张语义层面板截图，并补演示小节顺序与跨章节同步回归锁；全量 1415 条用例通过，测试数口径与 News / 路线图 / 安全与贡献文档同步 |
-
-<details>
-<summary>展开查看更早版本与后续计划（v1.7.5 → v1.0.0，共 16 个版本）</summary>
 
 ### v1.7.5 · 2026-12-08
 
@@ -960,7 +969,7 @@ flowchart TB
 
 | 想做什么 | 看这里 |
 | --- | --- |
-| 跑测试 | `pytest`（1415 条用例）或 `pytest tests/test_data_generator.py -v` |
+| 跑测试 | `pytest`（1417 条用例）或 `pytest tests/test_data_generator.py -v` |
 | 加工具 | 参考 `src/qa_toolkit/ui/pages/` 下的页面模块与 `config/tool_routes.py` |
 | 加语言 | `src/qa_toolkit/config/locales/*.json`，按「中文原文 → 译文」补词条 |
 | 加验收工作流 | `src/qa_toolkit/core/workflow_registry.py` |
