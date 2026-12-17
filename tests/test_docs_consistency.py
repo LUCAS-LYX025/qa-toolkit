@@ -235,19 +235,19 @@ def test_roadmap_expands_only_latest_version(readme):
     if readme == "README.md":
         assert "仅当前最新版本默认展开" in text
         assert "最近 3 个版本默认展开" not in text
-        summary = "展开查看更早版本与后续计划（v1.7.5 → v1.0.0，共 16 个版本）"
+        summary = "展开查看更早版本与后续计划（v1.7.6 → v1.0.0，共 17 个版本）"
         planned = "### 进行中 / 计划中"
     else:
         assert "only the current latest version is expanded by default" in text
         assert "the 3 most recent versions are expanded" not in text
-        summary = "Show earlier versions and the roadmap ahead (v1.7.5 → v1.0.0, 16 versions)"
+        summary = "Show earlier versions and the roadmap ahead (v1.7.6 → v1.0.0, 17 versions)"
         planned = "### In progress / Planned"
-    assert summary in text, f"{readme} 折叠区标题未同步到 v1.7.5 起"
+    assert summary in text, f"{readme} 折叠区标题未同步到 v1.7.6 起"
     roadmap = text.split("## 路线图" if readme == "README.md" else "## Roadmap", 1)[1].split("\n## ", 1)[0]
     visible = roadmap.split("<details>", 1)[0]
-    assert "### v1.7.6" in visible, f"{readme} 默认展开区缺当前最新版 v1.7.6"
+    assert "### v1.7.7" in visible, f"{readme} 默认展开区缺当前最新版 v1.7.7"
     # 按版本标题判断，不用裸版本号：v1.7.4 条目正文会如实提到更早版本的发布范围。
-    for version in ("v1.7.5", "v1.7.4", "v1.7.3", "v1.7.2", "v1.7.1", "v1.7.0"):
+    for version in ("v1.7.6", "v1.7.5", "v1.7.4", "v1.7.3", "v1.7.2", "v1.7.1", "v1.7.0"):
         assert f"### {version}" not in visible, f"{readme} {version} 版本段应折叠"
         assert f"### {version}" in roadmap, f"{readme} 折叠区缺 {version} 版本段"
     assert planned not in visible, f"{readme} 后续计划也应折叠"
@@ -261,11 +261,11 @@ def test_roadmap_expands_only_latest_version(readme):
     )
     for name in stale:
         assert f"{marker}{name}" not in roadmap, f"{readme} {name} 已合入，不应残留为进行中"
-    # 发版后：新一组对标条目归入默认展开的 v1.7.6 正式版本段，带上 PR 号；旧条目在折叠的历史版本里。
+    # 发版后：#637/#638 归入折叠的历史 v1.7.6 版本段；更早的 #632/#634 在 v1.7.5 段。
     for pr in ("637", "638"):
-        assert f"#{pr}" in visible, f"{readme} v1.7.6 版本段缺 #{pr} 的正式发布登记"
-    for pr in ("632", "634"):
-        assert f"#{pr}" in roadmap, f"{readme} 历史 v1.7.5 版本段缺 #{pr} 的发布登记"
+        assert f"#{pr}" in roadmap, f"{readme} 历史 v1.7.6 版本段缺 #{pr} 的正式发布登记"
+    for pr in ("632", "634", "640", "641", "642"):
+        assert f"#{pr}" in roadmap, f"{readme} 历史版本段缺 #{pr} 的发布登记"
     # 已发布条目不得退回到计划区写成「已合入」，也不得残留「待 PR」措辞。
     pending = "已合入（待 PR）" if readme == "README.md" else "Merged (pending PR)"
     assert pending not in roadmap, f"{readme} 已发布条目不应残留「待 PR」措辞"
@@ -548,9 +548,9 @@ def test_demo_doc_points_to_manual_for_new_features(doc):
 def test_news_banner_refers_to_latest_release(readme):
     """News 条长期停在 v1.5.1，读者会以为后面没再发布；锁住最新版本。"""
     text = _read(readme)
-    assert "News · v1.7.6" in text, f"{readme} 的 News 还停在旧版本"
-    assert "releases/tag/v1.7.6" in text, f"{readme} 的 News 缺最新 Release 链接"
-    assert "News · v1.7.5" not in text, f"{readme} 的 News 还残留上一版本"
+    assert "News · v1.7.7" in text, f"{readme} 的 News 还停在旧版本"
+    assert "releases/tag/v1.7.7" in text, f"{readme} 的 News 缺最新 Release 链接"
+    assert "News · v1.7.6" not in text, f"{readme} 的 News 还残留上一版本"
     assert "releases/tag/v1.5.1" not in text, f"{readme} 仍残留旧版 News 链接"
 
 
@@ -659,7 +659,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             "README.md",
             zh_readme,
             (
-                "News · v1.7.6", "releases/tag/v1.7.6",
+                "News · v1.7.7", "releases/tag/v1.7.7",
                 "最近新增的 5 个对照项目", "完整对照表（59 个项目）", "展开查看完整对照表（59 个项目）",
                 "✅ 已完成 | 对标 Superset / Metabase / Redash",
                 "✅ 已完成 | 对标 delta", "ZIP 文件对比",
@@ -678,7 +678,7 @@ def test_global_docs_cover_platform_parity_and_honest_status():
             "README.en.md",
             en_readme,
             (
-                "News · v1.7.6", "releases/tag/v1.7.6",
+                "News · v1.7.7", "releases/tag/v1.7.7",
                 "The 5 most recently added", "full comparison table (59 projects)", "59 projects",
                 "✅ Shipped | Superset / Metabase / Redash inspired",
                 "✅ Shipped | delta inspired", "ZIP file comparison",

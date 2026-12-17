@@ -608,4 +608,4 @@ FAILED tests/test_engineering_baseline.py::test_pyproject_extras_match_security_
 
 **护栏**：所有输入有长度与条数上限（文档 20 万字符、接口 500、场景 12、示例 50 行等）；字段提取与路径计数用手写子串/逐行扫描，不编译用户正则、不用 `eval`，避免 ReDoS 与代码注入；Base URL 只接受 http/https 且拒绝 userinfo；不读取文件、不访问环境变量、不发请求。
 
-**验证**：32 条 `test_api_dev_parity.py` 单测 + 7 条 `test_api_dev_semantics_page.py` AppTest；E2E 新增 `35-api-dev-semantics.e2e.ts`（6 条，覆盖四子区可见、规范体检、语言覆盖计划、Mock 场景、Karate 骨架、非法 Base URL 优雅提示），并回归 `15-api-dev-tools.e2e.ts` 4 条全过。全量 1415 passed（基线 1370 + 32 单测 + 7 页测 + 4 文档锁）。文档同步中英 README（对照表 55→59、短表 5 项、怎么选、能力表、工具表、路线图、E2E 文件数 34→35、当前测试数）、MANUAL、四语工具内说明与注意事项、DESIGN、SECURITY / CONTRIBUTING 中英、SCREENSHOTS 中英。历史轮次（第 51–56 节的数字）按惯例保留，不回改。
+**验证**：32 条 `test_api_dev_parity.py` 单测 + 7 条 `test_api_dev_semantics_page.py` AppTest；E2E 新增 `35-api-dev-semantics.e2e.ts`（6 条，覆盖四子区可见、规范体检、语言覆盖计划、Mock 场景、Karate 骨架、非法 Base URL 优雅提示），并回归 `15-api-dev-tools.e2e.ts` 4 条全过。该轮全量 1415 passed；当前版本全量 1417 passed（v1.7.6 基线 1415 + #641 文本对比采样保护新增单测 2 条）。文档同步中英 README（对照表 55→59、短表 5 项、怎么选、能力表、工具表、路线图、E2E 文件数 34→35、当前测试数）、MANUAL、四语工具内说明与注意事项、DESIGN、SECURITY / CONTRIBUTING 中英、SCREENSHOTS 中英。历史轮次（第 51–57 节的数字）按惯例保留，不回改。
