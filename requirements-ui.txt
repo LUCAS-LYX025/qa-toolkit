@@ -18,5 +18,5 @@ pytesseract==0.3.13
 reportlab==4.5.1
 croniter==7.0.0
 holidays==0.107
-openai==3.63.0
+openai==3.72.0
 pymysql==1.2.4
