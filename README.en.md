@@ -24,7 +24,7 @@
 
 **Runs locally · Deployable to the cloud · Four UI languages · 17 tools out of the box**
 
-> **📢 News · v1.7.8**: Dependency upkeep — five compatible packages bumped (PyYAML 6.0.5 with the CVE-2026-142207 fix, faker, pycryptodome, urllib3, openai, #644); reportlab and python-dateutil stay pinned due to conflicts with existing locks. All 1417 tests pass. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.8).
+> **📢 News · v1.7.9**: Dependency upkeep — plotly 7.3.0 and openai 3.76.1 bumped; python-dateutil and reportlab stay pinned due to conflicts with the holidays / streamlit locks (#646). All 1417 tests pass. See [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.9).
 >
 > Usage details: [MANUAL.md](MANUAL.md). UI and feature demos: [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.8` (the CLI image uses `v1.7.8-cli`). Build both targets locally:
+Open `http://localhost:8501`. The UI image bundles OCR (tesseract) and runs as a non-root user with a health check; the CLI image carries only the API-automation execution chain, which fits CI jobs and local scripts. To pin a version, replace `latest` with `v1.7.9` (the CLI image uses `v1.7.9-cli`). Build both targets locally:
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -779,15 +779,22 @@ Yes. Recent work includes a fix for first-visit language detection, a slimmer fi
 
 Listed newest version first; only the current latest version is expanded by default, while older versions and the roadmap ahead are collapsed below. Each version shows its release date.
 
+### v1.7.9 · 2026-12-28
+
+| Status | Item |
+| --- | --- |
+| ✅ Shipped | Dependency upkeep: plotly 7.3.0 and openai 3.76.1 bumped; python-dateutil and reportlab stay pinned due to conflicts with the holidays / streamlit locks (#646) |
+| ✅ Shipped | All 1417 tests pass; CI 5/5 green |
+
+<details>
+<summary>Show earlier versions and the roadmap ahead (v1.7.8 → v1.0.0, 19 versions)</summary>
+
 ### v1.7.8 · 2026-12-23
 
 | Status | Item |
 | --- | --- |
 | ✅ Shipped | Dependency upkeep: PyYAML 6.0.5 (including the CVE-2026-142207 fix), faker 40.83.0, pycryptodome 4.8.0, urllib3 2.8.1 and openai 3.72.0; reportlab and python-dateutil stay pinned due to conflicts with streamlit / holidays locks (#644) |
 | ✅ Shipped | All 1417 tests pass; CI 5/5 green |
-
-<details>
-<summary>Show earlier versions and the roadmap ahead (v1.7.7 → v1.0.0, 18 versions)</summary>
 
 ### v1.7.7 · 2026-12-17
 

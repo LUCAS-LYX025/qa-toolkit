@@ -24,7 +24,7 @@
 
 **本地运行 · 云端可部署 · 四种界面语言 · 17 个工具开箱即用**
 
-> **📢 News · v1.7.8**：依赖维护，升级 5 个兼容依赖（PyYAML 6.0.5 含 CVE-2026-142207 修复、faker、pycryptodome、urllib3、openai，#644）；reportlab 与 python-dateutil 因与现有版本锁冲突保持锁定。全量 1417 条用例通过。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.8)。
+> **📢 News · v1.7.9**：依赖维护，升级 plotly 7.3.0、openai 3.76.1；python-dateutil 与 reportlab 因与 holidays / streamlit 版本锁冲突保持锁定（#646）。全量 1417 条用例通过。详见 [Release Notes](https://github.com/LUCAS-LYX025/qa-toolkit/releases/tag/v1.7.9)。
 >
 > 操作说明见 [MANUAL.md](MANUAL.md)，界面与功能演示见 [docs/SCREENSHOTS.zh-CN.md](docs/SCREENSHOTS.zh-CN.md)。
 
@@ -173,7 +173,7 @@ docker run --rm -v "$PWD:/data" \
   ghcr.io/lucas-lyx025/qa-toolkit:latest-cli --help
 ```
 
-浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.8`（CLI 版对应 `v1.7.8-cli`）。本地构建两个目标：
+浏览器打开 `http://localhost:8501`。界面镜像带 OCR（tesseract）与非 root 健康检查；CLI 镜像只带接口自动化执行链，适合放进 CI 或本地脚本。想固定版本可把 `latest` 换成 `v1.7.9`（CLI 版对应 `v1.7.9-cli`）。本地构建两个目标：
 
 ```bash
 docker build --target ui  -t qa-toolkit:ui  .
@@ -779,15 +779,22 @@ flowchart TB
 
 按版本倒序排列，仅当前最新版本默认展开，更早版本与后续计划折叠在下方。每个版本标注发布日期。
 
+### v1.7.9 · 2026-12-28
+
+| 状态 | 事项 |
+| --- | --- |
+| ✅ 已完成 | 依赖维护：升级 plotly 7.3.0、openai 3.76.1；python-dateutil 与 reportlab 因与 holidays / streamlit 版本锁冲突保持锁定（#646） |
+| ✅ 已完成 | 全量 1417 条用例通过，CI 5/5 全绿 |
+
+<details>
+<summary>展开查看更早版本与后续计划（v1.7.8 → v1.0.0，共 19 个版本）</summary>
+
 ### v1.7.8 · 2026-12-23
 
 | 状态 | 事项 |
 | --- | --- |
 | ✅ 已完成 | 依赖维护：升级 PyYAML 6.0.5（含 CVE-2026-142207 修复）、faker 40.83.0、pycryptodome 4.8.0、urllib3 2.8.1、openai 3.72.0；reportlab 与 python-dateutil 因与 streamlit / holidays 锁冲突保持锁定（#644） |
 | ✅ 已完成 | 全量 1417 条用例通过，CI 5/5 全绿 |
-
-<details>
-<summary>展开查看更早版本与后续计划（v1.7.7 → v1.0.0，共 18 个版本）</summary>
 
 ### v1.7.7 · 2026-12-17
 
